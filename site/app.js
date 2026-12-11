@@ -1,0 +1,1115 @@
+(() => {
+  'use strict';
+
+  const { brand, seasonSnow, products, categories } = window.VelinData;
+  const shop = window.VelinShop;
+  const header = document.querySelector('#site-header');
+  const main = document.querySelector('#main-content');
+  const footer = document.querySelector('#site-footer');
+  const narrowNavigation = window.matchMedia('(max-width: 820px)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
+  const arrivalsURL = '#/shop?new=1';
+  const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+
+  const campaigns = [
+    {
+      title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
+      image: 'images/hero-yellow-landscape.webp', portrait: 'images/hero-yellow-portrait.webp',
+      video: { landscape: 'videos/hero-yellow-landscape.mp4', portrait: 'videos/hero-yellow-portrait.mp4' },
+      alt: 'Close-up of yellow diamond rings and loose diamonds on a warm ivory surface', crop: 'film', railInk: '#fffaf3'
+    },
+    {
+      title: 'Cognac Diamonds', action: 'Explore Rings', category: 'rings', image: 'images/hero-cognac.webp',
+      alt: 'Oval cognac diamond ring in rose gold on a dark cocoa surface', crop: 'cognac', railInk: '#fffaf3'
+    },
+    {
+      title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'tennis-bracelets', image: 'images/hero-tennis.webp',
+      alt: 'Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk', crop: 'tennis', railInk: '#f3f6fb'
+    },
+    {
+      title: 'Diamond Studs', action: 'Explore Studs', category: 'diamond-studs', image: 'images/hero-studs.webp',
+      alt: 'A round diamond stud worn on the ear, shown in profile', crop: 'studs', railInk: '#fff8f0'
+    }
+  ];
+  const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
+
+  const openingStories = [
+    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/opening-bracelets.webp' },
+    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/opening-studs.webp' },
+    { title: 'Rings', category: 'rings', image: 'images/opening-rings.webp' }
+  ];
+
+  const menus = {
+    jewellery: {
+      label: 'Jewellery',
+      links: [
+        ['New Arrivals', arrivalsURL],
+        ...categories.map(item => [item.label, categoryURL(item.id)]),
+        ['All Jewellery', '#/shop']
+      ],
+      feature: ['Diamond Rings', categoryURL('rings'), cognacCampaign.image, cognacCampaign.alt]
+    },
+    diamonds: {
+      label: 'Diamonds',
+      links: [
+        ['Natural Diamonds', '#/shop?origin=Natural+Diamond'],
+        ['Lab-Grown Diamonds', '#/shop?origin=Lab-Grown+Diamond'],
+        ['Colored Diamonds', '#/shop?colored=1']
+      ],
+      feature: ['Compare Diamond Cuts', '#/journal', 'images/journal.webp', 'A round brilliant and an emerald-cut diamond']
+    },
+    atelier: {
+      label: 'Atelier',
+      links: [['The Setting', '#/atelier'], ['Precious Metals', '#/atelier?section=metals'], ['Care & Storage', '#/atelier?section=care']],
+      feature: ['Inside the Atelier', '#/atelier', 'images/atelier.webp', 'A jeweller setting a diamond by hand']
+    },
+    journal: {
+      label: 'Journal',
+      links: [['A Guide to Diamond Cuts', '#/journal'], ['Round Brilliant', '#/journal?section=round'], ['Emerald Cut', '#/journal?section=emerald'], ['Wearing Pieces Together', '#/journal?section=pairing']],
+      feature: ['Round and Emerald Cuts', '#/journal', 'images/journal.webp', 'Two loose diamonds with different facet patterns']
+    }
+  };
+
+  function menuButtons(context) {
+    return Object.entries(menus).map(([id, menu]) =>
+      `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${menu.label}</button>`
+    ).join('');
+  }
+
+  function menuViews() {
+    return Object.entries(menus).map(([id, { label, links, feature }]) => {
+      const [caption, href, image, alt] = feature;
+      return `<div class="menu-view" id="menu-${id}" data-menu-view="${id}" aria-hidden="true" inert>
+        <nav class="menu-links" aria-label="${label}" style="--row-count: ${links.length}">
+          ${links.map(([text, url], index) => `
+            <a class="menu-link" href="${url}" style="--row-in: ${index}; --row-out: ${links.length - 1 - index}">
+              <span class="menu-label-mask"><span class="menu-label-text">${escapeHTML(text)}</span></span>
+            </a>`).join('')}
+        </nav>
+        <a class="menu-feature" href="${href}">
+          <figure><img data-menu-image="${image}" alt="${alt}" decoding="async">
+          <figcaption>${caption}</figcaption></figure>
+        </a>
+      </div>`;
+    }).join('');
+  }
+
+  const initialRoute = location.hash.split('?')[0];
+  if (!initialRoute || initialRoute === '#/') header.classList.add('on-hero');
+
+  header.innerHTML = `
+    <div class="header-rail">
+      <nav class="desktop-nav" aria-label="Main navigation">${menuButtons('desktop')}</nav>
+      <button type="button" class="mobile-menu nav-button" aria-expanded="false" aria-controls="mega-menu">
+        <span class="menu-icon" aria-hidden="true"></span><span>Menu</span>
+      </button>
+      <a class="wordmark" href="#/" data-brand aria-label="Home"></a>
+      <div class="header-tools">
+        <button type="button" class="nav-button" data-search>Search</button>
+        <button type="button" class="nav-button" data-bag>Bag<span class="bag-count" hidden></span></button>
+      </div>
+    </div>
+    <div class="menu-backdrop" aria-hidden="true"></div>
+    <div class="mega-menu" id="mega-menu" inert>
+      <nav class="mobile-nav" aria-label="Menu sections">${menuButtons('mobile')}</nav>
+      <div class="menu-content" id="menu-content">${menuViews()}</div>
+      <div class="menu-end"><button type="button" class="menu-close" aria-label="Close menu"><span aria-hidden="true"></span></button></div>
+    </div>`;
+
+  footer.innerHTML = `
+    <div class="footer-atmosphere" aria-hidden="true"></div>
+    <div class="footer-inner">
+      <a class="footer-wordmark wordmark" href="#/" data-brand aria-label="Home"></a>
+      <nav aria-label="Footer">
+        ${categories.map(item => `<a href="${categoryURL(item.id)}">${escapeHTML(item.label)}</a>`).join('')}
+        <a href="#/atelier">Atelier</a>
+        <a href="#/journal">Journal</a>
+      </nav>
+    </div>
+    <p class="footer-note" lang="ru"><span aria-hidden="true">*</span> Украшение на столе, евреи под столом.</p>`;
+
+  const wordmark = escapeHTML(brand).replace(' &amp; ', ' <span class="wordmark-ampersand">&amp;</span> ');
+  document.querySelectorAll('[data-brand]').forEach(element => {
+    element.innerHTML = `<span>${wordmark}</span>`;
+    element.setAttribute('aria-label', `${brand} home`);
+  });
+
+  const atmosphere = footer.querySelector('.footer-atmosphere');
+  for (let index = 0; index < 36; index += 1) {
+    const ember = document.createElement('span');
+    const large = index % 8 === 0;
+    ember.style.setProperty('--ember-x', `${(index * 37 + 8) % 97}%`);
+    ember.style.setProperty('--ember-y', `${(index * 29) % 94}%`);
+    ember.style.setProperty('--ember-width', `${large ? 6 + index % 3 : 1 + index % 4}px`);
+    ember.style.setProperty('--ember-delay', `${(index % 7) * .11}s`);
+    ember.style.setProperty('--ember-drift', `${(index % 5 - 1) * 16}px`);
+    ember.style.setProperty('--ember-rise', `${32 + (index * 7) % 72}px`);
+    ember.style.setProperty('--ember-opacity', large ? '.72' : '.44');
+    atmosphere.append(ember);
+  }
+  if ('IntersectionObserver' in window) {
+    let footerVisible = false;
+    const syncAtmosphere = () => {
+      atmosphere.classList.toggle('is-drifting', footerVisible && !document.hidden && !reducedMotion.matches);
+    };
+    const footerObserver = new IntersectionObserver(([entry]) => {
+      footerVisible = entry.isIntersecting;
+      syncAtmosphere();
+    });
+    footerObserver.observe(footer);
+    document.addEventListener('visibilitychange', syncAtmosphere);
+    reducedMotion.addEventListener('change', syncAtmosphere);
+  }
+
+  const panel = header.querySelector('.mega-menu');
+  const rail = header.querySelector('.header-rail');
+  const menuContent = header.querySelector('.menu-content');
+  const menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
+  const menuToggle = header.querySelector('.mobile-menu');
+  const navButtons = header.querySelectorAll('[data-menu]');
+  const bagButton = header.querySelector('[data-bag]');
+  const bagCount = header.querySelector('.bag-count');
+  let activeMenu = '';
+  let menuTrigger = null;
+  let menuHoverTimer = 0;
+  let menuOpenedByHover = false;
+  let activeSection = '';
+  let isHome = false;
+  let hero = null;
+  let releaseRingViewer;
+  let updateOpening = () => 0;
+  let routeFade = null;
+  let routeTransition = null;
+  let routeRequest = 0;
+  let requestedEntry = null;
+  let nextEntry = Date.now();
+  const scrollPositions = new Map();
+  let renderedEntry = null;
+  let scrollAnchor = 0;
+  let frame = 0;
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function updateMenuButtons() {
+    menuToggle.setAttribute('aria-expanded', String(Boolean(activeMenu)));
+    for (const button of navButtons) {
+      button.setAttribute('aria-expanded', String(button.dataset.menu === activeMenu));
+      button.classList.toggle('route-active', !activeMenu && button.dataset.menu === activeSection);
+    }
+  }
+
+  function showMenu(id, trigger, fromHover = false) {
+    if (activeMenu === id) return;
+    stopWheelGlide();
+    if (!activeMenu || trigger.dataset.context === 'desktop') menuTrigger = trigger;
+
+    header.classList.toggle('menu-opening', !activeMenu);
+    activeMenu = id;
+    menuOpenedByHover = fromHover;
+    for (const view of menuPanels) {
+      const selected = view.dataset.menuView === id;
+      view.inert = !selected;
+      view.setAttribute('aria-hidden', String(!selected));
+      view.classList.toggle('is-current', selected);
+    }
+    for (const image of panel.querySelectorAll('img[data-menu-image]')) {
+      if (!image.hasAttribute('src')) image.src = image.dataset.menuImage;
+    }
+    menuContent.scrollTop = 0;
+    panel.inert = false;
+    main.inert = footer.inert = true;
+    document.body.classList.add('menu-open');
+    header.classList.remove('header-hidden', 'menu-quick-close');
+    header.classList.add('menu-open');
+    updateMenuButtons();
+  }
+
+  function closeMenu(restoreFocus = false, quick = false) {
+    window.clearTimeout(menuHoverTimer);
+    if (!activeMenu) return;
+    const trigger = menuTrigger;
+    activeMenu = '';
+    menuTrigger = null;
+    panel.inert = true;
+    main.inert = footer.inert = false;
+    document.body.classList.remove('menu-open');
+    header.classList.toggle('menu-quick-close', quick);
+    header.classList.remove('menu-open', 'menu-opening');
+    updateMenuButtons();
+    updateHeader(true);
+    if (restoreFocus) trigger?.focus({ preventScroll: true });
+  }
+
+  for (const button of navButtons) {
+    button.addEventListener('click', event => {
+      window.clearTimeout(menuHoverTimer);
+      const id = button.dataset.menu;
+      if (activeMenu === id && button.dataset.context === 'desktop') {
+        if (menuOpenedByHover && event.detail > 0) {
+          menuOpenedByHover = false;
+          return;
+        }
+        closeMenu(true);
+        return;
+      }
+      showMenu(id, button);
+      if (event.detail === 0) {
+        menuContent.querySelector('.is-current .menu-link')?.focus({ preventScroll: true });
+      }
+    });
+    if (button.dataset.context === 'desktop') {
+      button.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || !activeMenu || activeMenu === button.dataset.menu) return;
+        window.clearTimeout(menuHoverTimer);
+        menuHoverTimer = window.setTimeout(() => {
+          if (activeMenu && !menuContent.contains(document.activeElement)) {
+            showMenu(button.dataset.menu, button, true);
+          }
+        }, 90);
+      });
+      button.addEventListener('pointerleave', () => window.clearTimeout(menuHoverTimer));
+    }
+  }
+
+  menuToggle.addEventListener('click', event => {
+    if (activeMenu) closeMenu(true);
+    else {
+      showMenu(activeSection || 'jewellery', menuToggle);
+      if (event.detail === 0) panel.querySelector(`[data-menu="${activeMenu}"]`).focus({ preventScroll: true });
+    }
+  });
+  header.querySelector('.menu-close').addEventListener('click', () => closeMenu(true));
+  header.querySelector('.menu-backdrop').addEventListener('click', () => closeMenu(true));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && activeMenu) {
+      event.preventDefault();
+      closeMenu(true);
+    }
+  });
+
+  function followNavigation(event) {
+    const link = event.target.closest('a[href^="#/"]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.hash === location.hash || (link.hash === '#/' && !location.hash)) {
+      event.preventDefault();
+      closeMenu(false, true);
+      stopWheelGlide();
+      window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+      main.focus({ preventScroll: true });
+    } else {
+      closeMenu(false, true);
+    }
+  }
+  header.addEventListener('click', followNavigation);
+  footer.addEventListener('click', followNavigation);
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href^="#/"]');
+    if (!link || link.hash === location.hash || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    rememberScroll();
+    try { history.pushState(null, '', link.hash); } catch { return; }
+    event.preventDefault();
+    navigateRoute();
+  });
+  header.querySelector('[data-search]').addEventListener('click', () => {
+    stopWheelGlide();
+    closeMenu(false, true);
+    shop.openSearch();
+  });
+  bagButton.addEventListener('click', () => {
+    stopWheelGlide();
+    closeMenu(false, true);
+    shop.openBag();
+  });
+  document.body.addEventListener('velin:bag', ({ detail: { count } }) => {
+    bagCount.textContent = String(count);
+    bagCount.hidden = count === 0;
+    bagButton.setAttribute('aria-label', count ? `Bag, ${count} ${count === 1 ? 'item' : 'items'}` : 'Bag');
+  });
+  shop.syncBag();
+
+  let wheelFrame = 0;
+  let wheelPosition = 0;
+  let wheelTarget = 0;
+  let lastWheelTime = 0;
+
+  function stopWheelGlide() {
+    if (wheelFrame) window.cancelAnimationFrame(wheelFrame);
+    wheelFrame = 0;
+  }
+
+  function glideWheel(now) {
+    const timeStep = Math.min(42, now - lastWheelTime);
+    lastWheelTime = now;
+    wheelPosition += (wheelTarget - wheelPosition) * (1 - Math.exp(-timeStep / 90));
+    if (Math.abs(wheelTarget - wheelPosition) < .75) {
+      wheelFrame = 0;
+      window.scrollTo({ top: wheelTarget, behavior: 'instant' });
+      return;
+    }
+    window.scrollTo({ top: wheelPosition, behavior: 'instant' });
+    wheelFrame = window.requestAnimationFrame(glideWheel);
+  }
+
+  window.addEventListener('wheel', event => {
+    const { deltaX, deltaY, deltaMode } = event;
+    // Discrete wheel ticks ease out. Continuous trackpad input keeps its native momentum.
+    const discrete = deltaMode !== 0 || (Math.abs(deltaY) >= 60 && deltaY % 40 === 0)
+      || (Math.abs(deltaY) >= 100 && deltaY % 100 === 0);
+    if (!finePointer.matches || reducedMotion.matches || !event.cancelable || event.defaultPrevented ||
+        activeMenu || event.ctrlKey || event.shiftKey || !discrete || Math.abs(deltaX) > 1 ||
+        event.target.closest?.('dialog, input, select, textarea, [contenteditable], .selected-rail')) {
+      stopWheelGlide();
+      return;
+    }
+    const maximum = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const delta = deltaY * (deltaMode === 1 ? 18 : deltaMode === 2 ? window.innerHeight : 1);
+    if (!wheelFrame) {
+      wheelPosition = wheelTarget = window.scrollY;
+    } else if ((wheelTarget - wheelPosition) * delta < 0) {
+      wheelTarget = wheelPosition;
+    }
+    const target = Math.max(0, Math.min(maximum, wheelTarget + delta));
+    if (target === wheelTarget) {
+      if (wheelFrame) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    wheelTarget = target;
+    if (!wheelFrame) {
+      lastWheelTime = performance.now();
+      wheelFrame = window.requestAnimationFrame(glideWheel);
+    }
+  }, { passive: false });
+
+  window.addEventListener('pointerdown', stopWheelGlide, { passive: true });
+  window.addEventListener('keydown', stopWheelGlide);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopWheelGlide(); });
+
+  function updateHeader(reset = false) {
+    const y = Math.max(0, window.scrollY);
+    const atTop = y <= 8;
+    const onCover = isHome && (atTop || !reset && y < 22 && header.classList.contains('on-hero'));
+    header.classList.toggle('on-hero', onCover);
+    const openingProgress = updateOpening(y);
+    if (hero) {
+      const snowFade = Math.max(0, Math.min(1, (openingProgress - .14) / .77));
+      hero.style.setProperty('--snow-opacity', String(1 - snowFade));
+    }
+
+    if (reset || atTop || activeMenu) {
+      scrollAnchor = y;
+      header.classList.remove('header-hidden');
+      return;
+    }
+
+    if (header.classList.contains('header-hidden')) {
+      scrollAnchor = Math.max(scrollAnchor, y);
+      if (scrollAnchor - y >= 28) {
+        header.classList.remove('header-hidden');
+        scrollAnchor = y;
+      }
+    } else {
+      scrollAnchor = Math.min(scrollAnchor, y);
+      if (y - scrollAnchor >= 44 && y > rail.offsetHeight) {
+        header.classList.add('header-hidden');
+        scrollAnchor = y;
+      }
+    }
+  }
+
+  function scheduleHeaderUpdate() {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      updateHeader();
+    });
+  }
+
+  function rememberScroll() {
+    if (renderedEntry !== null && history.state?.jewelsEntry === renderedEntry) {
+      scrollPositions.set(renderedEntry, window.scrollY);
+    }
+  }
+
+  window.addEventListener('scroll', () => {
+    rememberScroll();
+    scheduleHeaderUpdate();
+  }, { passive: true });
+  window.addEventListener('resize', scheduleHeaderUpdate, { passive: true });
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) {
+      stopWheelGlide();
+      routeTransition?.skipTransition();
+      routeFade?.cancel();
+    }
+    scheduleHeaderUpdate();
+  });
+
+  document.querySelector('.skip-link').addEventListener('click', event => {
+    event.preventDefault();
+    closeMenu();
+    main.focus();
+  });
+
+  const picks = [
+    'cognac-oval', 'round-eternity', 'alternating-tennis', 'round-studs',
+    'emerald-solitaire', 'emerald-eternity', 'emerald-tennis', 'emerald-studs'
+  ];
+  const selected = picks.map(id => products.find(product => product.id === id)).filter(Boolean);
+  const remaining = products.filter(product => !product.newArrival && !picks.includes(product.id));
+  const arrivalPicks = [
+    'round-diamond-pendant', 'pave-huggie-hoops', 'marquise-diamond-ring', 'diamond-cuff',
+    'pear-diamond-drops', 'diamond-riviere-necklace', 'baguette-eternity-band', 'bezel-diamond-bracelet'
+  ];
+  const arrivals = arrivalPicks.map(id => products.find(product => product.id === id)).filter(Boolean);
+
+  function selectionGeometry(rail) {
+    const [first, second] = rail.children;
+    const end = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const step = second ? second.offsetLeft - first.offsetLeft : 0;
+    return { end, step, last: step ? Math.round(end / step) : 0 };
+  }
+
+  function syncSelection(rail) {
+    const controls = rail.nextElementSibling;
+    const progress = controls.querySelector('input');
+    const { end, step, last } = selectionGeometry(rail);
+    const offset = Math.max(0, Math.min(end, rail.scrollLeft));
+    const position = step ? Math.round(offset / step) : 0;
+    const count = rail.childElementCount;
+    progress.max = String(last);
+    progress.value = position;
+    progress.disabled = last === 0;
+    progress.setAttribute('aria-valuetext', `Pieces ${position + 1}–${position + count - last} of ${count}`);
+    controls.querySelector('[data-rail-prev]').setAttribute('aria-disabled', String(offset < 2));
+    controls.querySelector('[data-rail-next]').setAttribute('aria-disabled', String(offset > end - 2));
+  }
+
+  function renderShelf(container, { id, title, introduction, items, href, action }) {
+    const railID = `${id}-rail`;
+    container.innerHTML = `
+      <div class="selected-heading">
+        <div>
+          <h2 id="${id}-title">${title}</h2>
+          <p>${introduction}</p>
+        </div>
+        <a class="link-line selected-all" href="${href}">${action}</a>
+      </div>
+      <div class="product-grid selected-rail" id="${railID}" role="group" aria-labelledby="${id}-title" tabindex="0">
+        ${shop.renderCards(items)}
+      </div>
+      <div class="selected-controls" role="group" aria-label="Browse ${title}">
+        <button type="button" class="selected-step" data-rail-prev aria-label="Previous pieces" aria-controls="${railID}" aria-disabled="true"><span aria-hidden="true"></span></button>
+        <input class="selected-progress" type="range" min="0" step="1" value="0" aria-label="Position in ${title}" aria-controls="${railID}">
+        <button type="button" class="selected-step" data-rail-next aria-label="Next pieces" aria-controls="${railID}"><span aria-hidden="true"></span></button>
+      </div>`;
+
+    const rail = container.querySelector('.selected-rail');
+    const controls = container.querySelector('.selected-controls');
+    rail.addEventListener('scroll', () => syncSelection(rail), { passive: true });
+
+    function advance(direction) {
+      const current = rail.scrollLeft;
+      const width = rail.clientWidth;
+      const limit = rail.scrollWidth - width;
+      if ((direction < 0 && current < 2) || (direction > 0 && current > limit - 2)) return;
+      rail.scrollBy({ left: direction * width, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
+
+    controls.querySelector('[data-rail-prev]').addEventListener('click', () => advance(-1));
+    controls.querySelector('[data-rail-next]').addEventListener('click', () => advance(1));
+    controls.querySelector('input').addEventListener('input', event => {
+      const { end, step, last } = selectionGeometry(rail);
+      const position = event.target.valueAsNumber;
+      rail.scrollLeft = position === last ? end : position * step;
+    });
+    shop.prepareCardImages(container);
+    syncSelection(rail);
+  }
+
+  let stopCarousel = () => {};
+
+  function trackOpening(opening, campaign, bracelet) {
+    const stage = opening.querySelector('.opening-stage');
+    const stories = opening.querySelector('.opening-stories');
+    return scrollY => {
+      const travel = opening.offsetHeight - stage.offsetHeight;
+      const motion = !reducedMotion.matches && travel > 0;
+      const progress = motion ? Math.min(1, scrollY / travel) : 0;
+      const viewport = window.innerHeight;
+      const braceletTop = bracelet.getBoundingClientRect().top;
+      const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - braceletTop / viewport)) : 0;
+      stage.style.setProperty('--opening-progress', String(progress));
+      bracelet.style.setProperty('--bracelet-progress', String(braceletProgress));
+      campaign.toggleAttribute('data-opening-past-cover', motion && progress > .1);
+      campaign.inert = motion && progress >= .43;
+      stories.inert = motion && progress < .63;
+      return progress;
+    };
+  }
+
+  function renderHome() {
+    const ringViewer = window.VelinRingViewer;
+    const campaignMarkup = `<section class="hero" aria-roledescription="carousel" aria-label="Jewellery campaigns">
+        ${campaigns.map((scene, index) => `
+          <article class="campaign campaign-${scene.crop}${index === 0 ? ' current' : ''}" aria-roledescription="slide"
+            aria-label="${index + 1} of ${campaigns.length}" ${index ? 'aria-hidden="true" inert' : ''}>
+            <div class="campaign-media">
+              <picture>
+                ${scene.portrait ? `<source media="(orientation: portrait)" srcset="${scene.portrait}">` : ''}
+                <img class="campaign-image" alt="${scene.alt}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
+              </picture>
+              ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline preload="none" aria-hidden="true"></video>' : ''}
+            </div>
+            <div class="campaign-copy">
+              <h1>${scene.title}</h1>
+              <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${scene.action}</a>
+              ${scene === cognacCampaign && ringViewer ? '<button type="button" class="link-line campaign-ring-view" data-show-ring>View in 360°</button>' : ''}
+            </div>
+          </article>`).join('')}
+        ${seasonSnow ? '<div class="snow" aria-hidden="true"></div>' : ''}
+        <div class="hero-controls" aria-label="Campaign controls" role="group">
+          ${campaigns.map((scene, index) => `<button type="button" class="hero-marker" data-scene="${index}" aria-label="Show ${scene.title}" aria-pressed="${index === 0}"><span></span></button>`).join('')}
+          <button type="button" class="hero-toggle" aria-label="Pause slideshow"><span aria-hidden="true"></span></button>
+        </div>
+      </section>`;
+    main.innerHTML = `
+      <div class="opening">
+        <div class="opening-stage">
+          ${campaignMarkup}
+          <nav class="opening-stories" aria-label="Featured jewellery collections">
+            ${openingStories.map((story, index) => `
+              <a class="opening-story" href="${categoryURL(story.category)}" style="--story-order: ${index}">
+                <img src="${story.image}" alt="" width="640" height="640" loading="lazy" decoding="async">
+                <span>${escapeHTML(story.title)}</span>
+              </a>`).join('')}
+          </nav>
+        </div>
+      </div>
+      <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
+        <div class="bracelet-campaign-media">
+          <img src="images/bracelet-campaign.webp" alt="A diamond tennis bracelet worn at the wrist" width="624" height="624" loading="lazy" decoding="async">
+        </div>
+        <div class="bracelet-campaign-copy">
+          <h2 id="bracelet-campaign-title">The Tennis Bracelet</h2>
+          <p>A line of individually set diamonds that curves with the wrist. Round stones flicker as the links move, while emerald cuts catch the light in longer flashes.</p>
+          <a class="link-line" href="${categoryURL('tennis-bracelets')}">Explore Bracelets</a>
+        </div>
+      </section>
+      <section class="arrivals" aria-labelledby="arrivals-title"></section>
+      <section class="collections" aria-labelledby="collections-title">
+        <div class="collections-heading">
+          <h2 id="collections-title">Shop by Category</h2>
+          <p>Follow the shape you’re drawn to, from a single diamond at the collarbone to a full circle of stones around the finger.</p>
+        </div>
+        ${categories.map(category => `
+          <a class="collection" href="${categoryURL(category.id)}">
+            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(category.alt)}" width="640" height="640" loading="lazy" decoding="async"></div>
+            <span class="collection-label">${escapeHTML(category.label)}</span>
+          </a>`).join('')}
+      </section>
+      <div data-ring-viewer></div>
+      <section class="collection-stories" aria-label="Featured collections">
+        <a class="collection-story" href="${categoryURL('rings')}" aria-labelledby="story-rings-title" aria-describedby="story-rings-copy">
+          <div class="collection-story-image">
+            <img src="images/pink-radiant-wear.webp" alt="A pink radiant-cut ring worn on a hand" width="640" height="640" loading="lazy" decoding="async">
+          </div>
+          <h2 id="story-rings-title">Diamond Rings</h2>
+          <p id="story-rings-copy">An oval draws the eye along the hand. A radiant cut has a more angular outline, with clipped corners and a pattern of small, quick flashes.</p>
+          <span class="link-line">Explore Rings</span>
+        </a>
+        <a class="collection-story collection-story-studs" href="${categoryURL('diamond-studs')}" aria-labelledby="story-studs-title" aria-describedby="story-studs-copy">
+          <div class="collection-story-image">
+            <img src="images/hero-studs.webp" alt="Profile portrait wearing a round diamond stud" width="1536" height="1024" loading="lazy" decoding="async">
+          </div>
+          <h2 id="story-studs-title">Diamond Studs</h2>
+          <p id="story-studs-copy">Four cuts, the same carat weight. See how the outline changes from a round brilliant to an emerald cut, then compare how each pair sits on the ear.</p>
+          <span class="link-line">Explore Studs</span>
+        </a>
+      </section>
+      <section class="selected-pieces" aria-labelledby="selected-title">
+        <div data-selected-shelf></div>
+        <a class="wrist-campaign" href="${categoryURL('tennis-bracelets')}">
+          <img src="images/wrist-banner.webp" alt="An alternating diamond tennis bracelet worn on the wrist" width="1752" height="897" loading="lazy" decoding="async">
+          <div class="wrist-copy"><span>Tennis Bracelets</span><span class="link-line">Explore the Collection</span></div>
+        </a>
+      </section>
+      <section class="atelier-feature" aria-labelledby="atelier-feature-title">
+        <img src="images/atelier.webp" alt="A jeweller positioning a stone by hand" width="640" height="640" loading="lazy" decoding="async">
+        <div class="atelier-feature-copy">
+          <h2 id="atelier-feature-title">The details that hold a diamond</h2>
+          <p>Turn a ring sideways and the setting comes into view. Fine prongs leave the stone’s outline exposed, while a narrow bezel traces it in gold. In a tennis bracelet, the diamond sits in its own link, which lets the row bend around the wrist.</p>
+          <a class="link-line" href="#/atelier">Read about settings</a>
+        </div>
+      </section>
+      <section class="jewellery-guide" aria-labelledby="jewellery-guide-title">
+        <div class="jewellery-guide-intro">
+          <h2 id="jewellery-guide-title">Before you choose</h2>
+          <p>A few ways to compare how a piece will look, fit and move when you wear it.</p>
+        </div>
+        <div class="jewellery-guide-questions">
+          <details open>
+            <summary>How can I judge the size of a piece?</summary>
+            <p>Switch from Studio to On body on the product page. The studio view shows the setting up close. The worn view gives you a sense of the diamond’s scale on a hand, wrist, ear or neckline.</p>
+          </details>
+          <details>
+            <summary>What’s the difference between full and half-eternity bands?</summary>
+            <p>A full-eternity band carries stones all the way around. A half-eternity band leaves a stretch of smooth metal underneath the finger. <a href="${categoryURL('eternity-bands')}">Compare the bands</a>.</p>
+          </details>
+          <details>
+            <summary>Where will a 16- or 18-inch chain sit?</summary>
+            <p>Use a tape or a piece of string to compare the two lengths against your neckline. Include the clasp when measuring a chain you already wear, and leave room for any pendant that hangs below it.</p>
+          </details>
+          <details>
+            <summary>How do I compare two diamond cuts?</summary>
+            <p>Look at the outline first, then at the reflections. A round brilliant returns many small flashes. An emerald cut shows longer, more distinct bands of light. <a href="#/journal">Read the guide to diamond cuts</a>.</p>
+          </details>
+        </div>
+      </section>`;
+
+    hero = main.querySelector('.hero');
+    updateOpening = trackOpening(main.querySelector('.opening'), hero, main.querySelector('.bracelet-campaign'));
+    renderShelf(main.querySelector('.arrivals'), {
+      id: 'arrivals', title: 'New Arrivals', items: arrivals, href: arrivalsURL, action: 'View All New Arrivals',
+      introduction: 'A round diamond in a gold bezel, close-fitting pavé hoops and an open cuff with a diamond at each end. See how each design sits when worn.'
+    });
+    renderShelf(main.querySelector('[data-selected-shelf]'), {
+      id: 'selected', title: 'Selected Pieces', items: [...selected, ...remaining], href: '#/shop', action: 'View All Jewellery',
+      introduction: 'Compare the warmth of a cognac oval with the clean lines of a platinum solitaire, or see how alternating cuts change the rhythm of a tennis bracelet.'
+    });
+    const ringOutlet = main.querySelector('[data-ring-viewer]');
+    releaseRingViewer = ringViewer?.mount(ringOutlet);
+    if (releaseRingViewer) {
+      const heading = ringOutlet.querySelector('h2');
+      heading.tabIndex = -1;
+      main.querySelector('[data-show-ring]').addEventListener('click', () => {
+        heading.focus({ preventScroll: true });
+        ringOutlet.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+      });
+    }
+    stopCarousel = startCarousel(hero);
+  }
+
+  function startCarousel(element) {
+    const holdTime = 6000;
+    const dissolveTime = 1500;
+    const scenes = [...element.querySelectorAll('.campaign')];
+    const markers = [...element.querySelectorAll('.hero-marker')];
+    const toggle = element.querySelector('.hero-toggle');
+    const snow = element.querySelector('.snow');
+    const images = scenes.map(scene => scene.querySelector('.campaign-image'));
+    const film = element.querySelector('.campaign-video');
+    const portraitViewport = window.matchMedia('(orientation: portrait)');
+    let failedVideo = null;
+    const decoded = new Map();
+    const unavailable = new Set();
+    let index = 0;
+    let target = null;
+    let autoAdvance = false;
+    let request = 0;
+    let timer = 0;
+    let transition = 0;
+    let outgoing = null;
+    let remaining = holdTime;
+    let startedAt = 0;
+    let paused = false;
+    let visible = true;
+    let stopped = false;
+    let touchOrigin = null;
+    let suppressClickUntil = 0;
+
+    if (snow) {
+      const layers = [
+        { name: 'far', count: 40, size: 1.2, variation: 1.6, duration: 27.5, drift: 32, opacity: .46 },
+        { name: 'middle', count: 25, size: 2.4, variation: 3.3, duration: 18.75, drift: 56, opacity: .62 },
+        { name: 'near', count: 10, size: 5.2, variation: 4.5, duration: 12.5, drift: 82, opacity: .48 }
+      ];
+      for (const layer of layers) {
+        for (let i = 0; i < layer.count; i += 1) {
+          const flake = document.createElement('span');
+          flake.dataset.depth = layer.name;
+          const x = Math.random() * 104 - 2;
+          const size = layer.size + Math.random() * layer.variation;
+          const duration = layer.duration * (.74 + Math.random() * .52);
+          const wind = layer.drift * (.45 + Math.random() * .85);
+          const brightness = x > 48 && x < 82 ? .68 : 1;
+          flake.style.setProperty('--x', `${x.toFixed(2)}%`);
+          flake.style.setProperty('--flake-width', `${size.toFixed(2)}px`);
+          flake.style.setProperty('--flake-height', `${(size * (.64 + Math.random() * .36)).toFixed(2)}px`);
+          flake.style.setProperty('--flake-opacity', (layer.opacity * brightness * (.48 + Math.random() * .6)).toFixed(2));
+          flake.style.setProperty('--wind', `${wind.toFixed(1)}px`);
+          flake.style.setProperty('--duration', `${duration.toFixed(2)}s`);
+          flake.style.setProperty('--delay', `${(-duration * (i + Math.random()) / layer.count).toFixed(2)}s`);
+          snow.append(flake);
+        }
+      }
+    }
+
+    function preload(next) {
+      if (!decoded.has(next)) {
+        const image = images[next];
+        if (!image.hasAttribute('src')) image.src = campaigns[next].image;
+        const ready = typeof image.decode === 'function' ? image.decode() : Promise.resolve();
+        decoded.set(next, ready.then(() => true, () => {
+          unavailable.add(next);
+          return false;
+        }));
+      }
+      return decoded.get(next);
+    }
+
+    function nextAvailable() {
+      for (let step = 1; step < scenes.length; step += 1) {
+        const next = (index + step) % scenes.length;
+        if (!unavailable.has(next)) return next;
+      }
+      return index;
+    }
+
+    function isInView() {
+      return visible && !document.hidden && !header.classList.contains('menu-open');
+    }
+
+    function motionAllowed() {
+      return !document.hidden && !header.classList.contains('menu-open') && !paused && !reducedMotion.matches &&
+        !document.activeElement?.matches('.campaign-copy :focus-visible');
+    }
+
+    function canPlay() {
+      return visible && motionAllowed() && !element.hasAttribute('data-opening-past-cover');
+    }
+
+    function showFilmPoster(source) {
+      if (stopped || film.getAttribute('src') !== source) return;
+      failedVideo = source;
+      film.classList.remove('has-frame');
+      syncPlayback();
+    }
+
+    function syncPlayback() {
+      if (timer) {
+        remaining = Math.max(0, remaining - (performance.now() - startedAt));
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+      const playing = !stopped && canPlay();
+      element.classList.toggle('is-in-view', isInView());
+      element.classList.toggle('is-playing', playing);
+      const formats = campaigns[index].video;
+      const source = formats?.[portraitViewport.matches ? 'portrait' : 'landscape'];
+      // The film keeps moving under the scroll reveal. A hidden hero finishes the current pass.
+      if (source && source !== failedVideo && !stopped && motionAllowed() &&
+          target === null && (visible || !film.ended)) {
+        if (film.getAttribute('src') !== source) {
+          const currentTime = film.currentTime;
+          film.classList.remove('has-frame');
+          film.src = source;
+          film.currentTime = currentTime;
+        }
+        if (film.paused) {
+          film.play().catch(error => {
+            if (error.name !== 'AbortError') showFilmPoster(source);
+          });
+        }
+        return;
+      }
+      if (!film.paused) film.pause();
+      if (!playing || transition || target !== null || nextAvailable() === index) return;
+      startedAt = performance.now();
+      timer = window.setTimeout(() => {
+        timer = 0;
+        show(nextAvailable(), true);
+      }, remaining);
+    }
+
+    function finishDissolve() {
+      window.clearTimeout(transition);
+      transition = 0;
+      outgoing?.classList.remove('outgoing');
+      outgoing = null;
+      element.classList.remove('is-dissolving');
+      if (target !== null) {
+        // Commit the hidden state if the next selection is the scene just faded away.
+        if (typeof getComputedStyle === 'function') getComputedStyle(images[target].closest('.campaign-media')).opacity;
+        prepareTarget();
+      } else {
+        syncPlayback();
+      }
+    }
+
+    async function prepareTarget() {
+      const next = target;
+      const serial = ++request;
+      const ready = next === index || await preload(next);
+      if (serial !== request || stopped) return;
+      target = null;
+      markers[next].classList.remove('is-pending');
+      remaining = holdTime;
+      if (ready && next !== index && (!autoAdvance || canPlay())) {
+        outgoing = scenes[index];
+        const focusedLink = outgoing.contains(document.activeElement);
+        if (focusedLink) markers[next].focus({ preventScroll: true });
+        if (!reducedMotion.matches) {
+          element.classList.add('is-dissolving');
+          outgoing.classList.replace('current', 'outgoing');
+          transition = window.setTimeout(finishDissolve, dissolveTime + 80);
+        } else {
+          outgoing.classList.remove('current');
+          outgoing = null;
+        }
+        scenes[index].inert = true;
+        scenes[index].setAttribute('aria-hidden', 'true');
+        markers[index].setAttribute('aria-pressed', 'false');
+        index = next;
+        if (campaigns[index].video) film.currentTime = 0;
+        scenes[index].classList.add('current');
+        scenes[index].inert = false;
+        scenes[index].removeAttribute('aria-hidden');
+        markers[index].setAttribute('aria-pressed', 'true');
+        header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
+      }
+      preload(nextAvailable());
+      syncPlayback();
+    }
+
+    function show(next, byTimer = false) {
+      target = next;
+      autoAdvance = byTimer;
+      markers.forEach((marker, position) => {
+        marker.classList.toggle('is-pending', !byTimer && position === next && next !== index);
+      });
+      syncPlayback();
+      if (!transition) prepareTarget();
+    }
+
+    function updateToggle() {
+      const onHold = paused || reducedMotion.matches;
+      toggle.classList.toggle('is-paused', onHold);
+      toggle.setAttribute('aria-label', onHold ? 'Play slideshow' : 'Pause slideshow');
+      syncPlayback();
+    }
+
+    for (const marker of markers) {
+      marker.addEventListener('click', () => show(Number(marker.dataset.scene)));
+    }
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      updateToggle();
+    });
+    film.addEventListener('playing', () => film.classList.add('has-frame'));
+    film.addEventListener('error', () => showFilmPoster(film.getAttribute('src')));
+    film.addEventListener('ended', () => {
+      if (!campaigns[index].video || !visible || !motionAllowed() || target !== null) return;
+      const next = nextAvailable();
+      if (next === index || !canPlay()) {
+        film.currentTime = 0;
+        syncPlayback();
+      } else {
+        show(next, true);
+      }
+    });
+    function motionChanged() {
+      if (reducedMotion.matches && transition) finishDissolve();
+      updateToggle();
+    }
+    reducedMotion.addEventListener('change', motionChanged);
+    portraitViewport.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    element.addEventListener('focusin', syncPlayback);
+    element.addEventListener('focusout', () => queueMicrotask(syncPlayback));
+    element.addEventListener('transitionend', event => {
+      if (transition && event.propertyName === 'opacity' && event.target === images[index].closest('.campaign-media')) {
+        finishDissolve();
+      }
+    });
+    const menuObserver = typeof MutationObserver === 'function' ? new MutationObserver(syncPlayback) : null;
+    menuObserver?.observe(header, { attributes: true, attributeFilter: ['class'] });
+    menuObserver?.observe(element, { attributes: true, attributeFilter: ['data-opening-past-cover'] });
+
+    element.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch' || !event.isPrimary || event.target.closest('.hero-controls')) return;
+      touchOrigin = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    element.addEventListener('pointercancel', event => {
+      if (event.pointerId === touchOrigin?.id) touchOrigin = null;
+    });
+    element.addEventListener('pointerup', event => {
+      if (!touchOrigin || event.pointerId !== touchOrigin.id) return;
+      const dx = event.clientX - touchOrigin.x;
+      const dy = event.clientY - touchOrigin.y;
+      touchOrigin = null;
+      if (Math.abs(dx) < 38 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+
+      suppressClickUntil = performance.now() + 320;
+      const direction = dx < 0 ? 1 : -1;
+      show(((target ?? index) + direction + scenes.length) % scenes.length);
+    });
+
+    element.addEventListener('click', event => {
+      if (event.target.closest('.campaign-copy') && performance.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .12;
+      syncPlayback();
+    }, { threshold: .12 });
+    observer.observe(element);
+    header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
+    preload(1);
+    updateToggle();
+
+    return () => {
+      stopped = true;
+      film.pause();
+      observer.disconnect();
+      menuObserver?.disconnect();
+      window.clearTimeout(timer);
+      window.clearTimeout(transition);
+      document.removeEventListener('visibilitychange', syncPlayback);
+      reducedMotion.removeEventListener('change', motionChanged);
+      portraitViewport.removeEventListener('change', syncPlayback);
+    };
+  }
+
+  const stories = {
+    atelier: {
+      heading: 'Inside the Atelier',
+      image: 'images/atelier.webp',
+      alt: 'A jeweller holding a ring and positioning a diamond in its setting',
+      introduction: 'The setting shapes how a stone is held, how much light reaches it, and how the finished piece feels to wear.',
+      sections: [
+        ['setting', 'The Setting', 'Slim prongs leave more of a diamond visible. A low basket keeps a stone closer to the hand, while a taller setting leaves the underside more open. On a tennis bracelet, each stone has its own setting and the links allow the bracelet to move with the wrist.'],
+        ['metals', 'Precious Metals', 'Platinum and white gold frame colorless stones in cool tones. Yellow gold adds warmth around the stone. Rose gold brings out the warm tones of cognac and pink diamonds. Look at the worn view to see how the metal reads against skin and clothing.'],
+        ['care', 'Care & Storage', 'Keep chains, rings and bracelets in separate compartments so the pieces stay apart. Fasten a fine necklace before putting it away to help prevent tangles. If a stone shifts or a clasp stops closing securely, set the piece aside for a jeweller to inspect.']
+      ],
+      action: ['Explore Rings', categoryURL('rings')]
+    },
+    journal: {
+      heading: 'A Guide to Diamond Cuts',
+      image: 'images/journal.webp',
+      alt: 'Round brilliant and rectangular emerald-cut diamonds side by side',
+      introduction: 'A cut determines the outline of a diamond and the pattern of light you see as you turn it.',
+      sections: [
+        ['round', 'Round Brilliant', 'The round brilliant uses triangular and kite-shaped facets that meet at different angles. As the stone moves, those facets return many small flashes. The round outline lends itself to pairs of studs and continuous rows in eternity bands.'],
+        ['emerald', 'Emerald Cut', 'The emerald cut uses stepped rectangular facets and clipped corners. Its broad facets return long bands of light. The open table also makes inclusions easier to see, so clarity matters when choosing an emerald-cut diamond.'],
+        ['pairing', 'Wearing Pieces Together', 'Give a pendant room to sit on its own by pairing it with a shorter fine chain. At the wrist, a plain cuff echoes the shape of a tennis bracelet while leaving its line of diamonds distinct. At the ear, compare a snug huggie with a short drop to see how much movement you prefer.']
+      ],
+      action: ['Explore Diamond Studs', categoryURL('diamond-studs')]
+    }
+  };
+
+  function renderStory(id, section) {
+    const story = stories[id];
+    main.innerHTML = `
+      <article class="story">
+        <header class="story-heading"><h1 tabindex="-1">${story.heading}</h1><p>${story.introduction}</p></header>
+        <img class="story-image" src="${story.image}" alt="${story.alt}">
+        <div class="story-text">
+          ${story.sections.map(([key, heading, body]) => `<section id="${key}"><h2 tabindex="-1">${heading}</h2><p>${body}</p></section>`).join('')}
+          <a class="link-line" href="${story.action[1]}">${story.action[0]}</a>
+        </div>
+      </article>`;
+
+    if (!story.sections.some(([key]) => key === section)) return null;
+    return document.getElementById(section).querySelector('h2');
+  }
+
+  function entryForCurrentRoute() {
+    const stored = history.state?.jewelsEntry;
+    if (Number.isFinite(stored)) return stored;
+    const entry = ++nextEntry;
+    try { history.replaceState({ ...history.state, jewelsEntry: entry }, ''); } catch {}
+    return entry;
+  }
+
+  function renderRoute(initial = false, restoredPosition, dissolve = false) {
+    routeFade?.cancel();
+    releaseRingViewer?.();
+    releaseRingViewer = undefined;
+    stopCarousel();
+    stopCarousel = () => {};
+    hero = null;
+    updateOpening = () => 0;
+    closeMenu(false, true);
+
+    const [path, query] = (location.hash.slice(1) || '/').split('?');
+    const parameters = new URLSearchParams(query);
+    isHome = path === '/';
+    activeSection = '';
+    let articleHeading = null;
+    main.classList.toggle('home-page', isHome);
+    if (isHome) renderHome();
+    else if (path === '/shop') {
+      activeSection = parameters.has('category') || (!parameters.has('origin') && !parameters.has('colored')) ? 'jewellery' : 'diamonds';
+      shop.renderCatalog(main, parameters);
+    } else if (path.startsWith('/piece/')) {
+      activeSection = 'jewellery';
+      shop.renderProduct(main, path.slice('/piece/'.length));
+    } else if (path === '/atelier' || path === '/journal') {
+      activeSection = path.slice(1);
+      articleHeading = renderStory(activeSection, parameters.get('section'));
+    } else {
+      main.innerHTML = '<section class="story-heading"><h1 tabindex="-1">Page unavailable</h1><a class="link-line" href="#/">Return Home</a></section>';
+    }
+
+    const heading = main.querySelector('h1');
+    document.title = isHome ? `${brand} | Diamond Jewellery` : `${heading?.textContent ?? 'Diamond Jewellery'} | ${brand}`;
+    updateMenuButtons();
+    if (restoredPosition !== undefined) {
+      window.scrollTo({ top: restoredPosition, behavior: 'instant' });
+      (articleHeading ?? (isHome ? main : heading ?? main)).focus({ preventScroll: true });
+    } else if (articleHeading) {
+      articleHeading.scrollIntoView({ behavior: initial || reducedMotion.matches ? 'instant' : 'smooth' });
+      if (!initial) articleHeading.focus({ preventScroll: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (!initial) (isHome ? main : heading ?? main).focus({ preventScroll: true });
+    }
+    updateHeader(true);
+    if (!initial && !dissolve && !reducedMotion.matches && typeof main.animate === 'function') {
+      routeFade = main.animate([{ opacity: .58 }, { opacity: 1 }], {
+        duration: 400,
+        easing: 'cubic-bezier(.2,.72,.3,1)'
+      });
+    }
+  }
+
+  function navigateRoute() {
+    const next = entryForCurrentRoute();
+    // History traversal can fire both popstate and hashchange for the same entry.
+    if (next === requestedEntry) return;
+    requestedEntry = next;
+    stopWheelGlide();
+    const restoredPosition = scrollPositions.get(next);
+    const request = ++routeRequest;
+    routeTransition?.skipTransition();
+    const dissolve = !reducedMotion.matches && typeof document.startViewTransition === 'function';
+    const update = () => {
+      if (request !== routeRequest) return;
+      renderedEntry = next;
+      renderRoute(false, restoredPosition, dissolve);
+      rememberScroll();
+    };
+    if (!dissolve) {
+      update();
+      return;
+    }
+    routeTransition = document.startViewTransition(update);
+    routeTransition.ready.catch(() => {});
+  }
+
+  narrowNavigation.addEventListener('change', () => closeMenu());
+  window.addEventListener('resize', () => main.querySelectorAll('.selected-rail').forEach(syncSelection), { passive: true });
+  window.addEventListener('popstate', navigateRoute);
+  window.addEventListener('hashchange', navigateRoute);
+  requestedEntry = renderedEntry = entryForCurrentRoute();
+  renderRoute(true);
+})();
