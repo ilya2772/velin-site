@@ -93,7 +93,76 @@
     lab: 'Explore lab-grown diamonds in settings from fine chains to platinum solitaires. Use the cut and metal filters to bring similar pieces together for comparison.'
   };
 
-  function renderCatalog(outlet, initialParameters) {
+  function prepareCatalogEntrance(grid) {
+    if (reducedMotion.matches || typeof IntersectionObserver !== 'function') return;
+    const cards = [...grid.children];
+    if (!cards.length) return;
+
+    const waiting = new Set(cards);
+    const order = new Map(cards.map((card, index) => [card, index]));
+    let observer;
+    let stopped = false;
+
+    for (const card of cards) card.classList.add('catalog-card-pending');
+
+    function show(card) {
+      observer?.unobserve(card);
+      waiting.delete(card);
+      card.classList.remove('catalog-card-pending');
+    }
+
+    function start() {
+      if (stopped || observer) return;
+      if (reducedMotion.matches || !grid.isConnected) {
+        stop();
+        return;
+      }
+
+      observer = new IntersectionObserver(entries => {
+        const entering = entries.filter(entry => entry.isIntersecting && waiting.has(entry.target))
+          .map(({ target }) => target)
+          .sort((a, b) => order.get(a) - order.get(b));
+        const step = Math.min(68, Math.floor(240 / Math.max(1, entering.length - 1)));
+        entering.forEach((card, index) => {
+          card.style.setProperty('--catalog-card-delay', `${index * step}ms`);
+          card.classList.add('catalog-card-enter');
+          show(card);
+        });
+      }, { rootMargin: '0px 0px -24px 0px' });
+
+      for (const card of waiting) observer.observe(card);
+    }
+
+    function stop() {
+      if (stopped) return;
+      stopped = true;
+      observer?.disconnect();
+      waiting.clear();
+      for (const card of cards) {
+        card.classList.remove('catalog-card-pending', 'catalog-card-enter');
+        card.style.removeProperty('--catalog-card-delay');
+      }
+      grid.removeEventListener('focusin', showFocusedCard);
+      reducedMotion.removeEventListener('change', motionChanged);
+    }
+
+    function showFocusedCard(event) {
+      const card = event.target.closest('.product-card');
+      if (!card) return;
+      if (waiting.has(card)) show(card);
+      card.classList.remove('catalog-card-enter');
+    }
+
+    function motionChanged() {
+      if (reducedMotion.matches) stop();
+    }
+
+    grid.addEventListener('focusin', showFocusedCard);
+    reducedMotion.addEventListener('change', motionChanged);
+    return { start, stop };
+  }
+
+  function renderCatalog(outlet, initialParameters, { stagger = false } = {}) {
     const parameters = new URLSearchParams(initialParameters);
     outlet.innerHTML = `
       <section class="shop-page catalog">
@@ -133,12 +202,14 @@
     const empty = section.querySelector('.catalog-empty');
     const reset = section.querySelector('.filter-reset');
     let resultsFade;
+    let entrance;
     const cards = document.createElement('template');
     cards.innerHTML = renderCards(products);
     const cardByProduct = new Map(products.map((product, index) => [product, cards.content.children[index]]));
     prepareCardImages(cards.content);
 
     function refresh(updateURL) {
+      if (updateURL) entrance?.stop();
       const items = filterProducts(parameters);
       const category = categories.find(item => item.id === parameters.get('category'));
       const query = parameters.get('q');
@@ -193,6 +264,8 @@
     reset.addEventListener('click', resetFilters);
     empty.querySelector('[data-reset]').addEventListener('click', resetFilters);
     refresh(false);
+    if (stagger) entrance = prepareCatalogEntrance(grid);
+    return entrance;
   }
 
   function renderProduct(outlet, id) {

@@ -7,11 +7,13 @@
   const header = document.querySelector('#site-header');
   const main = document.querySelector('#main-content');
   const footer = document.querySelector('#site-footer');
+  const siteContent = main.parentElement;
   const narrowNavigation = window.matchMedia('(max-width: 930px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
   const arrivalsURL = '#/shop?new=1';
+  const aboutURL = '#/about';
   const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
@@ -87,7 +89,7 @@
   function menuNavigation(context) {
     return Object.entries(menus).map(([id, menu]) =>
       `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${t(menu.label)}</button>`
-    ).join('');
+    ).join('') + `<a class="nav-button" href="${aboutURL}">${t('About')}</a>`;
   }
 
   function menuViews() {
@@ -113,9 +115,37 @@
 
   const wordmark = escapeHTML(brand).replace(' &amp; ', ' <span class="wordmark-ampersand">&amp;</span> ');
 
-  const atmosphere = document.createElement('div');
-  atmosphere.className = 'footer-atmosphere';
-  atmosphere.setAttribute('aria-hidden', 'true');
+  const atmosphere = siteContent.querySelector('.footer-atmosphere');
+  const pageRoot = document.documentElement;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const originalThemeColor = themeColor?.content;
+
+  function syncFooterEdge(y) {
+    const distanceToEnd = pageRoot.scrollHeight - pageRoot.clientHeight - y;
+    const atFooterEdge = y > 0 && distanceToEnd <= 96;
+    if (atFooterEdge === pageRoot.classList.contains('at-footer-edge')) return;
+    pageRoot.classList.toggle('at-footer-edge', atFooterEdge);
+    if (themeColor) {
+      themeColor.content = atFooterEdge
+        ? getComputedStyle(pageRoot).getPropertyValue('--footer-edge').trim()
+        : originalThemeColor;
+    }
+  }
+
+  function layoutAtmosphere() {
+    const guide = main.querySelector('.jewellery-guide');
+    siteContent.classList.toggle('has-guide', Boolean(guide));
+    siteContent.style.setProperty('--guide-height', `${guide?.offsetHeight ?? 0}px`);
+    siteContent.style.setProperty('--footer-height', `${footer.offsetHeight}px`);
+    syncFooterEdge(window.scrollY);
+  }
+
+  if ('ResizeObserver' in window) {
+    const atmosphereResize = new ResizeObserver(layoutAtmosphere);
+    atmosphereResize.observe(main);
+    atmosphereResize.observe(footer);
+  }
+
   for (let index = 0; index < 36; index += 1) {
     const ember = document.createElement('span');
     const large = index % 8 === 0;
@@ -129,20 +159,20 @@
     atmosphere.append(ember);
   }
   if ('IntersectionObserver' in window) {
-    let footerVisible = false;
+    let atmosphereVisible = false;
     const syncAtmosphere = () => {
-      atmosphere.classList.toggle('is-drifting', footerVisible && !document.hidden && !reducedMotion.matches);
+      atmosphere.classList.toggle('is-drifting', atmosphereVisible && !document.hidden && !reducedMotion.matches);
     };
-    const footerObserver = new IntersectionObserver(([entry]) => {
-      footerVisible = entry.isIntersecting;
+    const atmosphereObserver = new IntersectionObserver(([entry]) => {
+      atmosphereVisible = entry.isIntersecting;
       syncAtmosphere();
     });
-    footerObserver.observe(footer);
+    atmosphereObserver.observe(atmosphere);
     document.addEventListener('visibilitychange', syncAtmosphere);
     reducedMotion.addEventListener('change', syncAtmosphere);
   }
 
-  let panel, rail, menuContent, menuPanels, menuToggle, navButtons, bagButton, bagCount;
+  let panel, rail, menuContent, menuPanels, menuToggle, navButtons, aboutLinks, bagButton, bagCount;
   let activeMenu = '';
   let menuTrigger = null;
   let menuHoverTimer = 0;
@@ -151,6 +181,8 @@
   let isHome = false;
   let hero = null;
   let releaseRingViewer;
+  let releaseStoryReveal;
+  let catalogEntrance;
   let updateOpening = () => {};
   let routeFade = null;
   let routeTransition = null;
@@ -169,6 +201,10 @@
     for (const button of navButtons) {
       button.setAttribute('aria-expanded', String(button.dataset.menu === activeMenu));
       button.classList.toggle('route-active', !activeMenu && button.dataset.menu === activeSection);
+    }
+    for (const link of aboutLinks) {
+      if (activeSection === 'about') link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
   }
 
@@ -243,7 +279,10 @@
     rememberScroll();
     try { history.pushState(null, '', link.hash); } catch { return; }
     event.preventDefault();
-    navigateRoute();
+    navigateRoute({
+      fromFinale: link.matches('.story-finale-action'),
+      staggerCatalog: activeSection === 'about' && link.hash.split('?')[0] === '#/shop'
+    });
   });
   function renderChrome() {
     header.innerHTML = `
@@ -284,13 +323,13 @@
         </nav>
       </div>
       <p class="footer-note" lang="ru"><span aria-hidden="true">*</span> Украшение на столе, евреи под столом.</p>`;
-    footer.prepend(atmosphere);
     panel = header.querySelector('.mega-menu');
     rail = header.querySelector('.header-rail');
     menuContent = header.querySelector('.menu-content');
     menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
     menuToggle = header.querySelector('.mobile-menu');
     navButtons = header.querySelectorAll('[data-menu]');
+    aboutLinks = header.querySelectorAll(`a[href="${aboutURL}"]`);
     bagButton = header.querySelector('[data-bag]');
     bagCount = header.querySelector('.bag-count');
     for (const button of navButtons) {
@@ -443,6 +482,7 @@
 
   function updateHeader(reset = false) {
     const y = Math.max(0, window.scrollY);
+    if (reset) syncFooterEdge(y);
     const atTop = y <= 8;
     const onCover = isHome && (atTop || !reset && y < 22 && header.classList.contains('on-hero'));
     header.classList.toggle('on-hero', onCover);
@@ -484,10 +524,14 @@
   }
 
   window.addEventListener('scroll', () => {
+    syncFooterEdge(window.scrollY);
     rememberScroll();
     scheduleHeaderUpdate();
   }, { passive: true });
-  window.addEventListener('resize', scheduleHeaderUpdate, { passive: true });
+  window.addEventListener('resize', () => {
+    syncFooterEdge(window.scrollY);
+    scheduleHeaderUpdate();
+  }, { passive: true });
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) {
       stopWheelGlide();
@@ -682,6 +726,22 @@
         </div>
       </section>
       <section class="arrivals" aria-labelledby="arrivals-title"></section>
+      <section class="brand-story" aria-labelledby="brand-story-title">
+        <div class="brand-story-copy">
+          <h2 id="brand-story-title">${wordmark}</h2>
+          <p class="brand-story-lede">${escapeHTML(t('We start with the diamond.'))}</p>
+          <p>${escapeHTML(t('Our collection brings together natural and lab-grown diamonds in gold and platinum. The stone sets the proportions. Tapered baguettes frame a cognac oval in rose gold, while a slender platinum band leaves the clean outline of an emerald-cut solitaire in view.'))}</p>
+          <p>${escapeHTML(t('We show each piece in the studio and as it’s worn, so you can see the details up close and judge the scale on the hand, wrist, ear or neckline.'))}</p>
+          <div class="brand-story-actions">
+            <a class="link-line" href="${aboutURL}">${escapeHTML(t('More about {brand}', { brand }))}</a>
+            <a class="link-line" href="#/shop">${escapeHTML(t('Explore the collection'))}</a>
+          </div>
+        </div>
+        <figure class="brand-story-photo">
+          <img src="images/cognac-oval-wear.webp" alt="${escapeHTML(t('A cognac oval diamond and two tapered baguettes in a rose gold ring worn on the hand'))}" width="622" height="622" loading="lazy" decoding="async">
+          <figcaption><a href="#/piece/cognac-oval">${escapeHTML(t('Cognac Oval Diamond Ring'))}</a></figcaption>
+        </figure>
+      </section>
       <section class="collections" aria-labelledby="collections-title">
         <div class="collections-heading">
           <h2 id="collections-title">${t('Shop by Category')}</h2>
@@ -1057,6 +1117,55 @@
   }
 
   const stories = {
+    about: {
+      heading: 'About {brand}',
+      image: cognacCampaign.image,
+      alt: cognacCampaign.alt,
+      introduction: 'We bring together diamond jewellery in gold and platinum. Look at the shape of the stone, the setting that frames it and the way the finished piece moves when worn. These are the details that guide our collection.',
+      sections: [
+        ['the-stone', 'The stone sets the proportions', [
+          'A cognac oval and an emerald-cut solitaire ask for different settings. The oval in our collection is framed by tapered baguettes, with rose gold picking up the warm colour of the centre stone. A slender platinum band lets the straight edges and clipped corners of the emerald cut stand out.',
+          'The same attention to outline runs through the collection. A bezel follows the round edge of a pendant. An open cuff leaves space between two small diamonds, so the polished gold is as much a part of the design as the stones.'
+        ], ['See the Cognac Oval', '#/piece/cognac-oval']],
+        ['wear-and-movement', 'How a piece moves', [
+          'On a tennis bracelet, the links bend around the wrist and the stones turn into the light one by one. In our alternating bracelet, the round diamonds give quick flashes between the longer reflections of the emerald cuts. In our studs, each stone weighs two carats, so you can compare how four cuts change the outline on the ear.'
+        ], ['Explore Tennis Bracelets', categoryURL('tennis-bracelets')]],
+        ['diamond-origin', 'Natural and lab-grown diamonds', [
+          'Both are part of the collection, and the origin of each diamond is listed alongside its cut, carat weight and metal. You can compare pieces by origin or start with a shape you like and look at the different settings around it. The studio views make it easier to see the details that distinguish one piece from another.'
+        ]],
+        ['at-human-scale', 'Jewellery at human scale', [
+          'Every piece has a studio photograph and a worn view. Look closely at the prongs and the shape of the band, then see how the ring sits on a finger. Compare two chain lengths against a neckline, or look at how a close-fitting hoop and a short drop frame the ear. We want you to be able to picture the piece on yourself before you choose it.'
+        ]]
+      ],
+      spreads: {
+        'the-stone': [
+          { src: 'images/about-cognac-setting.webp', width: 1248, height: 832,
+            alt: 'Close view of rose-gold claws and a tapered baguette beside an oval cognac diamond',
+            caption: 'The Cognac Oval from the side, where the claws curl over the stone.' },
+          { src: 'images/emerald-solitaire.webp', width: 622, height: 622,
+            alt: 'A four-prong emerald-cut diamond solitaire with a plain platinum band',
+            caption: 'A slender platinum band lets the emerald-cut solitaire stand out.' }
+        ],
+        'wear-and-movement': [
+          { src: 'images/wrist-banner.webp', width: 1752, height: 897,
+            alt: 'A diamond tennis bracelet curves around a wrist against folds of copper-coloured silk',
+            caption: 'Alternating round and emerald cuts follow the curve of the wrist.' }
+        ],
+        'diamond-origin': [
+          { src: 'images/emerald-studs.webp', width: 622, height: 622,
+            alt: 'A pair of emerald-cut diamond studs in four-prong platinum baskets',
+            caption: 'Studio view of the lab-grown emerald-cut studs in platinum.' },
+          { src: 'images/emerald-studs-wear.webp', width: 622, height: 622,
+            alt: 'One emerald-cut diamond stud worn on the earlobe',
+            caption: 'The same design worn on the ear.' }
+        ]
+      },
+      finale: {
+        src: 'images/about-collection-finale.webp', width: 1536, height: 1024,
+        alt: 'A round diamond in a yellow-gold bezel on a fine chain at the collarbone'
+      },
+      action: ['Explore the Collection', '#/shop']
+    },
     atelier: {
       heading: 'Inside the Atelier',
       image: 'images/atelier.webp',
@@ -1083,20 +1192,186 @@
     }
   };
 
+  function renderStorySpread(photos) {
+    return `<div class="story-spread${photos.length > 1 ? ' story-spread-pair' : ''}">
+      ${photos.map(({ src, width, height, alt, caption }) => `
+        <figure>
+          <div class="story-photo-frame">
+            <img src="${src}" width="${width}" height="${height}" alt="${escapeHTML(t(alt))}" loading="lazy" decoding="async">
+          </div>
+          <figcaption>${escapeHTML(t(caption))}</figcaption>
+        </figure>`).join('')}
+    </div>`;
+  }
+
   function renderStory(id, section) {
     const story = stories[id];
+    const [actionLabel, actionURL] = story.action;
+    const finale = story.finale;
     main.innerHTML = `
-      <article class="story">
-        <header class="story-heading"><h1 tabindex="-1">${t(story.heading, { brand: escapeHTML(brand) })}</h1><p>${t(story.introduction)}</p></header>
-        <img class="story-image" src="${story.image}" alt="${t(story.alt)}">
+      <article class="story${story.spreads ? ' story-illustrated' : ''}">
+        <header class="story-heading"><h1 tabindex="-1">${t(story.heading, { brand: escapeHTML(brand) })}</h1><p>${escapeHTML(t(story.introduction))}</p></header>
+        ${story.spreads ? `<div class="story-image story-photo-frame">
+          <img src="${story.image}" alt="${escapeHTML(t(story.alt))}" decoding="async">
+        </div>` : `<img class="story-image" src="${story.image}" alt="${escapeHTML(t(story.alt))}">`}
         <div class="story-text">
-          ${story.sections.map(([key, heading, body]) => `<section id="${key}"><h2 tabindex="-1">${t(heading)}</h2><p>${t(body)}</p></section>`).join('')}
-          <a class="link-line" href="${story.action[1]}">${t(story.action[0])}</a>
+          ${story.sections.map(([key, heading, body, link]) => `
+            <section id="${key}">
+              <h2 tabindex="-1">${escapeHTML(t(heading))}</h2>
+              ${[body].flat().map(paragraph => `<p>${escapeHTML(t(paragraph))}</p>`).join('')}
+              ${link ? `<a class="link-line story-related" href="${link[1]}">${escapeHTML(t(link[0]))}</a>` : ''}
+            </section>
+            ${story.spreads?.[key] ? renderStorySpread(story.spreads[key]) : ''}`).join('')}
+          ${finale ? '' : `<a class="link-line" href="${actionURL}">${escapeHTML(t(actionLabel))}</a>`}
         </div>
+        ${finale ? `<div class="story-finale">
+          <div class="story-photo-frame story-finale-media">
+            <img src="${finale.src}" width="${finale.width}" height="${finale.height}" alt="${escapeHTML(t(finale.alt))}" loading="lazy" decoding="async">
+          </div>
+          <a class="solid-button story-finale-action" href="${actionURL}">${escapeHTML(t(actionLabel))}</a>
+        </div>` : ''}
       </article>`;
 
     if (!story.sections.some(([key]) => key === section)) return null;
     return document.getElementById(section).querySelector('h2');
+  }
+
+  function trackStoryPhotoZoom(article) {
+    const frames = [...article.querySelectorAll('.story-photo-frame')];
+    const ready = new Map();
+    let updateFrame = 0;
+
+    function paint() {
+      updateFrame = 0;
+      const height = window.innerHeight;
+      const updates = [];
+      for (const [frame, state] of ready) {
+        const bounds = frame.getBoundingClientRect();
+        const distance = Math.max(1, Math.min(height * .76, bounds.height * 1.15));
+        const progress = Math.max(0, Math.min(1, (Math.min(state.start, height * .76) - bounds.top) / distance));
+        const eased = (progress * progress * (3 - 2 * progress)).toFixed(4);
+        if (state.progress !== eased) {
+          state.progress = eased;
+          updates.push([frame, eased]);
+        }
+      }
+      for (const [frame, progress] of updates) frame.style.setProperty('--story-photo-progress', progress);
+    }
+
+    function schedule() {
+      if (!updateFrame) updateFrame = requestAnimationFrame(paint);
+    }
+
+    function enable(frame) {
+      if (ready.has(frame)) return;
+      const height = window.innerHeight;
+      const { top, bottom } = frame.getBoundingClientRect();
+      const line = height * .76;
+      ready.set(frame, { start: bottom > 0 && top < height ? Math.min(line, top) : line });
+      schedule();
+    }
+
+    function revealFinished(event) {
+      const photo = event.target;
+      if (event.propertyName !== 'transform' || !photo.matches('.story-media')) return;
+      const frame = photo.matches('.story-photo-frame') ? photo : photo.querySelector('.story-photo-frame');
+      if (frame) enable(frame);
+    }
+
+    for (const frame of frames) {
+      if (!frame.closest('.story-reveal-pending')) enable(frame);
+    }
+    article.addEventListener('transitionend', revealFinished);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      article.removeEventListener('transitionend', revealFinished);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(updateFrame);
+      for (const frame of ready.keys()) frame.style.removeProperty('--story-photo-progress');
+    };
+  }
+
+  function watchStoryReveals(article) {
+    if (reducedMotion.matches || typeof IntersectionObserver !== 'function') return;
+
+    const pending = 'story-reveal-pending';
+    const finaleMedia = article.querySelector('.story-finale-media');
+    const finaleAction = article.querySelector('.story-finale-action');
+    let finaleActionInView = false;
+    const revealLine = window.innerHeight * .8;
+    const waiting = [...article.querySelectorAll('.story-image, .story-text > section, .story-spread figure, .story-finale-media, .story-finale-action')]
+      .filter(element => element.getBoundingClientRect().top >= revealLine);
+    const show = element => element.classList.remove(pending);
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const element = entry.target;
+        observer.unobserve(element);
+        if (element === finaleAction) {
+          finaleActionInView = true;
+          showFinaleAction();
+          continue;
+        }
+        if (element.matches('section')) {
+          show(element);
+          continue;
+        }
+
+        const chapter = element.closest('.story-spread')?.previousElementSibling;
+        if (chapter?.classList.contains(pending)) finishReveal(chapter);
+
+        const image = element.matches('img') ? element : element.querySelector('img');
+        const showPhoto = () => {
+          show(element);
+          if (element === finaleMedia) showFinaleAction();
+        };
+        if (image.complete || typeof image.decode !== 'function') showPhoto();
+        else {
+          image.loading = 'eager';
+          image.decode().then(showPhoto, showPhoto);
+        }
+      }
+    }, { rootMargin: '0px 0px -64px 0px' });
+
+    for (const element of waiting) {
+      const effect = element === finaleAction ? 'story-action-reveal' : element.matches('section') ? 'story-chapter' : 'story-media';
+      element.classList.add(effect, pending);
+      observer.observe(element);
+    }
+    const stopPhotoZoom = trackStoryPhotoZoom(article);
+
+    function showFinaleAction() {
+      if (finaleActionInView && !finaleMedia.classList.contains(pending)) show(finaleAction);
+    }
+
+    function finishReveal(element) {
+      observer.unobserve(element);
+      show(element);
+    }
+
+    function revealFocusedContent(event) {
+      const target = event.target.closest(`.story-chapter.${pending}, .story-action-reveal.${pending}`);
+      if (target) finishReveal(target);
+    }
+
+    function settle() {
+      observer.disconnect();
+      stopPhotoZoom();
+      for (const element of waiting) show(element);
+      article.removeEventListener('focusin', revealFocusedContent);
+      reducedMotion.removeEventListener('change', motionChanged);
+    }
+
+    function motionChanged() {
+      if (reducedMotion.matches) settle();
+    }
+
+    article.addEventListener('focusin', revealFocusedContent);
+    reducedMotion.addEventListener('change', motionChanged);
+    return settle;
   }
 
   function entryForCurrentRoute() {
@@ -1107,11 +1382,16 @@
     return entry;
   }
 
-  function renderRoute(initial = false, restoredPosition, dissolve = false) {
+  function renderRoute(initial = false, restoredPosition, dissolve = false, staggerCatalog = false) {
     routeFade?.cancel();
+    routeFade = null;
     document.querySelector('.shop-dialog[open]')?.close();
     releaseRingViewer?.();
     releaseRingViewer = undefined;
+    releaseStoryReveal?.();
+    releaseStoryReveal = undefined;
+    catalogEntrance?.stop();
+    catalogEntrance = undefined;
     stopCarousel();
     stopCarousel = () => {};
     hero = null;
@@ -1128,19 +1408,21 @@
     if (isHome) renderHome();
     else if (path === '/shop') {
       activeSection = parameters.has('category') || (!parameters.has('origin') && !parameters.has('colored')) ? 'jewellery' : 'diamonds';
-      shop.renderCatalog(main, parameters);
+      catalogEntrance = shop.renderCatalog(main, parameters, { stagger: staggerCatalog });
     } else if (path.startsWith('/piece/')) {
       activeSection = 'jewellery';
       shop.renderProduct(main, path.slice('/piece/'.length));
-    } else if (path === '/atelier' || path === '/journal') {
+    } else if (path === '/about' || path === '/atelier' || path === '/journal') {
       activeSection = path.slice(1);
       articleHeading = renderStory(activeSection, parameters.get('section'));
     } else {
       main.innerHTML = `<section class="story-heading"><h1 tabindex="-1">${t('Page unavailable')}</h1><a class="link-line" href="#/">${t('Return Home')}</a></section>`;
     }
 
+    layoutAtmosphere();
     const heading = main.querySelector('h1');
-    document.title = isHome ? `${brand} | ${t('Diamond Jewellery')}` : `${heading?.textContent ?? t('Diamond Jewellery')} | ${brand}`;
+    const pageTitle = activeSection === 'about' ? t('About') : heading?.textContent ?? t('Diamond Jewellery');
+    document.title = isHome ? `${brand} | ${t('Diamond Jewellery')}` : `${pageTitle} | ${brand}`;
     updateMenuButtons();
     if (restoredPosition !== undefined) {
       window.scrollTo({ top: restoredPosition, behavior: 'instant' });
@@ -1152,6 +1434,7 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (!initial) (isHome ? main : heading ?? main).focus({ preventScroll: true });
     }
+    if (activeSection === 'about') releaseStoryReveal = watchStoryReveals(main.querySelector('.story-illustrated'));
     updateHeader(true);
     if (!initial && !dissolve && !reducedMotion.matches && typeof main.animate === 'function') {
       routeFade = main.animate([{ opacity: .58 }, { opacity: 1 }], {
@@ -1161,7 +1444,7 @@
     }
   }
 
-  function navigateRoute() {
+  function navigateRoute({ fromFinale = false, staggerCatalog = false } = {}) {
     const next = entryForCurrentRoute();
     // History traversal can fire both popstate and hashchange for the same entry.
     if (next === requestedEntry) return;
@@ -1170,19 +1453,52 @@
     const restoredPosition = scrollPositions.get(next);
     const request = ++routeRequest;
     routeTransition?.skipTransition();
-    const dissolve = !reducedMotion.matches && typeof document.startViewTransition === 'function';
+    routeFade?.cancel();
+    const motion = !reducedMotion.matches;
+    const dissolve = motion && typeof document.startViewTransition === 'function';
+    const finaleFade = fromFinale && motion && !dissolve && typeof main.animate === 'function';
+    const root = document.documentElement;
+    root.toggleAttribute('data-finale-transition', fromFinale && dissolve);
+    const revealCatalog = () => {
+      if (request === routeRequest) catalogEntrance?.start();
+    };
     const update = () => {
       if (request !== routeRequest) return;
       renderedEntry = next;
-      renderRoute(false, restoredPosition, dissolve);
+      renderRoute(false, restoredPosition, dissolve || finaleFade, staggerCatalog && motion);
+      if (finaleFade && !reducedMotion.matches) {
+        routeFade = main.animate([{ opacity: .08 }, { opacity: 1 }], {
+          duration: 540,
+          easing: getComputedStyle(main).getPropertyValue('--ease-arrival').trim()
+        });
+      }
+      if (!dissolve && catalogEntrance) {
+        if (routeFade) routeFade.finished.then(revealCatalog, revealCatalog);
+        else revealCatalog();
+      }
       rememberScroll();
     };
     if (!dissolve) {
-      update();
+      if (finaleFade) {
+        routeFade = main.animate([{ opacity: 1 }, { opacity: .08 }], {
+          duration: 300,
+          easing: getComputedStyle(main).getPropertyValue('--ease-flow').trim(),
+          fill: 'forwards'
+        });
+        routeFade.finished.then(update, update);
+      } else update();
       return;
     }
-    routeTransition = document.startViewTransition(update);
-    routeTransition.ready.catch(() => {});
+    const transition = document.startViewTransition(update);
+    routeTransition = transition;
+    transition.ready.catch(() => {});
+    function finishTransition() {
+      if (routeTransition !== transition) return;
+      root.removeAttribute('data-finale-transition');
+      routeTransition = null;
+      revealCatalog();
+    }
+    transition.finished.then(finishTransition, finishTransition);
   }
 
   narrowNavigation.addEventListener('change', () => closeMenu());

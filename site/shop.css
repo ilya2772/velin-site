@@ -108,6 +108,23 @@ select {
 
 .product-card { min-width: 0; }
 .product-card > a { display: block; height: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-grid > .catalog-card-pending:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .catalog-grid > .catalog-card-enter:not(:focus-within) {
+    animation: catalog-card-arrival 510ms var(--ease-arrival) var(--catalog-card-delay, 0ms) backwards;
+  }
+}
+
+@keyframes catalog-card-arrival {
+  from { opacity: 0; transform: translateY(.6rem); }
+  to { opacity: 1; transform: none; }
+}
+
 .card-image { position: relative; overflow: hidden; background: #eae5dd; aspect-ratio: 1; }
 .card-image img { width: 100%; height: 100%; object-fit: cover; }
 .card-image .card-alternate {
