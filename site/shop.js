@@ -2,9 +2,9 @@
   'use strict';
 
   const { brand, products, categories } = window.VelinData;
+  const { t, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  const price = product => product.price === null ? 'Price on request' : money.format(product.price);
+  const price = (product, withCode = false) => product.price === null ? t('Price on request') : formatMoney(product.price, withCode);
   const pieceURL = product => `#/piece/${encodeURIComponent(product.id)}`;
   const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
   const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
@@ -13,22 +13,30 @@
 
   const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 
-  function renderCards(items) {
-    return items.map(product => `
+  function renderCards(items, shelf = 'catalog') {
+    return items.map(product => {
+      const { name, alt, origin, weight } = productText(product);
+      const cardId = escapeHTML(`${shelf}-${product.id}`);
+      return `
       <article class="product-card">
-        <a href="${pieceURL(product)}" aria-labelledby="piece-name-${escapeHTML(product.id)}"
-           aria-describedby="piece-spec-${escapeHTML(product.id)} piece-price-${escapeHTML(product.id)}">
+        <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
+           aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.alt)}" width="640" height="640" loading="lazy" decoding="async">
+            <img src="${escapeHTML(product.image)}" alt="${escapeHTML(alt)}" width="640" height="640" loading="lazy" decoding="async">
             <img class="card-alternate" src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" loading="lazy" decoding="async">
           </div>
           <div class="card-caption">
-            <h3 id="piece-name-${escapeHTML(product.id)}">${escapeHTML(product.name)}</h3>
-            <p class="card-spec" id="piece-spec-${escapeHTML(product.id)}"><span>${escapeHTML(product.origin)}</span><span>${escapeHTML(product.weight)}</span></p>
-            <p class="card-price" id="piece-price-${escapeHTML(product.id)}">${price(product)}</p>
+            <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
+            <p class="card-spec" id="piece-spec-${cardId}"><span>${escapeHTML(origin)}</span><span>${escapeHTML(weight)}</span></p>
+            <p class="card-price" id="piece-price-${cardId}">${price(product)}</p>
           </div>
         </a>
-      </article>`).join('');
+        ${product.price === null ? '' : `
+          <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}">
+            ${t('Add to Bag')}<span class="sr-only"> · ${escapeHTML(name)}</span>
+          </button>`}
+      </article>`;
+    }).join('');
   }
 
   function prepareCardImages(container) {
@@ -47,14 +55,15 @@
   }
 
   function indexText(value) {
-    return value.toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
+    return value.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}.]+/gu, ' ').trim();
   }
 
   function matchesSearch(product, query) {
-    const haystack = indexText([
-      product.name, product.origin, product.weight, product.cut, product.color, product.metal, product.description,
-      categories.find(category => category.id === product.category)?.label ?? ''
-    ].join(' '));
+    const fields = ['name', 'origin', 'weight', 'cut', 'color', 'metal', 'description'];
+    const translated = productText(product, 'ru');
+    const category = categories.find(item => item.id === product.category)?.label ?? '';
+    const haystack = indexText([...fields.map(key => product[key]), ...fields.map(key => translated[key]),
+      category, t(category, {}, 'ru')].join(' '));
     return indexText(query).split(/\s+/).every(word => haystack.includes(word));
   }
 
@@ -88,30 +97,30 @@
     const parameters = new URLSearchParams(initialParameters);
     outlet.innerHTML = `
       <section class="shop-page catalog">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Jewellery</span></nav>
+        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><span aria-current="page">${t('Jewellery')}</span></nav>
         <div class="catalog-intro">
           <h1 tabindex="-1"></h1>
           <p></p>
         </div>
-        <form class="catalog-filters" aria-label="Filter jewellery">
+        <form class="catalog-filters" aria-label="${t('Filter jewellery')}">
           ${filterFields.map(field => `
             <label>
-              <span>${field.label}</span>
+              <span>${t(field.label)}</span>
               <select name="${field.key}">
-                <option value="">All</option>
-                ${field.values.map(({ value, label }) => `<option value="${escapeHTML(value)}">${escapeHTML(label)}</option>`).join('')}
+                <option value="">${t('All')}</option>
+                ${field.values.map(({ value, label }) => `<option value="${escapeHTML(value)}">${escapeHTML(t(label))}</option>`).join('')}
               </select>
             </label>`).join('')}
         </form>
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
-          <button type="button" class="link-line filter-reset">Reset filters</button>
+          <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
         </div>
         <div class="product-grid catalog-grid"></div>
         <div class="catalog-empty" hidden>
-          <h2>No pieces found</h2>
-          <p>Try a different search or clear the filters.</p>
-          <button type="button" class="solid-button" data-reset>Clear search and filters</button>
+          <h2>${t('No pieces found')}</h2>
+          <p>${t('Try a different search or clear the filters.')}</p>
+          <button type="button" class="solid-button" data-reset>${t('Clear search and filters')}</button>
         </div>
       </section>`;
 
@@ -139,13 +148,12 @@
       const collectionTitle = colored ? 'Colored Diamonds' : origin ?? 'All Jewellery';
 
       for (const { key } of filterFields) filters.elements.namedItem(key).value = parameters.get(key) ?? '';
-      title.textContent = query ? `Results for “${query}”` : newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle;
+      title.textContent = query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
       const overview = newArrivals ? catalogueIntroductions.arrivals : colored ? catalogueIntroductions.colored :
         origin === 'Natural Diamond' ? catalogueIntroductions.natural : origin === 'Lab-Grown Diamond' ? catalogueIntroductions.lab : catalogueIntroductions.all;
-      intro.textContent = query ? '' : category?.description ?? overview;
+      intro.textContent = query ? '' : t(category?.description ?? overview);
       intro.hidden = !intro.textContent;
-      const itemCount = `${items.length} ${items.length === 1 ? 'piece' : 'pieces'}`;
-      count.textContent = itemCount;
+      count.textContent = countLabel('pieces', items.length);
       reset.hidden = !parameters.size;
       empty.hidden = items.length > 0;
       grid.replaceChildren(...items.map(product => cardByProduct.get(product)));
@@ -190,49 +198,45 @@
   function renderProduct(outlet, id) {
     const product = products.find(item => item.id === id);
     if (!product) {
-      outlet.innerHTML = '<section class="shop-page catalog-empty"><h1 tabindex="-1">Piece unavailable</h1><p>Browse the current collection.</p><a class="solid-button" href="#/shop">All Jewellery</a></section>';
+      outlet.innerHTML = `<section class="shop-page catalog-empty"><h1 tabindex="-1">${t('Piece unavailable')}</h1><p>${t('Browse the current collection.')}</p><a class="solid-button" href="#/shop">${t('All Jewellery')}</a></section>`;
       return;
     }
 
     const category = categories.find(item => item.id === product.category);
-    const sizeControl = product.sizes.length
-      ? `<label class="size-control"><span>${escapeHTML(product.sizeLabel)}</span><select name="size" required>
-          <option value="" selected disabled>${escapeHTML(product.sizePrompt)}</option>
-          ${product.sizes.map(size => `<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join('')}
-        </select></label>`
-      : '';
+    const display = productText(product);
 
     outlet.innerHTML = `
       <section class="shop-page piece-page">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span aria-hidden="true">/</span><a href="${categoryURL(category.id)}">${escapeHTML(category.label)}</a><span class="piece-crumb" aria-hidden="true">/</span><span class="piece-crumb" aria-current="page">${escapeHTML(product.name)}</span></nav>
+        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a><span class="piece-crumb" aria-hidden="true">/</span><span class="piece-crumb" aria-current="page">${escapeHTML(display.name)}</span></nav>
         <div class="piece-layout">
           <div class="piece-gallery">
             <div class="piece-stage" data-view="studio">
-              <img class="piece-photo piece-image" data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.alt)}">
-              <img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(product.alternateAlt)}" aria-hidden="true">
+              <img class="piece-photo piece-image" data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
+              <img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">
             </div>
-            <div class="gallery-controls" role="group" aria-label="Product views">
-              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>Studio</span></button>
-              <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>On body</span></button>
+            <div class="gallery-controls" role="group" aria-label="${t('Product views')}">
+              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
             </div>
           </div>
           <div class="piece-content">
             <div class="piece-summary">
-              <h1 tabindex="-1">${escapeHTML(product.name)}</h1>
-              <p class="piece-weight">${escapeHTML(product.weight)}</p>
-              <p class="piece-price">${price(product)}${product.price === null ? '' : ' <span>USD</span>'}</p>
+              <h1 tabindex="-1">${escapeHTML(display.name)}</h1>
+              <p class="piece-weight">${escapeHTML(display.weight)}</p>
+              <p class="piece-price">${price(product, true)}</p>
             </div>
             <div class="piece-details">
-              <p class="piece-origin">${escapeHTML(product.origin)}</p>
-              <p class="piece-description">${escapeHTML(product.description)}</p>
+              <p class="piece-origin">${escapeHTML(display.origin)}</p>
+              <p class="piece-description">${escapeHTML(display.description)}</p>
               <dl class="piece-specs">
-                <div><dt>Cut</dt><dd>${escapeHTML(product.cut)}</dd></div>
-                <div><dt>Color</dt><dd>${escapeHTML(product.color)}</dd></div>
-                <div><dt>Metal</dt><dd>${escapeHTML(product.metal)}</dd></div>
+                <div><dt>${t('Cut')}</dt><dd>${escapeHTML(display.cut)}</dd></div>
+                <div><dt>${t('Color')}</dt><dd>${escapeHTML(display.color)}</dd></div>
+                <div><dt>${t('Metal')}</dt><dd>${escapeHTML(display.metal)}</dd></div>
               </dl>
               <form class="piece-form">
-                ${sizeControl}
-                <button class="solid-button" type="submit">${product.price === null ? 'Enquire' : 'Add to Bag'}</button>
+                ${sizeControl(product)}
+                <button class="solid-button" type="submit" value="bag">${t(product.price === null ? 'Enquire' : 'Add to Bag')}</button>
+                ${product.price === null ? '' : `<button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>`}
               </form>
             </div>
           </div>
@@ -274,8 +278,45 @@
       if (product.price === null) openEnquiry(product, size);
       else {
         addToBag(product, size);
-        openBag();
+        openBag(event.submitter?.value === 'checkout');
       }
+    });
+  }
+
+  function sizeControl(product) {
+    if (!product.sizes.length) return '';
+    return `<label class="size-control"><span>${t(product.sizeLabel)}</span><select name="size" required>
+      <option value="" selected disabled>${t(product.sizePrompt)}</option>
+      ${product.sizes.map(size => `<option value="${escapeHTML(size)}">${escapeHTML(formatSize(size))}</option>`).join('')}
+    </select></label>`;
+  }
+
+  function quickAdd(product) {
+    if (!product || product.price === null) return;
+    if (!product.sizes.length) {
+      addToBag(product, 'One size');
+      openBag();
+      return;
+    }
+
+    const { name, image } = productText(product);
+    const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.sizePrompt), `
+      <div class="quick-piece">
+        <img src="${escapeHTML(image)}" alt="" width="96" height="96">
+        <div><p>${escapeHTML(name)}</p><p>${price(product, true)}</p></div>
+      </div>
+      <form class="piece-form">
+        ${sizeControl(product)}
+        <button class="solid-button" type="submit">${t('Add to Bag')}</button>
+      </form>`);
+    const form = dialog.querySelector('form');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const size = new FormData(form).get('size');
+      if (!validSize(product, size)) return;
+      addToBag(product, size);
+      dialog.close();
+      openBag();
     });
   }
 
@@ -300,7 +341,7 @@
       <div class="dialog-shell">
         <div class="dialog-heading">
           <h2 id="${id}-title">${title}</h2>
-          <button class="icon-button dialog-close" type="button" aria-label="Close ${title.toLowerCase()}">${cross}</button>
+          <button class="icon-button dialog-close" type="button" aria-label="${t('Close')}">${cross}</button>
         </div>
         ${contents}
       </div>`;
@@ -322,12 +363,12 @@
     const activeQuery = location.hash.startsWith('#/shop?')
       ? new URLSearchParams(location.hash.split('?')[1]).get('q') ?? ''
       : '';
-    const dialog = openDialog('site-search', 'search-dialog', 'Search', `
+    const dialog = openDialog('site-search', 'search-dialog', t('Search'), `
       <form class="search-form" role="search">
-        <label for="store-search">Search names, cuts, metals and more</label>
+        <label for="store-search">${t('Search names, cuts, metals and more')}</label>
         <div class="search-entry">
-          <input id="store-search" type="search" name="q" value="${escapeHTML(activeQuery)}" autofocus placeholder="e.g. emerald studs" autocomplete="off">
-          <button class="solid-button" type="submit">Search</button>
+          <input id="store-search" type="search" name="q" value="${escapeHTML(activeQuery)}" autofocus placeholder="${t('e.g. emerald studs')}" autocomplete="off">
+          <button class="solid-button" type="submit">${t('Search')}</button>
         </div>
       </form>
       <p class="search-status" role="status"></p>
@@ -341,10 +382,10 @@
     function suggest() {
       const query = input.value.trim();
       const results = query ? products.filter(product => matchesSearch(product, query)) : [];
-      status.textContent = !query ? 'Browse by collection' : results.length ? `${results.length} ${results.length === 1 ? 'match' : 'matches'}` : 'No pieces found. Try a different name, cut or metal.';
+      status.textContent = !query ? t('Browse by collection') : results.length ? countLabel('matches', results.length) : t('No pieces found. Try a different name, cut or metal.');
       suggestions.innerHTML = query ? results.slice(0, 5).map(product => `
-        <li><a href="${pieceURL(product)}">${escapeHTML(product.name)}</a></li>`).join('')
-        : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(category.label)}</a></li>`).join('');
+        <li><a href="${pieceURL(product)}">${escapeHTML(productText(product).name)}</a></li>`).join('')
+        : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a></li>`).join('');
     }
 
     dialog.querySelector('form').addEventListener('submit', event => {
@@ -408,40 +449,61 @@
     saveBag();
   }
 
-  function openBag() {
-    const dialog = openDialog('shopping-bag', 'bag-dialog', 'Shopping Bag', '<div class="bag-contents"></div>');
+  function openBag(startAtCheckout = false) {
+    const dialog = openDialog('shopping-bag', 'bag-dialog', t('Shopping Bag'), '<div class="bag-contents"></div>');
     const contents = dialog.querySelector('.bag-contents');
+    const heading = dialog.querySelector('h2');
+    heading.tabIndex = -1;
+    let step = startAtCheckout && bag.length ? 'checkout' : 'bag';
 
     function render() {
-      if (bag.length === 0) {
-        contents.innerHTML = '<div class="bag-empty"><p>Your bag is empty.</p><a class="link-line" href="#/shop">Explore Jewellery</a></div>';
+      heading.textContent = t({ bag: 'Shopping Bag', checkout: 'Payment', complete: 'Demo payment complete' }[step]);
+      if (step === 'complete') {
+        contents.innerHTML = `
+          <p class="prototype-note">${t('No money was charged. Your pieces are still in the bag.')}</p>
+          <button class="solid-button" type="button" data-action="continue">${t('Continue Shopping')}</button>`;
+        return;
+      }
+      if (!bag.length) {
+        contents.innerHTML = `<div class="bag-empty"><p>${t('Your bag is empty.')}</p><a class="link-line" href="#/shop">${t('Explore Jewellery')}</a></div>`;
         return;
       }
 
+      const checkout = step === 'checkout';
       const subtotal = bag.reduce((total, item) => total + productById.get(item.id).price * item.quantity, 0);
       contents.innerHTML = `
         <ul class="bag-list">${bag.map((item, index) => {
           const product = productById.get(item.id);
+          const { name } = productText(product);
+          const size = product.category === 'rings' || product.category === 'eternity-bands'
+            ? t('Size {size} US', { size: formatSize(item.size) })
+            : formatSize(item.size);
           return `<li class="bag-item">
-            <a class="bag-thumbnail" href="${pieceURL(product)}" aria-label="${escapeHTML(product.name)}"><img src="${escapeHTML(product.image)}" alt=""></a>
+            <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
-              <a href="${pieceURL(product)}">${escapeHTML(product.name)}</a>
-              <p>${escapeHTML(product.sizeLabel === 'Ring size (US)' ? `Size ${item.size} US` : item.size)}</p>
-              <div class="bag-quantity" role="group" aria-label="Quantity of ${escapeHTML(product.name)}">
-                <button type="button" data-action="less" data-line="${index}" aria-label="Decrease quantity">−</button>
+              ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${pieceURL(product)}">${escapeHTML(name)}</a>`}
+              <p>${escapeHTML(size)}${checkout ? ` · ${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
+              ${checkout ? '' : `<div class="bag-quantity" role="group" aria-label="${escapeHTML(t('Quantity: {name}', { name }))}">
+                <button type="button" data-action="less" data-line="${index}" aria-label="${t('Decrease quantity')}">−</button>
                 <span>${item.quantity}</span>
-                <button type="button" data-action="more" data-line="${index}" aria-label="Increase quantity">+</button>
-              </div>
+                <button type="button" data-action="more" data-line="${index}" aria-label="${t('Increase quantity')}">+</button>
+              </div>`}
             </div>
             <div class="bag-item-price">
-              <p>${money.format(product.price * item.quantity)}</p>
-              <button type="button" class="link-line" data-action="remove" data-line="${index}" aria-label="Remove ${escapeHTML(product.name)}">Remove</button>
+              <p>${formatMoney(product.price * item.quantity)}</p>
+              ${checkout ? '' : `<button type="button" class="link-line" data-action="remove" data-line="${index}" aria-label="${escapeHTML(t('Remove {name}', { name }))}">${t('Remove')}</button>`}
             </div>
           </li>`;
         }).join('')}</ul>
-        <div class="bag-subtotal" aria-live="polite"><span>Subtotal</span><strong>${money.format(subtotal)} USD</strong></div>
-        <p class="prototype-note">This is a demo bag. Checkout and payment are unavailable.</p>
-      `;
+        <div class="bag-footer">
+          <div class="bag-subtotal" aria-live="polite">
+            <span>${t(checkout ? 'Demo total' : 'Subtotal')}</span><strong>${formatMoney(subtotal, true)}</strong>
+          </div>
+          ${checkout ? `<p class="prototype-note">${t('Demo checkout. No card details are needed and no money will be charged.')}</p>
+            <button type="button" class="solid-button" data-action="pay">${t('Complete Demo Payment')}</button>
+            <button type="button" class="link-line bag-back" data-action="back">${t('Back to Bag')}</button>`
+            : `<button type="button" class="solid-button" data-action="checkout">${t('Proceed to Payment')}</button>`}
+        </div>`;
     }
 
     contents.addEventListener('click', event => {
@@ -449,33 +511,44 @@
       const button = event.target.closest('[data-action]');
       if (!button) return;
       const { action, line } = button.dataset;
-      const index = Number(line);
-      if (action === 'more') bag[index].quantity += 1;
-      else if (action === 'less' && bag[index].quantity > 1) bag[index].quantity -= 1;
-      else bag.splice(index, 1);
-      saveBag();
-      render();
-      const matchingControl = contents.querySelector(`[data-action="${action}"][data-line="${index}"]`);
-      (matchingControl ?? contents.querySelector('button, a') ?? dialog.querySelector('.dialog-close')).focus();
+      if (action === 'continue') {
+        dismissDialog(dialog);
+      } else if (action === 'checkout' || action === 'back' || action === 'pay') {
+        step = { checkout: 'checkout', back: 'bag', pay: 'complete' }[action];
+        render();
+        if (action === 'back') contents.querySelector('[data-action="checkout"]')?.focus();
+        else heading.focus();
+      } else {
+        const index = Number(line);
+        if (action === 'more') bag[index].quantity += 1;
+        else if (action === 'less' && bag[index].quantity > 1) bag[index].quantity -= 1;
+        else bag.splice(index, 1);
+        saveBag();
+        render();
+        const matchingControl = contents.querySelector(`[data-action="${action}"][data-line="${index}"]`);
+        (matchingControl ?? contents.querySelector('button, a') ?? dialog.querySelector('.dialog-close')).focus();
+      }
     });
 
     render();
+    if (startAtCheckout) heading.focus();
   }
 
   function openEnquiry(product, size) {
-    const dialog = openDialog('piece-enquiry', 'enquiry-dialog', 'Enquire', `
-      <p class="prototype-note">Demo enquiry. Your details stay in this browser.</p>
+    const { name } = productText(product);
+    const dialog = openDialog('piece-enquiry', 'enquiry-dialog', t('Enquire'), `
+      <p class="prototype-note">${t('Demo enquiry. Your details stay in this browser.')}</p>
       <form class="enquiry-form">
-        <label>Piece<input name="piece" value="${escapeHTML(product.name)}" readonly></label>
-        ${size !== 'One size' ? `<label>Selected size<input name="size" value="${escapeHTML(size)}" readonly></label>` : ''}
-        <label>Name<input name="name" autocomplete="name" required></label>
-        <label>Email<input name="email" type="email" autocomplete="email" required></label>
-        <label>Message<textarea name="message" rows="3" required></textarea></label>
-        <button type="submit" class="solid-button">Submit Demo Enquiry</button>
+        <label>${t('Piece')}<input name="piece" value="${escapeHTML(name)}" readonly></label>
+        ${size !== 'One size' ? `<label>${t('Selected size')}<input name="size" value="${escapeHTML(formatSize(size))}" readonly></label>` : ''}
+        <label>${t('Name')}<input name="name" autocomplete="name" required></label>
+        <label>${t('Email')}<input name="email" type="email" autocomplete="email" required></label>
+        <label>${t('Message')}<textarea name="message" rows="3" required></textarea></label>
+        <button type="submit" class="solid-button">${t('Submit Demo Enquiry')}</button>
       </form>
       <div class="enquiry-success" hidden tabindex="-1" role="status">
-        <p>Your demo enquiry for ${escapeHTML(product.name)} is complete. Your details stayed in this browser.</p>
-        <button type="button" class="solid-button">Return to Piece</button>
+        <p>${escapeHTML(t('Your demo enquiry for {name} is complete. Your details stayed in this browser.', { name }))}</p>
+        <button type="button" class="solid-button">${t('Return to Piece')}</button>
       </div>
     `);
 
@@ -490,6 +563,11 @@
     });
     success.querySelector('button').addEventListener('click', () => dismissDialog(dialog));
   }
+
+  document.querySelector('#main-content').addEventListener('click', event => {
+    const button = event.target.closest('[data-quick-add]');
+    if (button) quickAdd(productById.get(button.dataset.quickAdd));
+  });
 
   window.VelinShop = { renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
 })();

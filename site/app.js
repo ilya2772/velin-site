@@ -3,10 +3,11 @@
 
   const { brand, seasonSnow, products, categories } = window.VelinData;
   const shop = window.VelinShop;
+  const { t, getLocale, setLocale, countLabel } = window.VelinLocale;
   const header = document.querySelector('#site-header');
   const main = document.querySelector('#main-content');
   const footer = document.querySelector('#site-footer');
-  const narrowNavigation = window.matchMedia('(max-width: 820px)');
+  const narrowNavigation = window.matchMedia('(max-width: 930px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
@@ -74,9 +75,9 @@
     }
   };
 
-  function menuButtons(context) {
+  function menuNavigation(context) {
     return Object.entries(menus).map(([id, menu]) =>
-      `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${menu.label}</button>`
+      `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${t(menu.label)}</button>`
     ).join('');
   }
 
@@ -84,15 +85,15 @@
     return Object.entries(menus).map(([id, { label, links, feature }]) => {
       const [caption, href, image, alt] = feature;
       return `<div class="menu-view" id="menu-${id}" data-menu-view="${id}" aria-hidden="true" inert>
-        <nav class="menu-links" aria-label="${label}" style="--row-count: ${links.length}">
+        <nav class="menu-links" aria-label="${t(label)}" style="--row-count: ${links.length}">
           ${links.map(([text, url], index) => `
             <a class="menu-link" href="${url}" style="--row-in: ${index}; --row-out: ${links.length - 1 - index}">
-              <span class="menu-label-mask"><span class="menu-label-text">${escapeHTML(text)}</span></span>
+              <span class="menu-label-mask"><span class="menu-label-text">${escapeHTML(t(text))}</span></span>
             </a>`).join('')}
         </nav>
         <a class="menu-feature" href="${href}">
-          <figure><img data-menu-image="${image}" alt="${alt}" decoding="async">
-          <figcaption>${caption}</figcaption></figure>
+          <figure><img data-menu-image="${image}" alt="${t(alt)}" decoding="async">
+          <figcaption>${t(caption)}</figcaption></figure>
         </a>
       </div>`;
     }).join('');
@@ -101,44 +102,11 @@
   const initialRoute = location.hash.split('?')[0];
   if (!initialRoute || initialRoute === '#/') header.classList.add('on-hero');
 
-  header.innerHTML = `
-    <div class="header-rail">
-      <nav class="desktop-nav" aria-label="Main navigation">${menuButtons('desktop')}</nav>
-      <button type="button" class="mobile-menu nav-button" aria-expanded="false" aria-controls="mega-menu">
-        <span class="menu-icon" aria-hidden="true"></span><span>Menu</span>
-      </button>
-      <a class="wordmark" href="#/" data-brand aria-label="Home"></a>
-      <div class="header-tools">
-        <button type="button" class="nav-button" data-search>Search</button>
-        <button type="button" class="nav-button" data-bag>Bag<span class="bag-count" hidden></span></button>
-      </div>
-    </div>
-    <div class="menu-backdrop" aria-hidden="true"></div>
-    <div class="mega-menu" id="mega-menu" inert>
-      <nav class="mobile-nav" aria-label="Menu sections">${menuButtons('mobile')}</nav>
-      <div class="menu-content" id="menu-content">${menuViews()}</div>
-      <div class="menu-end"><button type="button" class="menu-close" aria-label="Close menu"><span aria-hidden="true"></span></button></div>
-    </div>`;
-
-  footer.innerHTML = `
-    <div class="footer-atmosphere" aria-hidden="true"></div>
-    <div class="footer-inner">
-      <a class="footer-wordmark wordmark" href="#/" data-brand aria-label="Home"></a>
-      <nav aria-label="Footer">
-        ${categories.map(item => `<a href="${categoryURL(item.id)}">${escapeHTML(item.label)}</a>`).join('')}
-        <a href="#/atelier">Atelier</a>
-        <a href="#/journal">Journal</a>
-      </nav>
-    </div>
-    <p class="footer-note" lang="ru"><span aria-hidden="true">*</span> Украшение на столе, евреи под столом.</p>`;
-
   const wordmark = escapeHTML(brand).replace(' &amp; ', ' <span class="wordmark-ampersand">&amp;</span> ');
-  document.querySelectorAll('[data-brand]').forEach(element => {
-    element.innerHTML = `<span>${wordmark}</span>`;
-    element.setAttribute('aria-label', `${brand} home`);
-  });
 
-  const atmosphere = footer.querySelector('.footer-atmosphere');
+  const atmosphere = document.createElement('div');
+  atmosphere.className = 'footer-atmosphere';
+  atmosphere.setAttribute('aria-hidden', 'true');
   for (let index = 0; index < 36; index += 1) {
     const ember = document.createElement('span');
     const large = index % 8 === 0;
@@ -165,14 +133,7 @@
     reducedMotion.addEventListener('change', syncAtmosphere);
   }
 
-  const panel = header.querySelector('.mega-menu');
-  const rail = header.querySelector('.header-rail');
-  const menuContent = header.querySelector('.menu-content');
-  const menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
-  const menuToggle = header.querySelector('.mobile-menu');
-  const navButtons = header.querySelectorAll('[data-menu]');
-  const bagButton = header.querySelector('[data-bag]');
-  const bagCount = header.querySelector('.bag-count');
+  let panel, rail, menuContent, menuPanels, menuToggle, navButtons, bagButton, bagCount;
   let activeMenu = '';
   let menuTrigger = null;
   let menuHoverTimer = 0;
@@ -244,46 +205,6 @@
     if (restoreFocus) trigger?.focus({ preventScroll: true });
   }
 
-  for (const button of navButtons) {
-    button.addEventListener('click', event => {
-      window.clearTimeout(menuHoverTimer);
-      const id = button.dataset.menu;
-      if (activeMenu === id && button.dataset.context === 'desktop') {
-        if (menuOpenedByHover && event.detail > 0) {
-          menuOpenedByHover = false;
-          return;
-        }
-        closeMenu(true);
-        return;
-      }
-      showMenu(id, button);
-      if (event.detail === 0) {
-        menuContent.querySelector('.is-current .menu-link')?.focus({ preventScroll: true });
-      }
-    });
-    if (button.dataset.context === 'desktop') {
-      button.addEventListener('pointerenter', event => {
-        if (event.pointerType !== 'mouse' || !activeMenu || activeMenu === button.dataset.menu) return;
-        window.clearTimeout(menuHoverTimer);
-        menuHoverTimer = window.setTimeout(() => {
-          if (activeMenu && !menuContent.contains(document.activeElement)) {
-            showMenu(button.dataset.menu, button, true);
-          }
-        }, 90);
-      });
-      button.addEventListener('pointerleave', () => window.clearTimeout(menuHoverTimer));
-    }
-  }
-
-  menuToggle.addEventListener('click', event => {
-    if (activeMenu) closeMenu(true);
-    else {
-      showMenu(activeSection || 'jewellery', menuToggle);
-      if (event.detail === 0) panel.querySelector(`[data-menu="${activeMenu}"]`).focus({ preventScroll: true });
-    }
-  });
-  header.querySelector('.menu-close').addEventListener('click', () => closeMenu(true));
-  header.querySelector('.menu-backdrop').addEventListener('click', () => closeMenu(true));
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && activeMenu) {
       event.preventDefault();
@@ -315,22 +236,130 @@
     event.preventDefault();
     navigateRoute();
   });
-  header.querySelector('[data-search]').addEventListener('click', () => {
-    stopWheelGlide();
+  function renderChrome() {
+    header.innerHTML = `
+      <div class="header-rail">
+        <nav class="desktop-nav" aria-label="${t('Main navigation')}">${menuNavigation('desktop')}</nav>
+        <button type="button" class="mobile-menu nav-button" aria-expanded="false" aria-controls="mega-menu">
+          <span class="menu-icon" aria-hidden="true"></span><span>${t('Menu')}</span>
+        </button>
+        <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
+        <div class="header-tools">
+          <button type="button" class="nav-button" data-search>
+            <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+            <span class="header-tool-label">${t('Search')}</span>
+          </button>
+          <button type="button" class="nav-button" data-bag>
+            <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+            <span class="header-tool-label">${t('Bag')}</span><span class="bag-count" hidden></span>
+          </button>
+          <button type="button" class="nav-button language-toggle" data-language aria-label="${t(getLocale() === 'ru' ? 'Switch language to English' : 'Switch language to Russian')}">
+            <span lang="${getLocale() === 'ru' ? 'en' : 'ru'}">${getLocale() === 'ru' ? 'EN' : 'RU'}</span>
+          </button>
+        </div>
+      </div>
+      <div class="menu-backdrop" aria-hidden="true"></div>
+      <div class="mega-menu" id="mega-menu" inert>
+        <nav class="mobile-nav" aria-label="${t('Menu sections')}">${menuNavigation('mobile')}</nav>
+        <div class="menu-content" id="menu-content">${menuViews()}</div>
+        <div class="menu-end"><button type="button" class="menu-close" aria-label="${t('Close menu')}"><span aria-hidden="true"></span></button></div>
+      </div>`;
+
+    footer.innerHTML = `
+      <div class="footer-inner">
+        <a class="footer-wordmark wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
+        <nav aria-label="${t('Footer')}">
+          ${categories.map(item => `<a href="${categoryURL(item.id)}">${escapeHTML(t(item.label))}</a>`).join('')}
+          <a href="#/atelier">${t('Atelier')}</a>
+          <a href="#/journal">${t('Journal')}</a>
+        </nav>
+      </div>
+      <p class="footer-note" lang="ru"><span aria-hidden="true">*</span> Украшение на столе, евреи под столом.</p>`;
+    footer.prepend(atmosphere);
+    panel = header.querySelector('.mega-menu');
+    rail = header.querySelector('.header-rail');
+    menuContent = header.querySelector('.menu-content');
+    menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
+    menuToggle = header.querySelector('.mobile-menu');
+    navButtons = header.querySelectorAll('[data-menu]');
+    bagButton = header.querySelector('[data-bag]');
+    bagCount = header.querySelector('.bag-count');
+    for (const button of navButtons) {
+      button.addEventListener('click', event => {
+        window.clearTimeout(menuHoverTimer);
+        const id = button.dataset.menu;
+        if (activeMenu === id && button.dataset.context === 'desktop') {
+          if (menuOpenedByHover && event.detail > 0) {
+            menuOpenedByHover = false;
+            return;
+          }
+          closeMenu(true);
+          return;
+        }
+        showMenu(id, button);
+        if (event.detail === 0) {
+          menuContent.querySelector('.is-current .menu-link')?.focus({ preventScroll: true });
+        }
+      });
+      if (button.dataset.context === 'desktop') {
+        button.addEventListener('pointerenter', event => {
+          if (event.pointerType !== 'mouse' || !activeMenu || activeMenu === button.dataset.menu) return;
+          window.clearTimeout(menuHoverTimer);
+          menuHoverTimer = window.setTimeout(() => {
+            if (activeMenu && !menuContent.contains(document.activeElement)) {
+              showMenu(button.dataset.menu, button, true);
+            }
+          }, 90);
+        });
+        button.addEventListener('pointerleave', () => window.clearTimeout(menuHoverTimer));
+      }
+    }
+
+    menuToggle.addEventListener('click', event => {
+      if (activeMenu) closeMenu(true);
+      else {
+        showMenu(Object.hasOwn(menus, activeSection) ? activeSection : 'jewellery', menuToggle);
+        if (event.detail === 0) panel.querySelector(`[data-menu="${activeMenu}"]`).focus({ preventScroll: true });
+      }
+    });
+    header.querySelector('.menu-close').addEventListener('click', () => closeMenu(true));
+    header.querySelector('.menu-backdrop').addEventListener('click', () => closeMenu(true));
+    header.querySelector('[data-search]').addEventListener('click', () => {
+      stopWheelGlide();
+      closeMenu(false, true);
+      shop.openSearch();
+    });
+    bagButton.addEventListener('click', () => {
+      stopWheelGlide();
+      closeMenu(false, true);
+      shop.openBag();
+    });
+
+    document.querySelector('.skip-link').textContent = t('Skip to content');
+    document.querySelector('meta[name="description"]').content = t('Explore diamond rings, bracelets, necklaces, pendants and earrings.');
+    shop.syncBag();
+    updateMenuButtons();
+  }
+
+  header.addEventListener('click', event => {
+    if (!event.target.closest('[data-language]')) return;
+    const position = window.scrollY;
+    const size = main.querySelector('.piece-form select')?.value;
     closeMenu(false, true);
-    shop.openSearch();
+    routeTransition?.skipTransition();
+    setLocale(getLocale() === 'ru' ? 'en' : 'ru');
+    renderChrome();
+    renderRoute(true, position);
+    const sizeSelect = main.querySelector('.piece-form select');
+    if (sizeSelect && size) sizeSelect.value = size;
+    header.querySelector('[data-language]').focus({ preventScroll: true });
   });
-  bagButton.addEventListener('click', () => {
-    stopWheelGlide();
-    closeMenu(false, true);
-    shop.openBag();
-  });
+
   document.body.addEventListener('velin:bag', ({ detail: { count } }) => {
     bagCount.textContent = String(count);
     bagCount.hidden = count === 0;
-    bagButton.setAttribute('aria-label', count ? `Bag, ${count} ${count === 1 ? 'item' : 'items'}` : 'Bag');
+    bagButton.setAttribute('aria-label', count ? t('Bag, {count}', { count: countLabel('items', count) }) : t('Bag'));
   });
-  shop.syncBag();
 
   let wheelFrame = 0;
   let wheelPosition = 0;
@@ -501,21 +530,22 @@
 
   function renderShelf(container, { id, title, introduction, items, href, action }) {
     const railID = `${id}-rail`;
+    title = t(title);
     container.innerHTML = `
       <div class="selected-heading">
         <div>
           <h2 id="${id}-title">${title}</h2>
-          <p>${introduction}</p>
+          <p>${t(introduction)}</p>
         </div>
-        <a class="link-line selected-all" href="${href}">${action}</a>
+        <a class="link-line selected-all" href="${href}">${t(action)}</a>
       </div>
       <div class="product-grid selected-rail" id="${railID}" role="group" aria-labelledby="${id}-title" tabindex="0">
-        ${shop.renderCards(items)}
+        ${shop.renderCards(items, id)}
       </div>
-      <div class="selected-controls" role="group" aria-label="Browse ${title}">
-        <button type="button" class="selected-step" data-rail-prev aria-label="Previous pieces" aria-controls="${railID}" aria-disabled="true"><span aria-hidden="true"></span></button>
-        <input class="selected-progress" type="range" min="0" step="1" value="0" aria-label="Position in ${title}" aria-controls="${railID}">
-        <button type="button" class="selected-step" data-rail-next aria-label="Next pieces" aria-controls="${railID}"><span aria-hidden="true"></span></button>
+      <div class="selected-controls" role="group" aria-label="${t('Browse {title}', { title })}">
+        <button type="button" class="selected-step" data-rail-prev aria-label="${t('Previous pieces')}" aria-controls="${railID}" aria-disabled="true"><span aria-hidden="true"></span></button>
+        <input class="selected-progress" type="range" min="0" step="1" value="0" aria-label="${t('Position in {title}', { title })}" aria-controls="${railID}">
+        <button type="button" class="selected-step" data-rail-next aria-label="${t('Next pieces')}" aria-controls="${railID}"><span aria-hidden="true"></span></button>
       </div>`;
 
     const rail = container.querySelector('.selected-rail');
@@ -594,120 +624,120 @@
 
   function renderHome() {
     const ringViewer = window.VelinRingViewer;
-    const campaignMarkup = `<section class="hero" aria-roledescription="carousel" aria-label="Jewellery campaigns">
+    const campaignMarkup = `<section class="hero" aria-roledescription="${t('carousel')}" aria-label="${t('Jewellery campaigns')}">
         ${campaigns.map((scene, index) => `
-          <article class="campaign campaign-${scene.crop}${index === 0 ? ' current' : ''}" aria-roledescription="slide"
-            aria-label="${index + 1} of ${campaigns.length}" ${index ? 'aria-hidden="true" inert' : ''}>
+          <article class="campaign campaign-${scene.crop}${index === 0 ? ' current' : ''}" aria-roledescription="${t('slide')}"
+            aria-label="${t('{index} of {total}', { index: index + 1, total: campaigns.length })}" ${index ? 'aria-hidden="true" inert' : ''}>
             <div class="campaign-media">
               <picture>
                 ${scene.portrait ? `<source media="(orientation: portrait)" srcset="${scene.portrait}">` : ''}
-                <img class="campaign-image" alt="${scene.alt}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
+                <img class="campaign-image" alt="${t(scene.alt)}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
               </picture>
               ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline loop preload="none" aria-hidden="true"></video>' : ''}
             </div>
             <div class="campaign-copy">
-              <h1>${scene.title}</h1>
-              <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${scene.action}</a>
-              ${scene === cognacCampaign && ringViewer ? '<button type="button" class="link-line campaign-ring-view" data-show-ring>View in 360°</button>' : ''}
+              <h1>${t(scene.title)}</h1>
+              <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${t(scene.action)}</a>
+              ${scene === cognacCampaign && ringViewer ? `<button type="button" class="link-line campaign-ring-view" data-show-ring>${t('View in 360°')}</button>` : ''}
             </div>
           </article>`).join('')}
         ${seasonSnow ? '<div class="snow" aria-hidden="true"></div>' : ''}
-        <div class="hero-controls" aria-label="Campaign controls" role="group">
-          ${campaigns.map((scene, index) => `<button type="button" class="hero-marker" data-scene="${index}" aria-label="Show ${scene.title}" aria-pressed="${index === 0}"><span></span></button>`).join('')}
-          <button type="button" class="hero-toggle" aria-label="Pause slideshow"><span aria-hidden="true"></span></button>
+        <div class="hero-controls" aria-label="${t('Campaign controls')}" role="group">
+          ${campaigns.map((scene, index) => `<button type="button" class="hero-marker" data-scene="${index}" aria-label="${t('Show {title}', { title: t(scene.title) })}" aria-pressed="${index === 0}"><span></span></button>`).join('')}
+          <button type="button" class="hero-toggle" aria-label="${t('Pause slideshow')}"><span aria-hidden="true"></span></button>
         </div>
       </section>`;
     main.innerHTML = `
       <div class="opening">
         <div class="opening-stage">
           ${campaignMarkup}
-          <nav class="opening-stories" aria-label="Featured jewellery collections">
+          <nav class="opening-stories" aria-label="${t('Featured jewellery collections')}">
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <img class="opening-story-cognac" src="${story.cognac}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <span>${escapeHTML(story.title)}</span>
+                <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
           </nav>
         </div>
       </div>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img src="images/bracelet-campaign.webp" alt="A diamond tennis bracelet worn at the wrist" width="624" height="624" loading="lazy" decoding="async">
+          <img src="images/bracelet-campaign.webp" alt="${t('A diamond tennis bracelet worn at the wrist')}" width="624" height="624" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
-          <h2 id="bracelet-campaign-title">The Tennis Bracelet</h2>
-          <p>A line of individually set diamonds that curves with the wrist. Round stones flicker as the links move, while emerald cuts catch the light in longer flashes.</p>
-          <a class="link-line" href="${categoryURL('tennis-bracelets')}">Explore Bracelets</a>
+          <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
+          <p>${t('A line of individually set diamonds that curves with the wrist. Round stones flicker as the links move, while emerald cuts catch the light in longer flashes.')}</p>
+          <a class="link-line" href="${categoryURL('tennis-bracelets')}">${t('Explore Bracelets')}</a>
         </div>
       </section>
       <section class="arrivals" aria-labelledby="arrivals-title"></section>
       <section class="collections" aria-labelledby="collections-title">
         <div class="collections-heading">
-          <h2 id="collections-title">Shop by Category</h2>
-          <p>Follow the shape you’re drawn to, from a single diamond at the collarbone to a full circle of stones around the finger.</p>
+          <h2 id="collections-title">${t('Shop by Category')}</h2>
+          <p>${t('Follow the shape you’re drawn to, from a single diamond at the collarbone to a full circle of stones around the finger.')}</p>
         </div>
         ${categories.map(category => `
           <a class="collection" href="${categoryURL(category.id)}">
-            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(category.alt)}" width="640" height="640" loading="lazy" decoding="async"></div>
-            <span class="collection-label">${escapeHTML(category.label)}</span>
+            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(t(category.alt))}" width="640" height="640" loading="lazy" decoding="async"></div>
+            <span class="collection-label">${escapeHTML(t(category.label))}</span>
           </a>`).join('')}
       </section>
       <div data-ring-viewer></div>
-      <section class="collection-stories" aria-label="Featured collections">
+      <section class="collection-stories" aria-label="${t('Featured collections')}">
         <a class="collection-story" href="${categoryURL('rings')}" aria-labelledby="story-rings-title" aria-describedby="story-rings-copy">
           <div class="collection-story-image">
-            <img src="images/pink-radiant-wear.webp" alt="A pink radiant-cut ring worn on a hand" width="640" height="640" loading="lazy" decoding="async">
+            <img src="images/pink-radiant-wear.webp" alt="${t('A pink radiant-cut ring worn on a hand')}" width="640" height="640" loading="lazy" decoding="async">
           </div>
-          <h2 id="story-rings-title">Diamond Rings</h2>
-          <p id="story-rings-copy">An oval draws the eye along the hand. A radiant cut has a more angular outline, with clipped corners and a pattern of small, quick flashes.</p>
-          <span class="link-line">Explore Rings</span>
+          <h2 id="story-rings-title">${t('Diamond Rings')}</h2>
+          <p id="story-rings-copy">${t('An oval draws the eye along the hand. A radiant cut has a more angular outline, with clipped corners and a pattern of small, quick flashes.')}</p>
+          <span class="link-line">${t('Explore Rings')}</span>
         </a>
         <a class="collection-story collection-story-studs" href="${categoryURL('diamond-studs')}" aria-labelledby="story-studs-title" aria-describedby="story-studs-copy">
           <div class="collection-story-image">
-            <img src="images/hero-studs.webp" alt="Profile portrait wearing a round diamond stud" width="1536" height="1024" loading="lazy" decoding="async">
+            <img src="images/hero-studs.webp" alt="${t('Profile portrait wearing a round diamond stud')}" width="1536" height="1024" loading="lazy" decoding="async">
           </div>
-          <h2 id="story-studs-title">Diamond Studs</h2>
-          <p id="story-studs-copy">Four cuts, the same carat weight. See how the outline changes from a round brilliant to an emerald cut, then compare how each pair sits on the ear.</p>
-          <span class="link-line">Explore Studs</span>
+          <h2 id="story-studs-title">${t('Diamond Studs')}</h2>
+          <p id="story-studs-copy">${t('Four cuts, the same carat weight. See how the outline changes from a round brilliant to an emerald cut, then compare how each pair sits on the ear.')}</p>
+          <span class="link-line">${t('Explore Studs')}</span>
         </a>
       </section>
       <section class="selected-pieces" aria-labelledby="selected-title">
         <div data-selected-shelf></div>
         <a class="wrist-campaign" href="${categoryURL('tennis-bracelets')}">
-          <img src="images/wrist-banner.webp" alt="An alternating diamond tennis bracelet worn on the wrist" width="1752" height="897" loading="lazy" decoding="async">
-          <div class="wrist-copy"><span>Tennis Bracelets</span><span class="link-line">Explore the Collection</span></div>
+          <img src="images/wrist-banner.webp" alt="${t('An alternating diamond tennis bracelet worn on the wrist')}" width="1752" height="897" loading="lazy" decoding="async">
+          <div class="wrist-copy"><span>${t('Tennis Bracelets')}</span><span class="link-line">${t('Explore the Collection')}</span></div>
         </a>
       </section>
       <section class="atelier-feature" aria-labelledby="atelier-feature-title">
-        <img src="images/atelier.webp" alt="A jeweller positioning a stone by hand" width="640" height="640" loading="lazy" decoding="async">
+        <img src="images/atelier.webp" alt="${t('A jeweller positioning a stone by hand')}" width="640" height="640" loading="lazy" decoding="async">
         <div class="atelier-feature-copy">
-          <h2 id="atelier-feature-title">The details that hold a diamond</h2>
-          <p>Turn a ring sideways and the setting comes into view. Fine prongs leave the stone’s outline exposed, while a narrow bezel traces it in gold. In a tennis bracelet, the diamond sits in its own link, which lets the row bend around the wrist.</p>
-          <a class="link-line" href="#/atelier">Read about settings</a>
+          <h2 id="atelier-feature-title">${t('The details that hold a diamond')}</h2>
+          <p>${t('Turn a ring sideways and the setting comes into view. Fine prongs leave the stone’s outline exposed, while a narrow bezel traces it in gold. In a tennis bracelet, the diamond sits in its own link, which lets the row bend around the wrist.')}</p>
+          <a class="link-line" href="#/atelier">${t('Read about settings')}</a>
         </div>
       </section>
       <section class="jewellery-guide" aria-labelledby="jewellery-guide-title">
         <div class="jewellery-guide-intro">
-          <h2 id="jewellery-guide-title">Before you choose</h2>
-          <p>A few ways to compare how a piece will look, fit and move when you wear it.</p>
+          <h2 id="jewellery-guide-title">${t('Before you choose')}</h2>
+          <p>${t('A few ways to compare how a piece will look, fit and move when you wear it.')}</p>
         </div>
         <div class="jewellery-guide-questions">
           <details open>
-            <summary>How can I judge the size of a piece?</summary>
-            <p>Switch from Studio to On body on the product page. The studio view shows the setting up close. The worn view gives you a sense of the diamond’s scale on a hand, wrist, ear or neckline.</p>
+            <summary>${t('How can I judge the size of a piece?')}</summary>
+            <p>${t('Switch from Studio to On body on the product page. The studio view shows the setting up close. The worn view gives you a sense of the diamond’s scale on a hand, wrist, ear or neckline.')}</p>
           </details>
           <details>
-            <summary>What’s the difference between full and half-eternity bands?</summary>
-            <p>A full-eternity band carries stones all the way around. A half-eternity band leaves a stretch of smooth metal underneath the finger. <a href="${categoryURL('eternity-bands')}">Compare the bands</a>.</p>
+            <summary>${t('What’s the difference between full and half-eternity bands?')}</summary>
+            <p>${t('A full-eternity band carries stones all the way around. A half-eternity band leaves a stretch of smooth metal underneath the finger.')} <a href="${categoryURL('eternity-bands')}">${t('Compare the bands')}</a>.</p>
           </details>
           <details>
-            <summary>Where will a 16- or 18-inch chain sit?</summary>
-            <p>Use a tape or a piece of string to compare the two lengths against your neckline. Include the clasp when measuring a chain you already wear, and leave room for any pendant that hangs below it.</p>
+            <summary>${t('Where will a 16- or 18-inch chain sit?')}</summary>
+            <p>${t('Use a tape or a piece of string to compare the two lengths against your neckline. Include the clasp when measuring a chain you already wear, and leave room for any pendant that hangs below it.')}</p>
           </details>
           <details>
-            <summary>How do I compare two diamond cuts?</summary>
-            <p>Look at the outline first, then at the reflections. A round brilliant returns many small flashes. An emerald cut shows longer, more distinct bands of light. <a href="#/journal">Read the guide to diamond cuts</a>.</p>
+            <summary>${t('How do I compare two diamond cuts?')}</summary>
+            <p>${t('Look at the outline first, then at the reflections. A round brilliant returns many small flashes. An emerald cut shows longer, more distinct bands of light.')} <a href="#/journal">${t('Read the guide to diamond cuts')}</a>.</p>
           </details>
         </div>
       </section>`;
@@ -937,7 +967,7 @@
     function updateToggle() {
       const onHold = paused || reducedMotion.matches;
       toggle.classList.toggle('is-paused', onHold);
-      toggle.setAttribute('aria-label', onHold ? 'Play slideshow' : 'Pause slideshow');
+      toggle.setAttribute('aria-label', t(onHold ? 'Play slideshow' : 'Pause slideshow'));
       syncPlayback();
     }
 
@@ -1047,11 +1077,11 @@
     const story = stories[id];
     main.innerHTML = `
       <article class="story">
-        <header class="story-heading"><h1 tabindex="-1">${story.heading}</h1><p>${story.introduction}</p></header>
-        <img class="story-image" src="${story.image}" alt="${story.alt}">
+        <header class="story-heading"><h1 tabindex="-1">${t(story.heading, { brand: escapeHTML(brand) })}</h1><p>${t(story.introduction)}</p></header>
+        <img class="story-image" src="${story.image}" alt="${t(story.alt)}">
         <div class="story-text">
-          ${story.sections.map(([key, heading, body]) => `<section id="${key}"><h2 tabindex="-1">${heading}</h2><p>${body}</p></section>`).join('')}
-          <a class="link-line" href="${story.action[1]}">${story.action[0]}</a>
+          ${story.sections.map(([key, heading, body]) => `<section id="${key}"><h2 tabindex="-1">${t(heading)}</h2><p>${t(body)}</p></section>`).join('')}
+          <a class="link-line" href="${story.action[1]}">${t(story.action[0])}</a>
         </div>
       </article>`;
 
@@ -1096,11 +1126,11 @@
       activeSection = path.slice(1);
       articleHeading = renderStory(activeSection, parameters.get('section'));
     } else {
-      main.innerHTML = '<section class="story-heading"><h1 tabindex="-1">Page unavailable</h1><a class="link-line" href="#/">Return Home</a></section>';
+      main.innerHTML = `<section class="story-heading"><h1 tabindex="-1">${t('Page unavailable')}</h1><a class="link-line" href="#/">${t('Return Home')}</a></section>`;
     }
 
     const heading = main.querySelector('h1');
-    document.title = isHome ? `${brand} | Diamond Jewellery` : `${heading?.textContent ?? 'Diamond Jewellery'} | ${brand}`;
+    document.title = isHome ? `${brand} | ${t('Diamond Jewellery')}` : `${heading?.textContent ?? t('Diamond Jewellery')} | ${brand}`;
     updateMenuButtons();
     if (restoredPosition !== undefined) {
       window.scrollTo({ top: restoredPosition, behavior: 'instant' });
@@ -1150,5 +1180,6 @@
   window.addEventListener('popstate', navigateRoute);
   window.addEventListener('hashchange', navigateRoute);
   requestedEntry = renderedEntry = entryForCurrentRoute();
+  renderChrome();
   renderRoute(true);
 })();

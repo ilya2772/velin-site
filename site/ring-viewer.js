@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const { t } = window.VelinLocale;
+
   const atlas = { src: 'images/ring-viewer-orbit.webp', columns: 4, rows: 4 };
   const frameCount = atlas.columns * atlas.rows;
   const mounted = new WeakMap();
@@ -131,7 +133,7 @@
         interval = undefined;
         for (const { video } of shots) video.pause();
       }
-      button.textContent = playing ? 'Pause changes' : 'Play changes';
+      button.textContent = t(playing ? 'Pause changes' : 'Play changes');
     }
 
     function reset() {
@@ -178,8 +180,8 @@
           ...variants.map((image, index) => createShot(image, designs[index].clip))
         ];
         labels = [
-          createLabels(copy.querySelector('h2'), designs.map(({ title }) => title)),
-          createLabels(copy.querySelector('.ring-viewer-spec'), designs.map(({ spec }) => spec))
+          createLabels(copy.querySelector('h2'), designs.map(({ title }) => t(title))),
+          createLabels(copy.querySelector('.ring-viewer-spec'), designs.map(({ spec }) => t(spec)))
         ];
         button.hidden = false;
         toolbox.hidden = false;
@@ -206,30 +208,30 @@
     const titleId = `ring-viewer-title-${++viewerCount}`;
     const helpId = `ring-viewer-help-${viewerCount}`;
     outlet.innerHTML = `
-      <section class="ring-viewer${compact ? ' ring-viewer--compact' : ''}" ${compact ? 'aria-label="Ring rotation"' : `aria-labelledby="${titleId}"`}>
+      <section class="ring-viewer${compact ? ' ring-viewer--compact' : ''}" ${compact ? `aria-label="${t('Ring rotation')}"` : `aria-labelledby="${titleId}"`}>
         ${compact ? '' : `
           <div class="ring-viewer-copy">
-            <h2 id="${titleId}">The Cognac Oval</h2>
-            <p class="ring-viewer-spec">5.02 ct oval diamond · 18k rose gold</p>
-            <a class="link-line" href="#/piece/cognac-oval">Explore the Cognac Oval</a>
+            <h2 id="${titleId}">${t('The Cognac Oval')}</h2>
+            <p class="ring-viewer-spec">${t('5.02 ct oval diamond · 18k rose gold')}</p>
+            <a class="link-line" href="#/piece/cognac-oval">${t('Explore the Cognac Oval')}</a>
           </div>`}
         <div class="ring-viewer-media">
           <div class="ring-viewer-stage">
             <div class="ring-viewer-visual">
-              <img class="ring-viewer-photo" src="images/ring-viewer-poster.webp" alt="Cognac oval diamond with tapered baguettes in rose gold" width="860" height="760" loading="lazy" decoding="async" draggable="false">
+              <img class="ring-viewer-photo" src="images/ring-viewer-poster.webp" alt="${t('Cognac oval diamond with tapered baguettes in rose gold')}" width="860" height="760" loading="lazy" decoding="async" draggable="false">
               ${compact ? '' : '<div class="ring-viewer-transformations" aria-hidden="true"></div>'}
               <div class="ring-viewer-frames" aria-hidden="true"></div>
             </div>
           </div>
           <div class="ring-viewer-toolbox" hidden>
-            <p id="${helpId}" class="ring-viewer-accessible">Use the left and right arrow keys to view each angle. Press Home to return to the original photograph.</p>
-            <p class="ring-viewer-hint" aria-hidden="true"><span class="ring-viewer-instruction-desktop">Drag to turn</span><span class="ring-viewer-instruction-touch">Swipe to turn</span></p>
+            <p id="${helpId}" class="ring-viewer-accessible">${t('Use the left and right arrow keys to view each angle. Press Home to return to the original photograph.')}</p>
+            <p class="ring-viewer-hint" aria-hidden="true"><span class="ring-viewer-instruction-desktop">${t('Drag to turn')}</span><span class="ring-viewer-instruction-touch">${t('Swipe to turn')}</span></p>
             <div class="ring-viewer-actions">
-              ${compact ? '' : '<button type="button" class="ring-viewer-transform" hidden>Pause changes</button>'}
+              ${compact ? '' : `<button type="button" class="ring-viewer-transform" hidden>${t('Pause changes')}</button>`}
               <button type="button" class="ring-viewer-toggle" data-autoplay="off">
-                <span class="ring-viewer-toggle-mark" aria-hidden="true"></span><span class="ring-viewer-toggle-label">Play rotation</span>
+                <span class="ring-viewer-toggle-mark" aria-hidden="true"></span><span class="ring-viewer-toggle-label">${t('Play rotation')}</span>
               </button>
-              <button type="button" class="ring-viewer-reset">Reset view</button>
+              <button type="button" class="ring-viewer-reset">${t('Reset view')}</button>
             </div>
           </div>
         </div>
@@ -256,20 +258,20 @@
       frames.style.backgroundPosition = `${x}% ${y}%`;
       stage.toggleAttribute('data-turned', !showOriginal);
       stage.setAttribute('aria-valuenow', String(frame + 1));
-      stage.setAttribute('aria-valuetext', showOriginal ? 'Original photograph' : `${Math.round(frame * 360 / frameCount)} degrees`);
+      stage.setAttribute('aria-valuetext', showOriginal ? t('Original photograph') : t('{degrees} degrees', { degrees: Math.round(frame * 360 / frameCount) }));
     }
 
     function stop() {
       clearInterval(timer);
       timer = undefined;
       toggle.dataset.autoplay = 'off';
-      toggleLabel.textContent = 'Play rotation';
+      toggleLabel.textContent = t('Play rotation');
     }
 
     function play() {
       updateView(frame);
       toggle.dataset.autoplay = 'on';
-      toggleLabel.textContent = 'Pause rotation';
+      toggleLabel.textContent = t('Pause rotation');
       timer = setInterval(() => updateView(frame + 1), 6400 / frameCount);
     }
 
@@ -290,7 +292,7 @@
         toolbox.dataset.rotationReady = '';
         stage.tabIndex = 0;
         stage.setAttribute('role', 'slider');
-        stage.setAttribute('aria-label', '360° view of the Cognac Oval');
+        stage.setAttribute('aria-label', t('360° view of the Cognac Oval'));
         stage.setAttribute('aria-describedby', helpId);
         stage.setAttribute('aria-valuemin', '1');
         stage.setAttribute('aria-valuemax', String(frameCount));
