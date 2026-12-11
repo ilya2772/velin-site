@@ -21,11 +21,11 @@
     const layer = stage.querySelector('.ring-viewer-transformations');
     const copy = stage.closest('.ring-viewer').querySelector('.ring-viewer-copy');
     const designs = [
-      { src: 'images/ring-viewer-emerald.webp', title: 'Colorless Emerald', spec: 'Emerald-cut diamond · White gold' },
-      { src: 'images/ring-viewer-cushion.webp', title: 'Yellow Cushion', spec: 'Cushion-cut diamond · Yellow gold' },
-      { src: 'images/ring-viewer-blue-round.webp', title: 'Blue Round', spec: 'Round brilliant · White gold' }
+      { src: 'images/ring-viewer-emerald.webp', clip: 'videos/ring-detail-emerald.mp4', title: 'Colorless Emerald', spec: '5.00 ct emerald-cut diamond · White gold' },
+      { src: 'images/ring-viewer-cushion.webp', clip: 'videos/ring-detail-cushion.mp4', title: 'Yellow Cushion', spec: '5.04 ct cushion-cut diamond · Yellow gold' },
+      { src: 'images/ring-viewer-blue-round.webp', clip: 'videos/ring-detail-blue.mp4', title: 'Blue Round', spec: '5.00 ct round brilliant (concept) · White gold' }
     ];
-    let pictures;
+    let shots;
     let labels;
     let active = 0;
     let playing = !reducedMotion.matches;
@@ -53,36 +53,75 @@
       active = index;
     }
 
+    function createShot(image, clip) {
+      const element = document.createElement('div');
+      element.className = 'ring-viewer-shot';
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.addEventListener('playing', () => { video.dataset.ready = ''; }, { once: true, signal });
+      image.alt = '';
+      element.append(image, video);
+      return { element, video, clip };
+    }
+
+    function prepareMotion(shot) {
+      if (!shot.video.hasAttribute('src')) shot.video.src = shot.clip;
+    }
+
+    function playMotion() {
+      if (reducedMotion.matches) return;
+      const shot = shots[active];
+      prepareMotion(shot);
+      prepareMotion(shots[(active + 1) % shots.length]);
+      shot.video.play().catch(() => {
+        // Keep showing the still when playback is unavailable.
+      });
+    }
+
     function displayNext() {
-      const previous = pictures[active];
-      select((active + 1) % pictures.length);
-      const next = pictures[active];
-      fade?.cancel();
+      if (fade) {
+        fade.cancel();
+        fade = undefined;
+        layer.replaceChildren(shots[active].element);
+      }
+      const previous = shots[active];
+      select((active + 1) % shots.length);
+      const next = shots[active];
+      if (next.video.currentTime !== 0) next.video.currentTime = 0;
       if (reducedMotion.matches) {
-        layer.replaceChildren(...(next ? [next] : []));
+        layer.replaceChildren(next.element);
         return;
       }
 
-      layer.replaceChildren(...[previous, next].filter(Boolean));
-      const animation = (next || previous).animate(
-        { opacity: next ? [0, 1] : [1, 0] },
+      layer.append(next.element);
+      playMotion();
+      const animation = next.element.animate(
+        { opacity: [0, 1] },
         { duration: 620, easing: 'ease-in-out', fill: 'both' }
       );
       fade = animation;
       animation.onfinish = () => {
         if (fade !== animation) return;
-        layer.replaceChildren(...(next ? [next] : []));
+        previous.video.pause();
+        previous.element.remove();
         animation.cancel();
         fade = undefined;
       };
     }
 
     function syncPlayback() {
-      const canPlay = pictures && playing && visible && !document.hidden && !stage.hasAttribute('data-turned');
-      if (canPlay && interval === undefined) interval = setInterval(displayNext, 6000);
-      if (!canPlay) {
+      const canPlay = shots && playing && visible && !document.hidden && !stage.hasAttribute('data-turned');
+      if (canPlay && interval === undefined) {
+        if (!layer.hasChildNodes()) layer.append(shots[active].element);
+        playMotion();
+        interval = setInterval(displayNext, 6000);
+      }
+      if (!canPlay && interval !== undefined) {
         clearInterval(interval);
         interval = undefined;
+        for (const { video } of shots) video.pause();
       }
       button.textContent = playing ? 'Pause changes' : 'Play changes';
     }
@@ -94,6 +133,7 @@
       fade = undefined;
       layer.replaceChildren();
       syncPlayback();
+      if (shots?.[0].video.currentTime) shots[0].video.currentTime = 0;
     }
 
     button.addEventListener('click', () => {
@@ -122,10 +162,13 @@
     const preload = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       preload.disconnect();
-      Promise.all(designs.map(({ src }) => loadImage(src))).then(variants => {
+      const poster = stage.querySelector('.ring-viewer-photo').src;
+      Promise.all([loadImage(poster), ...designs.map(({ src }) => loadImage(src))]).then(([original, ...variants]) => {
         if (signal.aborted) return;
-        for (const image of variants) image.alt = '';
-        pictures = [null, ...variants];
+        shots = [
+          createShot(original, 'videos/ring-detail-cognac.mp4'),
+          ...variants.map((image, index) => createShot(image, designs[index].clip))
+        ];
         labels = [
           createLabels(copy.querySelector('h2'), designs.map(({ title }) => title)),
           createLabels(copy.querySelector('.ring-viewer-spec'), designs.map(({ spec }) => spec))
@@ -142,6 +185,7 @@
     signal.addEventListener('abort', () => {
       clearInterval(interval);
       fade?.cancel();
+      for (const { video } of shots || []) video.pause();
       watch.disconnect();
       preload.disconnect();
       rotation.disconnect();

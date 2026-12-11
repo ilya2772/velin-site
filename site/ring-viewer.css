@@ -90,13 +90,17 @@
   pointer-events: none;
 }
 
-.ring-viewer-transformations img {
+.ring-viewer-shot,
+.ring-viewer-shot img,
+.ring-viewer-shot video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
+.ring-viewer-shot video:not([data-ready]) { opacity: 0; }
 
 .ring-viewer-stage[data-ready] {
   cursor: grab;
@@ -239,6 +243,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ring-viewer-shot video { display: none; }
   .ring-viewer-changing-text > span { transition: none; }
   .ring-viewer-actions button, .ring-viewer-frames { transition: none; }
 }
