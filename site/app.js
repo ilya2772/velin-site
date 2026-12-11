@@ -638,7 +638,7 @@
             <div class="campaign-copy">
               <h1>${t(scene.title)}</h1>
               <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${t(scene.action)}</a>
-              ${scene === cognacCampaign && ringViewer ? `<button type="button" class="link-line campaign-ring-view" data-show-ring>${t('View in 360°')}</button>` : ''}
+              ${scene === cognacCampaign && ringViewer ? `<button type="button" class="link-line campaign-ring-view" data-show-ring>${t('View Ring Photos')}</button>` : ''}
             </div>
           </article>`).join('')}
         ${seasonSnow ? '<div class="snow" aria-hidden="true"></div>' : ''}
