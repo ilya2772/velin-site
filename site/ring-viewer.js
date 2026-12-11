@@ -6,6 +6,122 @@
   const mounted = new WeakMap();
   let viewerCount = 0;
 
+  async function loadImage(source) {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    return image;
+  }
+
+  function mountTransformations(stage, toolbox, resetRotation, signal) {
+    const button = toolbox.querySelector('.ring-viewer-transform');
+    if (!button) return null;
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const layer = stage.querySelector('.ring-viewer-transformations');
+    let pictures;
+    let active = 0;
+    let playing = !reducedMotion.matches;
+    let visible = false;
+    let interval;
+    let fade;
+
+    function displayNext() {
+      const previous = pictures[active];
+      active = (active + 1) % pictures.length;
+      const next = pictures[active];
+      fade?.cancel();
+      if (reducedMotion.matches) {
+        layer.replaceChildren(...(next ? [next] : []));
+        return;
+      }
+
+      layer.replaceChildren(...[previous, next].filter(Boolean));
+      const animation = (next || previous).animate(
+        { opacity: next ? [0, 1] : [1, 0] },
+        { duration: 620, easing: 'ease-in-out', fill: 'both' }
+      );
+      fade = animation;
+      animation.onfinish = () => {
+        if (fade !== animation) return;
+        layer.replaceChildren(...(next ? [next] : []));
+        animation.cancel();
+        fade = undefined;
+      };
+    }
+
+    function syncPlayback() {
+      const canPlay = pictures && playing && visible && !document.hidden && !stage.hasAttribute('data-turned');
+      if (canPlay && interval === undefined) interval = setInterval(displayNext, 2000);
+      if (!canPlay) {
+        clearInterval(interval);
+        interval = undefined;
+      }
+      button.textContent = playing ? 'Pause changes' : 'Play changes';
+    }
+
+    function reset() {
+      playing = false;
+      active = 0;
+      fade?.cancel();
+      fade = undefined;
+      layer.replaceChildren();
+      syncPlayback();
+    }
+
+    button.addEventListener('click', () => {
+      const enable = !playing;
+      if (enable && stage.hasAttribute('data-turned')) resetRotation();
+      playing = enable;
+      syncPlayback();
+    }, { signal });
+    document.addEventListener('visibilitychange', syncPlayback, { signal });
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) reset();
+    }, { signal });
+
+    const rotation = new MutationObserver(() => {
+      if (stage.hasAttribute('data-turned')) reset();
+      else syncPlayback();
+    });
+    rotation.observe(stage, { attributeFilter: ['data-turned'] });
+
+    const watch = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .2;
+      syncPlayback();
+    }, { threshold: .2 });
+    watch.observe(stage);
+
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      preload.disconnect();
+      Promise.all([
+        loadImage('images/ring-viewer-emerald.webp'),
+        loadImage('images/ring-viewer-cushion.webp'),
+        loadImage('images/ring-viewer-blue-round.webp')
+      ]).then(variants => {
+        if (signal.aborted) return;
+        for (const image of variants) image.alt = '';
+        pictures = [null, ...variants];
+        button.hidden = false;
+        toolbox.hidden = false;
+        syncPlayback();
+      }).catch(() => {
+        // Keep the original ring available if any transformation frame fails to load.
+      });
+    }, { rootMargin: '320px 0px' });
+    preload.observe(stage);
+
+    signal.addEventListener('abort', () => {
+      clearInterval(interval);
+      fade?.cancel();
+      watch.disconnect();
+      preload.disconnect();
+      rotation.disconnect();
+    }, { once: true });
+    return { reset };
+  }
+
   function mount(outlet, { compact = false } = {}) {
     mounted.get(outlet)?.();
     const titleId = `ring-viewer-title-${++viewerCount}`;
@@ -22,13 +138,15 @@
           <div class="ring-viewer-stage">
             <div class="ring-viewer-visual">
               <img class="ring-viewer-photo" src="images/ring-viewer-poster.webp" alt="Cognac oval diamond with tapered baguettes in rose gold" width="860" height="760" loading="lazy" decoding="async" draggable="false">
+              ${compact ? '' : '<div class="ring-viewer-transformations" aria-hidden="true"></div>'}
               <div class="ring-viewer-frames" aria-hidden="true"></div>
             </div>
           </div>
           <div class="ring-viewer-toolbox" hidden>
             <p id="${helpId}" class="ring-viewer-accessible">Use the left and right arrow keys to view each angle. Press Home to return to the original photograph.</p>
-            <p aria-hidden="true"><span class="ring-viewer-instruction-desktop">Drag to turn</span><span class="ring-viewer-instruction-touch">Swipe to turn</span></p>
+            <p class="ring-viewer-hint" aria-hidden="true"><span class="ring-viewer-instruction-desktop">Drag to turn</span><span class="ring-viewer-instruction-touch">Swipe to turn</span></p>
             <div class="ring-viewer-actions">
+              ${compact ? '' : '<button type="button" class="ring-viewer-transform" hidden>Pause changes</button>'}
               <button type="button" class="ring-viewer-toggle" data-autoplay="off">
                 <span class="ring-viewer-toggle-mark" aria-hidden="true"></span><span class="ring-viewer-toggle-label">Play rotation</span>
               </button>
@@ -47,6 +165,7 @@
     const reset = toolbox.querySelector('.ring-viewer-reset');
     const controller = new AbortController();
     const { signal } = controller;
+    const transformations = mountTransformations(stage, toolbox, resetView, signal);
     let pointer;
     let frame = 0;
     let timer;
@@ -76,6 +195,7 @@
     }
 
     function resetView() {
+      transformations?.reset();
       stop();
       updateView(0, true);
     }
@@ -88,6 +208,7 @@
         frames.style.backgroundImage = `url("${atlas.src}")`;
         frames.style.backgroundSize = `${atlas.columns * 100}% ${atlas.rows * 100}%`;
         stage.dataset.ready = '';
+        toolbox.dataset.rotationReady = '';
         stage.tabIndex = 0;
         stage.setAttribute('role', 'slider');
         stage.setAttribute('aria-label', '360° view of the Cognac Oval');

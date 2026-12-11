@@ -70,6 +70,20 @@
   mask-composite: intersect;
 }
 
+.ring-viewer-transformations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ring-viewer-transformations img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .ring-viewer-stage[data-ready] {
   cursor: grab;
   touch-action: pan-y;
@@ -116,7 +130,11 @@
   font-size: .75rem;
 }
 
-.ring-viewer-toolbox[hidden] { display: none; }
+.ring-viewer-toolbox[hidden],
+.ring-viewer-toolbox:not([data-rotation-ready]) .ring-viewer-hint,
+.ring-viewer-toolbox:not([data-rotation-ready]) .ring-viewer-toggle,
+.ring-viewer-toolbox:not([data-rotation-ready]) .ring-viewer-reset,
+.ring-viewer-actions button[hidden] { display: none; }
 .ring-viewer-toolbox p, .ring-viewer-actions button { white-space: nowrap; }
 
 .ring-viewer-actions {
@@ -193,7 +211,7 @@
   .ring-viewer-spec { max-width: none; margin: .7rem auto 1rem; }
   .ring-viewer-media { padding: 0 .6rem .65rem; }
   .ring-viewer-stage { margin-top: .35rem; }
-  .ring-viewer-toolbox { gap: .35rem; padding-inline: .25rem; }
+  .ring-viewer-toolbox { flex-wrap: wrap; gap: .35rem; padding-inline: .25rem; }
   .ring-viewer-actions { gap: 0; }
   .ring-viewer-actions button { padding-inline: .4rem; }
 }
