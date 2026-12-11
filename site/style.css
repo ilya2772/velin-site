@@ -452,6 +452,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   --opening-progress: 0;
   --bracelet-arrival: 0;
   --opening-copy: clamp(0, calc((var(--opening-progress) - .025) * 3.25), 1);
+  --snow-opacity: clamp(0, calc((.91 - var(--opening-progress)) / .77), 1);
   position: sticky;
   top: 0;
   isolation: isolate;
@@ -463,25 +464,10 @@ main:not(.home-page) { padding-top: var(--header-height); }
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 32%, #3b342c, transparent 75%), #211914;
-  opacity: clamp(0, calc((var(--opening-progress) - .18) * 2.7), 1);
+  background: linear-gradient(160deg, #2c251e, #1e1713 77%);
+  opacity: clamp(0, calc((var(--opening-progress) - .04) * 1.65), .68);
   pointer-events: none;
   content: "";
-}
-
-.opening-stage .campaign-media::before {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(160deg, #1d1510, #18110d 77%, #130d0a);
-  opacity: clamp(0, calc((var(--opening-progress) - .04) * 2.2), .88);
-  pointer-events: none;
-  content: "";
-}
-
-.opening-stage .campaign-film .campaign-media::before {
-  background: #2a1e13;
-  opacity: clamp(0, calc((var(--opening-progress) - .04) * 1.65), .69);
 }
 
 .opening-stage .campaign-copy {
@@ -510,10 +496,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 .opening-story {
-  --story-start: .23;
-  --story-reveal: clamp(0, calc((var(--opening-progress) - var(--story-start)) * 4), 1);
-  --story-travel: calc(var(--story-reveal) * var(--story-reveal) * (3 - 2 * var(--story-reveal)));
-  --story-rise: clamp(1.5rem, 5svh, 3rem);
+  --story-delay: 0ms;
   position: relative;
   display: grid;
   max-height: 67svh;
@@ -524,12 +507,19 @@ main:not(.home-page) { padding-top: var(--header-height); }
   border-radius: .2rem;
   background: #81786d;
   color: #fffaf3;
-  opacity: var(--story-travel);
-  transform: translateY(calc((1 - var(--story-travel)) * var(--story-rise)));
+  opacity: 0;
+  transform: translate3d(0, clamp(1.5rem, 5svh, 3rem), 0);
+  transition: opacity 360ms var(--ease-arrival), transform 480ms var(--ease-arrival);
 }
 
-.opening-story:nth-child(2) { --story-start: .295; }
-.opening-story:nth-child(3) { --story-start: .36; }
+.opening-story:nth-child(2) { --story-delay: 65ms; }
+.opening-story:nth-child(3) { --story-delay: 130ms; }
+
+.opening-stories.is-revealed .opening-story {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: var(--story-delay);
+}
 
 .opening-stories:not([inert]) .opening-story { pointer-events: auto; }
 .opening-story:focus-visible { outline-offset: -5px; }
@@ -579,22 +569,6 @@ main:not(.home-page) { padding-top: var(--header-height); }
   text-underline-offset: .2em;
 }
 
-@keyframes opening-story-rise {
-  from { opacity: 0; transform: translateY(var(--story-rise)); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
-  @media (prefers-reduced-motion: no-preference) and (min-height: 28rem) {
-    .opening { view-timeline: --opening block; }
-    .opening-story {
-      animation: opening-story-rise auto ease-in-out both;
-      animation-timeline: --opening;
-      animation-range: contain calc(var(--story-start) * 100%) contain calc((var(--story-start) + .25) * 100%);
-    }
-  }
-}
-
 @media (max-width: 700px) {
   .opening { --opening-travel: clamp(16rem, 57svh, 35rem); }
 
@@ -618,7 +592,11 @@ main:not(.home-page) { padding-top: var(--header-height); }
     position: relative;
     padding-block: clamp(.75rem, 4vw, 1.6rem);
   }
-  .opening-story { opacity: 1; transform: none; }
+  .opening-story, .opening-stories.is-revealed .opening-story {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .hero {
@@ -650,7 +628,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 
 .campaign-tennis { --scene-text: #f3f6fb; --scene-shade: 10 20 33; --zoom-x: 72%; }
 .campaign-studs { --scene-text: #fff8f0; --scene-shade: 26 16 11; --zoom-x: 74%; }
-.campaign-film { --zoom-x: 50%; --opening-zoom: .015; }
+.campaign-film { --opening-zoom: 0; }
 .campaign.outgoing { z-index: 1; visibility: visible; }
 .campaign.current {
   z-index: 2;
@@ -701,6 +679,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   transform: scale(calc(1 + var(--opening-zoom) * var(--opening-progress)));
 }
 
+.campaign-film .campaign-image { transform: none; }
 .campaign-video { opacity: 0; pointer-events: none; }
 .campaign-video.has-frame { opacity: 1; }
 

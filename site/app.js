@@ -181,7 +181,7 @@
   let isHome = false;
   let hero = null;
   let releaseRingViewer;
-  let updateOpening = () => 0;
+  let updateOpening = () => {};
   let routeFade = null;
   let routeTransition = null;
   let routeRequest = 0;
@@ -355,7 +355,7 @@
     wheelFrame = window.requestAnimationFrame(glideWheel);
   }
 
-  window.addEventListener('wheel', event => {
+  function glideDiscreteWheel(event) {
     const { deltaX, deltaY, deltaMode } = event;
     // Discrete wheel ticks ease out. Continuous trackpad input keeps its native momentum.
     const discrete = deltaMode !== 0 || (Math.abs(deltaY) >= 60 && deltaY % 40 === 0)
@@ -384,7 +384,7 @@
       lastWheelTime = performance.now();
       wheelFrame = window.requestAnimationFrame(glideWheel);
     }
-  }, { passive: false });
+  }
 
   window.addEventListener('pointerdown', stopWheelGlide, { passive: true });
   window.addEventListener('keydown', stopWheelGlide);
@@ -395,11 +395,7 @@
     const atTop = y <= 8;
     const onCover = isHome && (atTop || !reset && y < 22 && header.classList.contains('on-hero'));
     header.classList.toggle('on-hero', onCover);
-    const openingProgress = updateOpening(y);
-    if (hero) {
-      const snowFade = Math.max(0, Math.min(1, (openingProgress - .14) / .77));
-      hero.style.setProperty('--snow-opacity', String(1 - snowFade));
-    }
+    updateOpening(y);
 
     if (reset || atTop || activeMenu) {
       scrollAnchor = y;
@@ -537,12 +533,28 @@
   function trackOpening(opening, campaign, bracelet) {
     const stage = opening.querySelector('.opening-stage');
     const stories = opening.querySelector('.opening-stories');
+    let openingHeight;
+    let travel;
+    let revealed = false;
     let lastMotion;
     let lastProgress;
     let lastBraceletProgress;
-    return scrollY => {
-      const openingHeight = opening.offsetHeight;
-      const travel = openingHeight - stage.offsetHeight;
+
+    function measure() {
+      openingHeight = opening.offsetHeight;
+      travel = openingHeight - stage.offsetHeight;
+    }
+
+    measure();
+    const observer = 'ResizeObserver' in window ? new ResizeObserver(() => {
+      measure();
+      scheduleHeaderUpdate();
+    }) : null;
+    observer?.observe(opening);
+    observer?.observe(stage);
+
+    updateOpening = scrollY => {
+      if (!observer) measure();
       const motion = !reducedMotion.matches && travel > 0;
       const progress = motion ? Math.min(1, scrollY / travel) : 0;
       const viewport = window.innerHeight;
@@ -551,7 +563,10 @@
         stage.style.setProperty('--opening-progress', String(progress));
         campaign.toggleAttribute('data-opening-past-cover', motion && progress > .1);
         campaign.inert = motion && progress >= .43;
-        stories.inert = motion && progress < .61;
+        // Keep the reveal visible through small scroll reversals in the deck.
+        revealed = motion && progress >= (revealed ? .12 : .24);
+        stories.classList.toggle('is-revealed', revealed);
+        stories.inert = motion && !revealed;
         lastMotion = motion;
         lastProgress = progress;
       }
@@ -560,8 +575,8 @@
         bracelet.style.setProperty('--bracelet-progress', String(braceletProgress));
         lastBraceletProgress = braceletProgress;
       }
-      return progress;
     };
+    return () => observer?.disconnect();
   }
 
   function renderHome() {
@@ -575,7 +590,7 @@
                 ${scene.portrait ? `<source media="(orientation: portrait)" srcset="${scene.portrait}">` : ''}
                 <img class="campaign-image" alt="${scene.alt}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
               </picture>
-              ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline preload="none" aria-hidden="true"></video>' : ''}
+              ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline loop preload="none" aria-hidden="true"></video>' : ''}
             </div>
             <div class="campaign-copy">
               <h1>${scene.title}</h1>
@@ -684,7 +699,7 @@
       </section>`;
 
     hero = main.querySelector('.hero');
-    updateOpening = trackOpening(main.querySelector('.opening'), hero, main.querySelector('.bracelet-campaign'));
+    const stopOpening = trackOpening(main.querySelector('.opening'), hero, main.querySelector('.bracelet-campaign'));
     renderShelf(main.querySelector('.arrivals'), {
       id: 'arrivals', title: 'New Arrivals', items: arrivals, href: arrivalsURL, action: 'View All New Arrivals',
       introduction: 'A round diamond in a gold bezel, close-fitting pavé hoops and an open cuff with a diamond at each end. See how each design sits when worn.'
@@ -703,7 +718,11 @@
         ringOutlet.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       });
     }
-    stopCarousel = startCarousel(hero);
+    const stopCampaigns = startCarousel(hero);
+    stopCarousel = () => {
+      stopOpening();
+      stopCampaigns();
+    };
   }
 
   function startCarousel(element) {
@@ -811,11 +830,11 @@
       const playing = !stopped && canPlay();
       element.classList.toggle('is-in-view', isInView());
       element.classList.toggle('is-playing', playing);
-      const formats = campaigns[index].video;
-      const source = formats?.[portraitViewport.matches ? 'portrait' : 'landscape'];
-      // The film keeps moving under the scroll reveal. A hidden hero finishes the current pass.
-      if (source && source !== failedVideo && !stopped && motionAllowed() &&
-          target === null && (visible || !film.ended)) {
+      const formats = campaigns[0].video;
+      const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
+      const source = video.startsWith('data:') ? video : `${video}?v=2`;
+      const filmOnStage = index === 0 || outgoing === scenes[0];
+      if (filmOnStage && visible && source !== failedVideo && !stopped && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
           const currentTime = film.currentTime;
           film.classList.remove('has-frame');
@@ -827,10 +846,10 @@
             if (error.name !== 'AbortError') showFilmPoster(source);
           });
         }
-        return;
+      } else if (!film.paused) {
+        film.pause();
       }
-      if (!film.paused) film.pause();
-      if (!playing || transition || target !== null || nextAvailable() === index) return;
+      if (index === 0 || !playing || transition || target !== null || nextAvailable() === index) return;
       startedAt = performance.now();
       timer = window.setTimeout(() => {
         timer = 0;
@@ -877,7 +896,6 @@
         scenes[index].setAttribute('aria-hidden', 'true');
         markers[index].setAttribute('aria-pressed', 'false');
         index = next;
-        if (campaigns[index].video) film.currentTime = 0;
         scenes[index].classList.add('current');
         scenes[index].inert = false;
         scenes[index].removeAttribute('aria-hidden');
@@ -914,16 +932,6 @@
     });
     film.addEventListener('playing', () => film.classList.add('has-frame'));
     film.addEventListener('error', () => showFilmPoster(film.getAttribute('src')));
-    film.addEventListener('ended', () => {
-      if (!campaigns[index].video || !visible || !motionAllowed() || target !== null) return;
-      const next = nextAvailable();
-      if (next === index || !canPlay()) {
-        film.currentTime = 0;
-        syncPlayback();
-      } else {
-        show(next, true);
-      }
-    });
     function motionChanged() {
       if (reducedMotion.matches && transition) finishDissolve();
       updateToggle();
@@ -969,9 +977,9 @@
     }, true);
 
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= .12;
+      visible = entry.isIntersecting && entry.intersectionRatio > 0;
       syncPlayback();
-    }, { threshold: .12 });
+    }, { threshold: [0, .001] });
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     preload(1);
@@ -1048,7 +1056,7 @@
     stopCarousel();
     stopCarousel = () => {};
     hero = null;
-    updateOpening = () => 0;
+    updateOpening = () => {};
     closeMenu(false, true);
 
     const [path, query] = (location.hash.slice(1) || '/').split('?');
@@ -1056,6 +1064,9 @@
     isHome = path === '/';
     activeSection = '';
     let articleHeading = null;
+    stopWheelGlide();
+    window.removeEventListener('wheel', glideDiscreteWheel);
+    if (!isHome) window.addEventListener('wheel', glideDiscreteWheel, { passive: false });
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
     else if (path === '/shop') {
