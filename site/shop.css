@@ -114,7 +114,7 @@ select {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 600ms var(--ease-arrival);
+  transition: opacity 420ms var(--ease-arrival);
 }
 @media (hover: hover) {
   .product-card a:hover .card-alternate.is-ready { opacity: 1; }
@@ -172,7 +172,7 @@ select {
 }
 .piece-photo-alternate {
   opacity: 0;
-  transition: opacity 650ms var(--ease-arrival);
+  transition: opacity 500ms var(--ease-flow);
 }
 .piece-stage[data-view="on-body"] .piece-photo-alternate { opacity: 1; }
 .gallery-controls { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: .85rem; }
@@ -187,7 +187,7 @@ select {
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: .8rem;
-  transition: border-color 275ms var(--ease-arrival), color 275ms var(--ease-arrival);
+  transition: border-color var(--motion-feedback) var(--ease-arrival), color var(--motion-feedback) var(--ease-arrival);
 }
 .gallery-controls button[aria-pressed="true"], .gallery-controls button:hover {
   border-color: var(--ink);
@@ -230,19 +230,33 @@ select {
   margin: 0;
   padding: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-left: 1px solid var(--line);
   color: var(--ink);
   background: var(--paper);
+  transition: opacity 340ms var(--ease-arrival), transform 380ms var(--ease-arrival);
 }
-.shop-dialog::backdrop { background: #211a1570; }
-.shop-dialog[open] { animation: shop-dialog-enter 437.5ms var(--ease-arrival) both; }
-.shop-dialog[open]::backdrop { animation: shop-backdrop-enter 437.5ms var(--ease-arrival) both; }
-@keyframes shop-dialog-enter {
-  from { opacity: 0; transform: translateX(1rem); }
-  to { opacity: 1; transform: translateX(0); }
+.shop-dialog::backdrop {
+  background: #211a1570;
+  transition: opacity 340ms var(--ease-arrival);
 }
-@keyframes shop-backdrop-enter { from { opacity: 0; } }
+.shop-dialog.is-closing {
+  opacity: 0;
+  transform: translateX(1rem);
+  pointer-events: none;
+  transition-duration: 230ms;
+  transition-timing-function: var(--ease-flow);
+}
+.shop-dialog.is-closing::backdrop {
+  opacity: 0;
+  transition-duration: 230ms;
+  transition-timing-function: var(--ease-flow);
+}
+@starting-style {
+  .shop-dialog[open] { opacity: 0; transform: translateX(1rem); }
+  .shop-dialog[open]::backdrop { opacity: 0; }
+}
 .dialog-shell { min-height: 100%; padding: 1.35rem clamp(1.2rem, 5vw, 2.1rem) 2rem; }
 .dialog-heading {
   display: flex;

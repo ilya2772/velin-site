@@ -33,11 +33,13 @@
   --sans: "Open Sans", Arial, sans-serif;
   --gutter: clamp(1.25rem, 5vw, 5.5rem);
   --header-height: 5.125rem;
+  --motion-feedback: 180ms;
+  --motion-control: 300ms;
   --menu-duration: 480ms;
-  --route-duration: 525ms;
-  --image-motion-duration: 812.5ms;
-  --ease-arrival: cubic-bezier(.2,.72,.3,1);
-  --ease-flow: cubic-bezier(.45,.08,.28,1);
+  --route-duration: 460ms;
+  --image-motion-duration: 720ms;
+  --ease-arrival: cubic-bezier(.19,1,.22,1);
+  --ease-flow: cubic-bezier(.4,.05,.32,1);
   color: var(--ink);
   background: var(--paper);
   font-family: var(--sans);
@@ -47,7 +49,8 @@
 * { box-sizing: border-box; }
 html { min-width: 280px; }
 body { margin: 0; }
-body.menu-open { overflow: hidden; }
+body.menu-open,
+body:has(.shop-dialog[open]) { overflow: hidden; }
 
 ::view-transition { pointer-events: none; }
 ::view-transition-group(root) { animation-duration: var(--route-duration); }
@@ -118,10 +121,12 @@ main:not(.home-page) { padding-top: var(--header-height); }
   font-size: .875rem;
   letter-spacing: .06em;
   line-height: 1.4;
-  transition: background-color 325ms var(--ease-arrival), border-color 325ms var(--ease-arrival);
+  transition: background-color var(--motion-control) var(--ease-arrival),
+    border-color var(--motion-control) var(--ease-arrival), scale var(--motion-feedback) var(--ease-arrival);
 }
 
 .solid-button:hover { background: #463b34; }
+.solid-button:active { scale: .985; }
 .solid-button:focus-visible { outline-color: var(--ink); }
 
 #site-header {
@@ -144,10 +149,10 @@ main:not(.home-page) { padding-top: var(--header-height); }
   border-bottom: 1px solid var(--line);
   background: var(--paper);
   transition:
-    transform 525ms var(--ease-arrival),
-    color 350ms var(--ease-arrival),
-    background-color 412.5ms var(--ease-arrival),
-    border-color 412.5ms var(--ease-arrival);
+    transform 420ms var(--ease-arrival),
+    color var(--motion-control) var(--ease-arrival),
+    background-color 380ms var(--ease-arrival),
+    border-color 380ms var(--ease-arrival);
 }
 
 #site-header.on-hero:not(.menu-open) .header-rail {
@@ -241,7 +246,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 .mega-menu {
-  --row-start: 210ms;
+  --row-start: 125ms;
   position: absolute;
   z-index: 1;
   inset: 100% 0 auto;
@@ -277,7 +282,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   transition-delay: 0s;
 }
 
-#site-header.menu-opening .mega-menu { --row-start: 155ms; }
+#site-header.menu-opening .mega-menu { --row-start: 100ms; }
 
 #site-header.menu-quick-close .mega-menu {
   opacity: 0;
@@ -323,7 +328,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 
 .menu-links {
   --row-count-for-delay: max(1, var(--row-count) - 1);
-  --row-enter-step: min(55ms, 220ms / var(--row-count-for-delay));
+  --row-enter-step: min(42ms, 155ms / var(--row-count-for-delay));
   --row-exit-step: min(25ms, 75ms / var(--row-count-for-delay));
   display: grid;
   justify-items: start;
@@ -364,8 +369,8 @@ main:not(.home-page) { padding-top: var(--header-height); }
   opacity: 1;
   transform: translateY(0);
   transition:
-    transform 390ms var(--ease-arrival),
-    opacity 340ms var(--ease-arrival);
+    transform 360ms var(--ease-arrival),
+    opacity var(--motion-control) var(--ease-arrival);
   transition-delay: calc(var(--row-start) + var(--row-in) * var(--row-enter-step));
 }
 
@@ -660,7 +665,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 .campaign.current .campaign-media,
 .campaign.outgoing .campaign-media { opacity: 1; }
 .hero.is-dissolving .campaign.current .campaign-media {
-  transition: opacity 1.5s cubic-bezier(.38,.08,.38,1);
+  transition: opacity var(--campaign-dissolve, 920ms) var(--ease-flow);
 }
 
 .campaign-media::after {
@@ -718,11 +723,11 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 .hero.is-dissolving .campaign.current .campaign-copy {
-  transition: opacity 800ms var(--ease-arrival) 260ms, translate 1050ms var(--ease-arrival) 190ms;
+  transition: opacity 470ms var(--ease-arrival) 140ms, translate 530ms var(--ease-arrival) 110ms;
 }
 .hero.is-dissolving .campaign.outgoing .campaign-copy {
   translate: 0 -7px;
-  transition: opacity 306.25ms var(--ease-flow), translate 475ms var(--ease-arrival);
+  transition: opacity 220ms var(--ease-flow), translate 320ms var(--ease-arrival);
 }
 
 .campaign-copy h1 {
@@ -836,7 +841,6 @@ main:not(.home-page) { padding-top: var(--header-height); }
   align-items: end;
   color: #fffaf3;
   background: #1d1410;
-  transition: --bracelet-progress 181.25ms linear;
 }
 
 .bracelet-campaign-media {
@@ -1208,6 +1212,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   border-right: 1px solid currentColor;
   border-bottom: 1px solid currentColor;
   transform: translateY(-.1rem) rotate(45deg);
+  transition: transform var(--motion-control) var(--ease-arrival);
   content: '';
 }
 
@@ -1215,6 +1220,20 @@ main:not(.home-page) { padding-top: var(--header-height); }
 .jewellery-guide summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .jewellery-guide details p { max-width: 64ch; padding: 0 .7rem 1.05rem 0; }
 .jewellery-guide details a { text-decoration: underline; text-underline-offset: .2em; }
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .jewellery-guide details { interpolate-size: allow-keywords; }
+    .jewellery-guide details::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 320ms var(--ease-arrival), opacity 220ms var(--ease-arrival),
+        content-visibility 320ms allow-discrete;
+    }
+    .jewellery-guide details[open]::details-content { block-size: auto; opacity: 1; }
+  }
+}
 
 .story { padding: 0 var(--gutter) clamp(3.75rem, 8vw, 7.5rem); }
 .story-heading {
@@ -1479,12 +1498,13 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after, *::backdrop {
     animation-duration: .001ms !important;
     transition-duration: .001ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+  .solid-button:active { scale: none; }
   .campaign-image, .bracelet-campaign-media img { transform: none; }
   .campaign-copy { translate: none; }
   .campaign-video { visibility: hidden; }

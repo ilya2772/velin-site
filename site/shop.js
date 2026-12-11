@@ -2,6 +2,7 @@
   'use strict';
 
   const { brand, products, categories } = window.VelinData;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const price = product => product.price === null ? 'Price on request' : money.format(product.price);
   const pieceURL = product => `#/piece/${encodeURIComponent(product.id)}`;
@@ -122,6 +123,11 @@
     const grid = section.querySelector('.catalog-grid');
     const empty = section.querySelector('.catalog-empty');
     const reset = section.querySelector('.filter-reset');
+    let resultsFade;
+    const cards = document.createElement('template');
+    cards.innerHTML = renderCards(products);
+    const cardByProduct = new Map(products.map((product, index) => [product, cards.content.children[index]]));
+    prepareCardImages(cards.content);
 
     function refresh(updateURL) {
       const items = filterProducts(parameters);
@@ -142,10 +148,16 @@
       count.textContent = itemCount;
       reset.hidden = !parameters.size;
       empty.hidden = items.length > 0;
-      grid.innerHTML = renderCards(items);
-      prepareCardImages(grid);
+      grid.replaceChildren(...items.map(product => cardByProduct.get(product)));
 
       if (updateURL) {
+        resultsFade?.cancel();
+        if (!reducedMotion.matches) {
+          resultsFade = (items.length ? grid : empty).animate([{ opacity: .7 }, { opacity: 1 }], {
+            duration: 260,
+            easing: getComputedStyle(section).getPropertyValue('--ease-arrival').trim()
+          });
+        }
         document.title = `${title.textContent} | ${brand}`;
         const url = `#/shop${parameters.size ? `?${parameters}` : ''}`;
         try {
@@ -267,6 +279,17 @@
     });
   }
 
+  function dismissDialog(dialog) {
+    if (dialog.classList.contains('is-closing')) return;
+    if (reducedMotion.matches) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add('is-closing');
+    const transitions = dialog.getAnimations().map(animation => animation.finished);
+    Promise.allSettled(transitions).then(() => { if (dialog.open) dialog.close(); });
+  }
+
   function openDialog(id, className, title, contents) {
     document.getElementById(id)?.remove();
     const dialog = document.createElement('dialog');
@@ -282,9 +305,13 @@
         ${contents}
       </div>`;
     document.body.append(dialog);
-    dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+    dialog.querySelector('.dialog-close').addEventListener('click', () => dismissDialog(dialog));
     dialog.addEventListener('click', event => {
-      if (event.target === dialog) dialog.close();
+      if (event.target === dialog) dismissDialog(dialog);
+    });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      dismissDialog(dialog);
     });
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     dialog.showModal();
@@ -461,7 +488,7 @@
       success.hidden = false;
       success.focus();
     });
-    success.querySelector('button').addEventListener('click', () => dialog.close());
+    success.querySelector('button').addEventListener('click', () => dismissDialog(dialog));
   }
 
   window.VelinShop = { renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
