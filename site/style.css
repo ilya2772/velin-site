@@ -508,9 +508,9 @@ main:not(.home-page) { padding-top: var(--header-height); }
   align-items: end;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border: 1px solid #e8dfd06b;
+  border: 1px solid var(--story-border, #e8dfd06b);
   border-radius: .2rem;
-  background: #81786d;
+  background: var(--story-background, #81786d);
   color: #fffaf3;
   opacity: 0;
   transform: translate3d(0, clamp(1.5rem, 5svh, 3rem), 0);
@@ -544,17 +544,24 @@ main:not(.home-page) { padding-top: var(--header-height); }
 .opening-story:nth-child(2) img { object-position: 48% 47%; }
 .opening-story:nth-child(3) img { object-position: 52% 47%; }
 
-.opening-story .opening-story-cognac {
+.opening-story .opening-story-alternate {
   filter: none;
   opacity: 0;
   transition: opacity 380ms var(--ease-arrival);
 }
 
-.hero:has(.campaign-cognac.current) + .opening-stories {
+.hero:has(:is(.campaign-cognac, .campaign-tennis, .campaign-studs).current) + .opening-stories {
   --story-warmth: 0;
 }
 
-.hero:has(.campaign-cognac.current) + .opening-stories .opening-story-cognac {
+.hero:has(.campaign-tennis.current) + .opening-stories {
+  --story-border: #9faab67d;
+  --story-background: #293744;
+  --story-shade: linear-gradient(0deg, #11171fee, #1c27338f 19%, transparent 48%);
+}
+
+.hero:has(:is(.campaign-cognac, .campaign-studs).current) + .opening-stories .opening-story-cognac,
+.hero:has(.campaign-tennis.current) + .opening-stories .opening-story-tennis {
   opacity: 1;
 }
 
@@ -570,7 +577,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 .opening-story::after {
-  background: linear-gradient(0deg, #231d18ef, #2c241b91 19%, transparent 48%);
+  background: var(--story-shade, linear-gradient(0deg, #231d18ef, #2c241b91 19%, transparent 48%));
 }
 
 .opening-story span {

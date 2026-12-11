@@ -39,9 +39,18 @@
   const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
 
   const openingStories = [
-    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp', cognac: 'images/opening-bracelets.webp' },
-    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp', cognac: 'images/opening-studs.webp' },
-    { title: 'Rings', category: 'rings', image: 'images/hero-champagne-rings.webp', cognac: 'images/opening-rings.webp' }
+    {
+      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp',
+      cognac: 'images/opening-bracelets.webp', tennis: 'images/hero-slate-bracelets.webp'
+    },
+    {
+      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp',
+      cognac: 'images/opening-studs.webp', tennis: 'images/hero-slate-studs.webp'
+    },
+    {
+      title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
+      cognac: 'images/hero-cognac-rings-card.webp', tennis: 'images/hero-slate-rings-white.webp'
+    }
   ];
 
   const menus = {
@@ -655,7 +664,8 @@
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <img class="opening-story-cognac" src="${story.cognac}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-tennis" src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
           </nav>
