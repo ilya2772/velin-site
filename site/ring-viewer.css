@@ -29,6 +29,20 @@
   text-wrap: balance;
 }
 
+.ring-viewer-changing-text { display: grid; }
+
+.ring-viewer-changing-text > span {
+  grid-area: 1 / 1;
+  align-self: center;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.ring-viewer-changing-text > [aria-hidden='false'] {
+  opacity: 1;
+  transition-delay: 180ms;
+}
+
 .ring-viewer-spec {
   max-width: 34ch;
   margin: 1.2rem 0 1.75rem;
@@ -225,5 +239,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ring-viewer-changing-text > span { transition: none; }
   .ring-viewer-actions button, .ring-viewer-frames { transition: none; }
 }

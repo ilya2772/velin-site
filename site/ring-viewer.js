@@ -19,16 +19,43 @@
 
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const layer = stage.querySelector('.ring-viewer-transformations');
+    const copy = stage.closest('.ring-viewer').querySelector('.ring-viewer-copy');
+    const designs = [
+      { src: 'images/ring-viewer-emerald.webp', title: 'Colorless Emerald', spec: 'Emerald-cut diamond · White gold' },
+      { src: 'images/ring-viewer-cushion.webp', title: 'Yellow Cushion', spec: 'Cushion-cut diamond · Yellow gold' },
+      { src: 'images/ring-viewer-blue-round.webp', title: 'Blue Round', spec: 'Round brilliant · White gold' }
+    ];
     let pictures;
+    let labels;
     let active = 0;
     let playing = !reducedMotion.matches;
     let visible = false;
     let interval;
     let fade;
 
+    function createLabels(element, variants) {
+      const frames = [element.textContent, ...variants].map((text, index) => {
+        const label = document.createElement('span');
+        label.textContent = text;
+        label.setAttribute('aria-hidden', String(index !== 0));
+        return label;
+      });
+      element.classList.add('ring-viewer-changing-text');
+      element.replaceChildren(...frames);
+      return frames;
+    }
+
+    function select(index) {
+      for (const group of labels) {
+        group[active].setAttribute('aria-hidden', 'true');
+        group[index].setAttribute('aria-hidden', 'false');
+      }
+      active = index;
+    }
+
     function displayNext() {
       const previous = pictures[active];
-      active = (active + 1) % pictures.length;
+      select((active + 1) % pictures.length);
       const next = pictures[active];
       fade?.cancel();
       if (reducedMotion.matches) {
@@ -62,7 +89,7 @@
 
     function reset() {
       playing = false;
-      active = 0;
+      if (active !== 0) select(0);
       fade?.cancel();
       fade = undefined;
       layer.replaceChildren();
@@ -95,14 +122,14 @@
     const preload = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       preload.disconnect();
-      Promise.all([
-        loadImage('images/ring-viewer-emerald.webp'),
-        loadImage('images/ring-viewer-cushion.webp'),
-        loadImage('images/ring-viewer-blue-round.webp')
-      ]).then(variants => {
+      Promise.all(designs.map(({ src }) => loadImage(src))).then(variants => {
         if (signal.aborted) return;
         for (const image of variants) image.alt = '';
         pictures = [null, ...variants];
+        labels = [
+          createLabels(copy.querySelector('h2'), designs.map(({ title }) => title)),
+          createLabels(copy.querySelector('.ring-viewer-spec'), designs.map(({ spec }) => spec))
+        ];
         button.hidden = false;
         toolbox.hidden = false;
         syncPlayback();
@@ -132,7 +159,7 @@
           <div class="ring-viewer-copy">
             <h2 id="${titleId}">The Cognac Oval</h2>
             <p class="ring-viewer-spec">5.02 ct oval diamond · 18k rose gold</p>
-            <a class="link-line" href="#/piece/cognac-oval">Explore the Ring</a>
+            <a class="link-line" href="#/piece/cognac-oval">Explore the Cognac Oval</a>
           </div>`}
         <div class="ring-viewer-media">
           <div class="ring-viewer-stage">
