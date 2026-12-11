@@ -31,7 +31,7 @@
     let playing = !reducedMotion.matches;
     let visible = false;
     let interval;
-    let fade;
+    let focusShift;
 
     function createLabels(element, variants) {
       const frames = [element.textContent, ...variants].map((text, index) => {
@@ -67,7 +67,9 @@
     }
 
     function prepareMotion(shot) {
-      if (!shot.video.hasAttribute('src')) shot.video.src = shot.clip;
+      if (!shot.video.hasAttribute('src')) {
+        shot.video.src = shot.clip.startsWith('data:') ? shot.clip : `${shot.clip}?v=2`;
+      }
     }
 
     function playMotion() {
@@ -81,33 +83,39 @@
     }
 
     function displayNext() {
-      if (fade) {
-        fade.cancel();
-        fade = undefined;
-        layer.replaceChildren(shots[active].element);
-      }
-      const previous = shots[active];
-      select((active + 1) % shots.length);
-      const next = shots[active];
-      if (next.video.currentTime !== 0) next.video.currentTime = 0;
-      if (reducedMotion.matches) {
+      const current = shots[active];
+      const nextIndex = (active + 1) % shots.length;
+      const next = shots[nextIndex];
+
+      function switchShot() {
+        current.video.pause();
+        select(nextIndex);
+        if (next.video.currentTime !== 0) next.video.currentTime = 0;
         layer.replaceChildren(next.element);
+        if (interval !== undefined) playMotion();
+      }
+
+      if (reducedMotion.matches) {
+        switchShot();
         return;
       }
 
-      layer.append(next.element);
-      playMotion();
-      const animation = next.element.animate(
-        { opacity: [0, 1] },
-        { duration: 620, easing: 'ease-in-out', fill: 'both' }
-      );
-      fade = animation;
-      animation.onfinish = () => {
-        if (fade !== animation) return;
-        previous.video.pause();
-        previous.element.remove();
-        animation.cancel();
-        fade = undefined;
+      const sharp = { filter: 'blur(0px) brightness(1)' };
+      const soft = { filter: 'blur(5px) brightness(.74)' };
+      focusShift?.cancel();
+      const exit = current.element.animate([sharp, soft], {
+        duration: 130, easing: 'ease-in', fill: 'forwards'
+      });
+      focusShift = exit;
+      exit.onfinish = () => {
+        if (focusShift !== exit) return;
+        switchShot();
+        exit.cancel();
+        const enter = next.element.animate([soft, sharp], { duration: 190, easing: 'ease-out' });
+        focusShift = enter;
+        enter.onfinish = () => {
+          if (focusShift === enter) focusShift = undefined;
+        };
       };
     }
 
@@ -129,8 +137,8 @@
     function reset() {
       playing = false;
       if (active !== 0) select(0);
-      fade?.cancel();
-      fade = undefined;
+      focusShift?.cancel();
+      focusShift = undefined;
       layer.replaceChildren();
       syncPlayback();
       if (shots?.[0].video.currentTime) shots[0].video.currentTime = 0;
@@ -184,7 +192,7 @@
 
     signal.addEventListener('abort', () => {
       clearInterval(interval);
-      fade?.cancel();
+      focusShift?.cancel();
       for (const { video } of shots || []) video.pause();
       watch.disconnect();
       preload.disconnect();
