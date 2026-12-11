@@ -54,6 +54,22 @@
   background-color: #1c110b;
 }
 
+.ring-viewer-visual {
+  position: absolute;
+  inset: 0;
+}
+
+.ring-viewer:not(.ring-viewer--compact) .ring-viewer-stage {
+  background-color: transparent;
+}
+
+.ring-viewer:not(.ring-viewer--compact) .ring-viewer-visual {
+  mask-image:
+    linear-gradient(to right, transparent, #0004 4%, #000 13%, #000 91%, #0004 98%, transparent),
+    linear-gradient(to bottom, transparent, #0004 5%, #000 18%, #000 81%, #0004 96%, transparent);
+  mask-composite: intersect;
+}
+
 .ring-viewer-stage[data-ready] {
   cursor: grab;
   touch-action: pan-y;

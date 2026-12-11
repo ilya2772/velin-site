@@ -20,8 +20,10 @@
           </div>`}
         <div class="ring-viewer-media">
           <div class="ring-viewer-stage">
-            <img class="ring-viewer-photo" src="images/ring-viewer-poster.webp" alt="Cognac oval diamond with tapered baguettes in rose gold" width="860" height="760" loading="lazy" decoding="async" draggable="false">
-            <div class="ring-viewer-frames" aria-hidden="true"></div>
+            <div class="ring-viewer-visual">
+              <img class="ring-viewer-photo" src="images/ring-viewer-poster.webp" alt="Cognac oval diamond with tapered baguettes in rose gold" width="860" height="760" loading="lazy" decoding="async" draggable="false">
+              <div class="ring-viewer-frames" aria-hidden="true"></div>
+            </div>
           </div>
           <div class="ring-viewer-toolbox" hidden>
             <p id="${helpId}" class="ring-viewer-accessible">Use the left and right arrow keys to view each angle. Press Home to return to the original photograph.</p>
