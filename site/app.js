@@ -38,9 +38,9 @@
   const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
 
   const openingStories = [
-    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/opening-bracelets.webp' },
-    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/opening-studs.webp' },
-    { title: 'Rings', category: 'rings', image: 'images/opening-rings.webp' }
+    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp' },
+    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp' },
+    { title: 'Rings', category: 'rings', image: 'images/hero-champagne-rings.webp' }
   ];
 
   const menus = {
@@ -537,18 +537,29 @@
   function trackOpening(opening, campaign, bracelet) {
     const stage = opening.querySelector('.opening-stage');
     const stories = opening.querySelector('.opening-stories');
+    let lastMotion;
+    let lastProgress;
+    let lastBraceletProgress;
     return scrollY => {
-      const travel = opening.offsetHeight - stage.offsetHeight;
+      const openingHeight = opening.offsetHeight;
+      const travel = openingHeight - stage.offsetHeight;
       const motion = !reducedMotion.matches && travel > 0;
       const progress = motion ? Math.min(1, scrollY / travel) : 0;
       const viewport = window.innerHeight;
-      const braceletTop = bracelet.getBoundingClientRect().top;
-      const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - braceletTop / viewport)) : 0;
-      stage.style.setProperty('--opening-progress', String(progress));
-      bracelet.style.setProperty('--bracelet-progress', String(braceletProgress));
-      campaign.toggleAttribute('data-opening-past-cover', motion && progress > .1);
-      campaign.inert = motion && progress >= .43;
-      stories.inert = motion && progress < .63;
+      const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - (openingHeight - scrollY) / viewport)) : 0;
+      if (progress !== lastProgress || motion !== lastMotion) {
+        stage.style.setProperty('--opening-progress', String(progress));
+        campaign.toggleAttribute('data-opening-past-cover', motion && progress > .1);
+        campaign.inert = motion && progress >= .43;
+        stories.inert = motion && progress < .61;
+        lastMotion = motion;
+        lastProgress = progress;
+      }
+      if (braceletProgress !== lastBraceletProgress) {
+        stage.style.setProperty('--bracelet-arrival', String(braceletProgress));
+        bracelet.style.setProperty('--bracelet-progress', String(braceletProgress));
+        lastBraceletProgress = braceletProgress;
+      }
       return progress;
     };
   }
@@ -583,9 +594,9 @@
         <div class="opening-stage">
           ${campaignMarkup}
           <nav class="opening-stories" aria-label="Featured jewellery collections">
-            ${openingStories.map((story, index) => `
-              <a class="opening-story" href="${categoryURL(story.category)}" style="--story-order: ${index}">
-                <img src="${story.image}" alt="" width="640" height="640" loading="lazy" decoding="async">
+            ${openingStories.map(story => `
+              <a class="opening-story" href="${categoryURL(story.category)}">
+                <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(story.title)}</span>
               </a>`).join('')}
           </nav>
