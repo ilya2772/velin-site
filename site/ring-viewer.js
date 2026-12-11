@@ -52,7 +52,7 @@
 
     function syncPlayback() {
       const canPlay = pictures && playing && visible && !document.hidden && !stage.hasAttribute('data-turned');
-      if (canPlay && interval === undefined) interval = setInterval(displayNext, 2000);
+      if (canPlay && interval === undefined) interval = setInterval(displayNext, 6000);
       if (!canPlay) {
         clearInterval(interval);
         interval = undefined;
