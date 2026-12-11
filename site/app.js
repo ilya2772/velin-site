@@ -38,9 +38,9 @@
   const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
 
   const openingStories = [
-    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp' },
-    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp' },
-    { title: 'Rings', category: 'rings', image: 'images/hero-champagne-rings.webp' }
+    { title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp', cognac: 'images/opening-bracelets.webp' },
+    { title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp', cognac: 'images/opening-studs.webp' },
+    { title: 'Rings', category: 'rings', image: 'images/hero-champagne-rings.webp', cognac: 'images/opening-rings.webp' }
   ];
 
   const menus = {
@@ -561,7 +561,7 @@
       const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - (openingHeight - scrollY) / viewport)) : 0;
       if (progress !== lastProgress || motion !== lastMotion) {
         stage.style.setProperty('--opening-progress', String(progress));
-        campaign.toggleAttribute('data-opening-past-cover', motion && progress > .1);
+        campaign.toggleAttribute('data-opening-past-cover', motion && scrollY > 8);
         campaign.inert = motion && progress >= .43;
         // Keep the reveal visible through small scroll reversals in the deck.
         revealed = motion && progress >= (revealed ? .12 : .24);
@@ -612,6 +612,7 @@
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
+                <img class="opening-story-cognac" src="${story.cognac}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(story.title)}</span>
               </a>`).join('')}
           </nav>
@@ -811,7 +812,7 @@
     }
 
     function canPlay() {
-      return visible && motionAllowed() && !element.hasAttribute('data-opening-past-cover');
+      return visible && motionAllowed() && window.scrollY <= 8;
     }
 
     function showFilmPoster(source) {

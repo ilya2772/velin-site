@@ -539,6 +539,20 @@ main:not(.home-page) { padding-top: var(--header-height); }
 .opening-story:nth-child(2) img { object-position: 48% 47%; }
 .opening-story:nth-child(3) img { object-position: 52% 47%; }
 
+.opening-story .opening-story-cognac {
+  filter: none;
+  opacity: 0;
+  transition: opacity 380ms var(--ease-arrival);
+}
+
+.hero:has(.campaign-cognac.current) + .opening-stories {
+  --story-warmth: 0;
+}
+
+.hero:has(.campaign-cognac.current) + .opening-stories .opening-story-cognac {
+  opacity: 1;
+}
+
 .opening-story::before {
   background: #bd916234;
   opacity: var(--story-warmth);
