@@ -129,6 +129,7 @@
     "Featured collections": "Избранные коллекции",
     "Featured jewellery collections": "Избранные коллекции украшений",
     "Filter jewellery": "Фильтры каталога",
+    "Filters": "Фильтры",
     "Fine yellow gold bracelet with three round diamonds": "Тонкий браслет из жёлтого золота с тремя круглыми бриллиантами",
     "Five diamonds on a fine yellow gold chain": "Пять бриллиантов на тонкой цепочке из жёлтого золота",
     "Follow the shape you’re drawn to, from a single diamond at the collarbone to a full circle of stones around the finger.": "Выберите силуэт, который вам ближе, от одиночного бриллианта у ключицы до сплошной дорожки камней вокруг пальца.",

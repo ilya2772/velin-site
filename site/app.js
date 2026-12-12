@@ -8,9 +8,10 @@
   const main = document.querySelector('#main-content');
   const footer = document.querySelector('#site-footer');
   const siteContent = main.parentElement;
-  const narrowNavigation = window.matchMedia('(max-width: 930px)');
+  const narrowNavigation = window.matchMedia('(max-width: 1020px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const connection = navigator.connection;
   const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
   const arrivalsURL = '#/shop?new=1';
   const aboutURL = '#/about';
@@ -488,7 +489,7 @@
     header.classList.toggle('on-hero', onCover);
     updateOpening(y);
 
-    if (reset || atTop || activeMenu) {
+    if (reset || atTop || activeMenu || narrowNavigation.matches && !finePointer.matches) {
       scrollAnchor = y;
       header.classList.remove('header-hidden');
       return;
@@ -708,8 +709,8 @@
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-tennis" src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" loading="lazy" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-tennis" src="${story.tennis}" alt="" width="1254" height="1254" loading="lazy" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
           </nav>
@@ -947,9 +948,10 @@
       element.classList.toggle('is-playing', playing);
       const formats = campaigns[0].video;
       const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = video.startsWith('data:') ? video : `${video}?v=2`;
+      const source = video.startsWith('data:') ? video : `${video}?v=3`;
+      const economicalConnection = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
       const filmOnStage = index === 0 || outgoing === scenes[0];
-      if (filmOnStage && visible && source !== failedVideo && !stopped && motionAllowed()) {
+      if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
           const currentTime = film.currentTime;
           film.classList.remove('has-frame');
@@ -1056,6 +1058,7 @@
     }
     reducedMotion.addEventListener('change', motionChanged);
     portraitViewport.addEventListener('change', syncPlayback);
+    connection?.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
     element.addEventListener('focusin', syncPlayback);
     element.addEventListener('focusout', () => queueMicrotask(syncPlayback));
@@ -1113,6 +1116,7 @@
       document.removeEventListener('visibilitychange', syncPlayback);
       reducedMotion.removeEventListener('change', motionChanged);
       portraitViewport.removeEventListener('change', syncPlayback);
+      connection?.removeEventListener('change', syncPlayback);
     };
   }
 

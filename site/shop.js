@@ -23,7 +23,7 @@
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
             <img src="${escapeHTML(product.image)}" alt="${escapeHTML(alt)}" width="640" height="640" loading="lazy" decoding="async">
-            <img class="card-alternate" src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" loading="lazy" decoding="async">
+            <img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">
           </div>
           <div class="card-caption">
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
@@ -32,25 +32,27 @@
           </div>
         </a>
         ${product.price === null ? '' : `
-          <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}">
-            ${t('Add to Bag')}<span class="sr-only"> · ${escapeHTML(name)}</span>
-          </button>`}
+          <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}"
+            aria-label="${escapeHTML(t('Add to Bag'))} · ${escapeHTML(name)}">${t('Add to Bag')}</button>`}
       </article>`;
     }).join('');
   }
 
   function prepareCardImages(container) {
     for (const alternate of container.querySelectorAll('.card-alternate')) {
-      function revealWhenDecoded() {
-        if (typeof alternate.decode !== 'function') {
-          alternate.classList.add('is-ready');
-          return;
-        }
-        alternate.decode().then(() => alternate.classList.add('is-ready'), () => {});
+      const link = alternate.closest('a');
+      function loadAlternate() {
+        if (!alternate.dataset.src) return;
+        alternate.addEventListener('load', () => alternate.classList.add('is-ready'), { once: true });
+        alternate.src = alternate.dataset.src;
+        delete alternate.dataset.src;
       }
-
-      if (alternate.complete && alternate.naturalWidth) revealWhenDecoded();
-      else alternate.addEventListener('load', revealWhenDecoded, { once: true });
+      link.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') loadAlternate();
+      });
+      link.addEventListener('focus', () => {
+        if (link.matches(':focus-visible')) loadAlternate();
+      });
     }
   }
 
@@ -171,7 +173,11 @@
           <h1 tabindex="-1"></h1>
           <p></p>
         </div>
-        <form class="catalog-filters" aria-label="${t('Filter jewellery')}">
+        <button type="button" class="filter-toggle" aria-expanded="false" aria-controls="catalog-filters">
+          <span>${t('Filters')}</span><span class="filter-toggle-count" hidden></span>
+          <span class="filter-toggle-icon" aria-hidden="true"></span>
+        </button>
+        <form id="catalog-filters" class="catalog-filters" aria-label="${t('Filter jewellery')}">
           ${filterFields.map(field => `
             <label>
               <span>${t(field.label)}</span>
@@ -195,6 +201,11 @@
 
     const section = outlet.querySelector('.catalog');
     const filters = section.querySelector('.catalog-filters');
+    const filterToggle = section.querySelector('.filter-toggle');
+    const filterCount = filterToggle.querySelector('.filter-toggle-count');
+    filterToggle.addEventListener('click', () => {
+      filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') === 'false'));
+    });
     const title = section.querySelector('h1');
     const intro = section.querySelector('.catalog-intro p');
     const count = section.querySelector('.results-count');
@@ -219,6 +230,9 @@
       const collectionTitle = colored ? 'Colored Diamonds' : origin ?? 'All Jewellery';
 
       for (const { key } of filterFields) filters.elements.namedItem(key).value = parameters.get(key) ?? '';
+      const activeFilters = filterFields.filter(({ key }) => parameters.get(key)).length;
+      filterCount.textContent = String(activeFilters);
+      filterCount.hidden = !activeFilters;
       title.textContent = query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
       const overview = newArrivals ? catalogueIntroductions.arrivals : colored ? catalogueIntroductions.colored :
         origin === 'Natural Diamond' ? catalogueIntroductions.natural : origin === 'Lab-Grown Diamond' ? catalogueIntroductions.lab : catalogueIntroductions.all;
@@ -258,7 +272,11 @@
     function resetFilters() {
       for (const key of [...parameters.keys()]) parameters.delete(key);
       refresh(true);
-      filters.elements.namedItem('category').focus();
+      if (filterToggle.getClientRects().length && filterToggle.getAttribute('aria-expanded') === 'false') {
+        filterToggle.focus();
+      } else {
+        filters.elements.namedItem('category').focus();
+      }
     }
 
     reset.addEventListener('click', resetFilters);
