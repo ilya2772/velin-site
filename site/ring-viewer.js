@@ -4,10 +4,10 @@
   const t = window.VelinLocale?.t ?? (text => text);
 
   const designs = [
-    { src: 'images/ring-viewer-poster.webp', title: 'The Cognac Oval', spec: '5.02 ct oval diamond · 18k rose gold' },
-    { src: 'images/ring-viewer-emerald.webp', title: 'Colorless Emerald', spec: '5.00 ct emerald-cut diamond · White gold' },
-    { src: 'images/ring-viewer-cushion.webp', title: 'Yellow Cushion', spec: '5.04 ct cushion-cut diamond · Yellow gold' },
-    { src: 'images/ring-viewer-blue-round.webp', title: 'Blue Round', spec: '5.00 ct round brilliant (concept) · White gold' }
+    { src: 'images/ring-showcase-cognac.webp', title: 'The Cognac Oval', spec: '5.02 ct oval diamond · 18k rose gold' },
+    { src: 'images/ring-showcase-emerald.webp', title: 'Colorless Emerald', spec: '5.00 ct emerald-cut diamond · White gold' },
+    { src: 'images/ring-showcase-cushion.webp', title: 'Yellow Cushion', spec: '5.04 ct cushion-cut diamond · Yellow gold' },
+    { src: 'images/ring-showcase-blue-round.webp', title: 'Blue Round', spec: '5.00 ct round brilliant (concept) · White gold' }
   ];
   const mounted = new WeakMap();
   let viewerCount = 0;
@@ -15,7 +15,7 @@
   async function loadPhoto(design, index) {
     const image = new Image(860, 760);
     image.className = 'ring-viewer-photo';
-    image.alt = '';
+    image.alt = t(design.title);
     image.draggable = false;
     image.src = design.src;
     await image.decode();
@@ -38,11 +38,11 @@
           <a class="link-line" href="#/piece/cognac-oval">${t('Explore the Cognac Oval')}</a>
         </div>
         <div class="ring-viewer-media">
-          <button type="button" class="ring-viewer-stage" aria-label="${t('Zoom ring photo')}" aria-pressed="false">
+          <div class="ring-viewer-stage">
             <span class="ring-viewer-visual">
-              <img class="ring-viewer-photo" src="${first.src}" alt="" width="860" height="760" loading="lazy" decoding="async" draggable="false">
+              <img class="ring-viewer-photo" src="${first.src}" alt="${t(first.title)}" width="860" height="760" loading="lazy" decoding="async" draggable="false">
             </span>
-          </button>
+          </div>
           <div class="ring-viewer-toolbox" hidden>
             <button type="button" class="ring-viewer-transform">${t('Pause photos')}</button>
           </div>
@@ -59,9 +59,11 @@
     const { signal } = controller;
     const slides = [{ image: visual.querySelector('img'), index: 0 }];
     let active = 0;
+    let inViewport = false;
     let visible = false;
     let playing = !reducedMotion.matches;
     let interval;
+    let zoomFrame;
 
     function displayNext() {
       const previous = slides[active].index;
@@ -72,7 +74,6 @@
         group[index].setAttribute('aria-hidden', 'false');
       }
       visual.replaceChildren(image);
-      stage.setAttribute('aria-pressed', 'false');
     }
 
     function syncPlayback() {
@@ -85,23 +86,45 @@
       toggle.textContent = t(playing ? 'Pause photos' : 'Play photos');
     }
 
-    stage.addEventListener('click', () => {
-      stage.setAttribute('aria-pressed', String(stage.getAttribute('aria-pressed') !== 'true'));
-    }, { signal });
+    function updateZoom() {
+      zoomFrame = undefined;
+      if (reducedMotion.matches || !inViewport) return;
+      const { top, height } = stage.getBoundingClientRect();
+      const viewport = window.innerHeight;
+      const distance = Math.max(1, Math.min(viewport * .75, height * 1.15));
+      const progress = Math.max(0, Math.min(1, (viewport * .9 - top) / distance));
+      const eased = progress * progress * (3 - 2 * progress);
+      stage.style.setProperty('--ring-photo-scale', (1 + .08 * eased).toFixed(4));
+    }
+
+    function scheduleZoom() {
+      if (inViewport && !reducedMotion.matches && zoomFrame === undefined) {
+        zoomFrame = requestAnimationFrame(updateZoom);
+      }
+    }
+
+    window.addEventListener('scroll', scheduleZoom, { passive: true, signal });
+    window.addEventListener('resize', scheduleZoom, { passive: true, signal });
     toggle.addEventListener('click', () => {
       playing = !playing;
       syncPlayback();
     }, { signal });
     document.addEventListener('visibilitychange', syncPlayback, { signal });
     reducedMotion.addEventListener('change', () => {
-      if (reducedMotion.matches) playing = false;
+      if (reducedMotion.matches) {
+        playing = false;
+        stage.style.removeProperty('--ring-photo-scale');
+      }
+      scheduleZoom();
       syncPlayback();
     }, { signal });
 
     const watch = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
       visible = entry.intersectionRatio >= .2;
+      scheduleZoom();
       syncPlayback();
-    }, { threshold: .2 });
+    }, { threshold: [0, .2] });
     watch.observe(stage);
 
     const preload = new IntersectionObserver(async ([entry]) => {
@@ -121,6 +144,7 @@
       if (mounted.get(outlet) !== dispose) return;
       controller.abort();
       clearInterval(interval);
+      if (zoomFrame !== undefined) cancelAnimationFrame(zoomFrame);
       watch.disconnect();
       preload.disconnect();
       mounted.delete(outlet);

@@ -61,17 +61,6 @@
   min-width: 0;
   aspect-ratio: 860 / 760;
   overflow: hidden;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
-}
-
-.ring-viewer-stage[aria-pressed='true'] { cursor: zoom-out; }
-
-.ring-viewer-stage:focus-visible {
-  outline: 1px solid #f9dac5;
-  outline-offset: -5px;
 }
 
 .ring-viewer-visual {
@@ -88,10 +77,9 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform-origin: 40% 50%;
+  transform: scale(var(--ring-photo-scale, 1));
+  transform-origin: 44% 50%;
 }
-
-.ring-viewer-stage[aria-pressed='true'] .ring-viewer-photo { transform: scale(1.08); }
 
 .ring-viewer-toolbox { text-align: right; }
 
