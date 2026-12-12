@@ -271,20 +271,14 @@ select {
 .shop-dialog:is(.search-dialog, .bag-dialog),
 .shop-dialog:is(.search-dialog, .bag-dialog)::backdrop {
   --drawer-offset: clamp(2.4rem, 4vw, 4rem);
-  --drawer-fade-in: 900ms;
-  --drawer-slide-in: 1260ms;
-  --drawer-shade-in: 920ms;
-  --drawer-out: 520ms;
-  --drawer-easing: var(--ease-drawer);
-}
-
-.shop-dialog.search-dialog,
-.shop-dialog.search-dialog::backdrop {
   --drawer-fade-in: 1240ms;
   --drawer-slide-in: 1540ms;
   --drawer-shade-in: 1240ms;
-  --drawer-easing: var(--ease-search-in);
+  --drawer-out: 520ms;
+  --drawer-easing: var(--ease-soft-start);
 }
+
+.shop-dialog.bag-dialog { --drawer-offset: 100%; }
 
 .shop-dialog::backdrop {
   background: #211a1570;

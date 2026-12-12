@@ -424,9 +424,9 @@
       changeLanguage();
       if (!reducedMotion.matches) {
         const motion = getComputedStyle(pageRoot);
-        routeFade = siteContent.animate([{ opacity: .48 }, { opacity: 1 }], {
+        routeFade = siteContent.animate([{ opacity: .88 }, { opacity: 1 }], {
           duration: parseFloat(motion.getPropertyValue('--language-motion-duration')),
-          easing: motion.getPropertyValue('--ease-drawer').trim()
+          easing: motion.getPropertyValue('--ease-soft-start').trim()
         });
       }
       return;
