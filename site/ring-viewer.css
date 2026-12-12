@@ -50,6 +50,7 @@
   position: relative;
   display: grid;
   min-width: 0;
+  grid-template-rows: auto minmax(2.75rem, auto);
   align-self: center;
   gap: .3rem;
   padding: clamp(.85rem, 2.3vw, 2rem);

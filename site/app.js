@@ -120,10 +120,14 @@
   const pageRoot = document.documentElement;
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const originalThemeColor = themeColor?.content;
+  let footerEdgeStart = Infinity;
+
+  function measureFooterEdge() {
+    footerEdgeStart = pageRoot.scrollHeight - pageRoot.clientHeight - 96;
+  }
 
   function syncFooterEdge(y) {
-    const distanceToEnd = pageRoot.scrollHeight - pageRoot.clientHeight - y;
-    const atFooterEdge = y > 0 && distanceToEnd <= 96;
+    const atFooterEdge = y > 0 && y >= footerEdgeStart;
     if (atFooterEdge === pageRoot.classList.contains('at-footer-edge')) return;
     pageRoot.classList.toggle('at-footer-edge', atFooterEdge);
     if (themeColor) {
@@ -135,9 +139,12 @@
 
   function layoutAtmosphere() {
     const guide = main.querySelector('.jewellery-guide');
+    const guideHeight = guide?.offsetHeight ?? 0;
+    const footerHeight = footer.offsetHeight;
+    measureFooterEdge();
     siteContent.classList.toggle('has-guide', Boolean(guide));
-    siteContent.style.setProperty('--guide-height', `${guide?.offsetHeight ?? 0}px`);
-    siteContent.style.setProperty('--footer-height', `${footer.offsetHeight}px`);
+    siteContent.style.setProperty('--guide-height', `${guideHeight}px`);
+    siteContent.style.setProperty('--footer-height', `${footerHeight}px`);
     syncFooterEdge(window.scrollY);
   }
 
@@ -483,7 +490,7 @@
 
   function updateHeader(reset = false) {
     const y = Math.max(0, window.scrollY);
-    if (reset) syncFooterEdge(y);
+    syncFooterEdge(y);
     const atTop = y <= 8;
     const onCover = isHome && (atTop || !reset && y < 22 && header.classList.contains('on-hero'));
     header.classList.toggle('on-hero', onCover);
@@ -525,12 +532,11 @@
   }
 
   window.addEventListener('scroll', () => {
-    syncFooterEdge(window.scrollY);
     rememberScroll();
     scheduleHeaderUpdate();
   }, { passive: true });
   window.addEventListener('resize', () => {
-    syncFooterEdge(window.scrollY);
+    measureFooterEdge();
     scheduleHeaderUpdate();
   }, { passive: true });
   reducedMotion.addEventListener('change', () => {
@@ -1345,7 +1351,7 @@
       element.classList.add(effect, pending);
       observer.observe(element);
     }
-    const stopPhotoZoom = trackStoryPhotoZoom(article);
+    const stopPhotoZoom = finePointer.matches ? trackStoryPhotoZoom(article) : null;
 
     function showFinaleAction() {
       if (finaleActionInView && !finaleMedia.classList.contains(pending)) show(finaleAction);
@@ -1363,7 +1369,7 @@
 
     function settle() {
       observer.disconnect();
-      stopPhotoZoom();
+      stopPhotoZoom?.();
       for (const element of waiting) show(element);
       article.removeEventListener('focusin', revealFocusedContent);
       reducedMotion.removeEventListener('change', motionChanged);

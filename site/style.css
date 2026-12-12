@@ -1019,6 +1019,9 @@ main:not(.home-page) { padding-top: var(--header-height); }
 .collections-heading p { max-width: 54ch; margin: .7rem auto 0; }
 
 .collection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   flex: 0 0 calc((100% - (var(--categories-per-row) - 1) * var(--category-gap)) / var(--categories-per-row));
   min-width: 0;
   text-align: center;
@@ -1036,7 +1039,10 @@ main:not(.home-page) { padding-top: var(--header-height); }
   transition: transform var(--image-motion-duration) var(--ease-arrival);
 }
 .collection-label {
-  display: inline-block;
+  flex: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   margin-top: clamp(.85rem, 1.6vw, 1.4rem);
   padding-bottom: .28rem;
   border-bottom: 1px solid var(--line);
@@ -1576,7 +1582,11 @@ main:not(.home-page) { padding-top: var(--header-height); }
   transform: rotate(-48deg);
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (pointer: coarse) {
+  .snow { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .footer-atmosphere.is-drifting::before {
     animation: footer-smoke-drift 4.8s var(--ease-flow) both;
   }
@@ -1716,10 +1726,10 @@ main:not(.home-page) { padding-top: var(--header-height); }
   .campaign-cognac { --image-x: 71%; }
   .campaign-tennis { --image-x: 78%; }
   .campaign-studs { --image-x: 80%; }
-  .snow span:nth-child(3n) { display: none; }
 
   .collections { --categories-per-row: 3; }
   .collection-label { margin-top: .65rem; }
+  :lang(ru) .collection-label { letter-spacing: .01em; }
   .arrivals .card-caption h3 { min-block-size: 2lh; }
   .brand-story, .atelier-feature, .jewellery-guide { grid-template-columns: minmax(0, 1fr); }
   .collection-story-image { aspect-ratio: 4 / 5; }

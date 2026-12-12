@@ -55,6 +55,7 @@
     const toggle = toolbox.querySelector('button');
     const captions = Array.from(outlet.querySelectorAll('.ring-viewer-changing-text'), group => group.children);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
     const controller = new AbortController();
     const { signal } = controller;
     const slides = [{ image: visual.querySelector('img'), index: 0 }];
@@ -88,7 +89,7 @@
 
     function updateZoom() {
       zoomFrame = undefined;
-      if (reducedMotion.matches || !inViewport) return;
+      if (!finePointer.matches || reducedMotion.matches || !inViewport) return;
       const { top, height } = stage.getBoundingClientRect();
       const viewport = window.innerHeight;
       const distance = Math.max(1, Math.min(viewport * .75, height * 1.15));
@@ -98,13 +99,17 @@
     }
 
     function scheduleZoom() {
-      if (inViewport && !reducedMotion.matches && zoomFrame === undefined) {
+      if (inViewport && finePointer.matches && !reducedMotion.matches && zoomFrame === undefined) {
         zoomFrame = requestAnimationFrame(updateZoom);
       }
     }
 
     window.addEventListener('scroll', scheduleZoom, { passive: true, signal });
     window.addEventListener('resize', scheduleZoom, { passive: true, signal });
+    finePointer.addEventListener('change', () => {
+      if (!finePointer.matches) stage.style.removeProperty('--ring-photo-scale');
+      scheduleZoom();
+    }, { signal });
     toggle.addEventListener('click', () => {
       playing = !playing;
       syncPlayback();
