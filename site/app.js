@@ -22,7 +22,7 @@
   const campaigns = [
     {
       title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
-      image: 'images/hero-yellow-landscape.webp', portrait: 'images/hero-yellow-portrait.webp',
+      image: 'images/hero-yellow-landscape-poster.webp', portrait: 'images/hero-yellow-portrait-poster.webp',
       video: { landscape: 'videos/hero-yellow-landscape.mp4', portrait: 'videos/hero-yellow-portrait.mp4' },
       alt: 'Close-up of yellow diamond rings and loose diamonds on a warm ivory surface', crop: 'film', railInk: '#fffaf3'
     },
@@ -52,7 +52,7 @@
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
-      cognac: 'images/hero-cognac-rings-card.webp', tennis: 'images/hero-slate-rings-white.webp'
+      cognac: 'images/hero-cognac-rings-card.webp', tennis: 'images/hero-slate-rings-blue.webp'
     }
   ];
 
@@ -466,7 +466,7 @@
   }
 
   function syncWheelInput() {
-    if (finePointer.matches && !reducedMotion.matches) {
+    if (!isHome && finePointer.matches && !reducedMotion.matches) {
       window.addEventListener('wheel', glideDiscreteWheel, { passive: false });
     } else {
       window.removeEventListener('wheel', glideDiscreteWheel);
@@ -948,7 +948,7 @@
       element.classList.toggle('is-playing', playing);
       const formats = campaigns[0].video;
       const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = video.startsWith('data:') ? video : `${video}?v=3`;
+      const source = video.startsWith('data:') ? video : `${video}?v=opening-film-20261212`;
       const economicalConnection = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
       const filmOnStage = index === 0 || outgoing === scenes[0];
       if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection && motionAllowed()) {
@@ -1408,6 +1408,7 @@
     activeSection = '';
     let articleHeading = null;
     stopWheelGlide();
+    syncWheelInput();
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
     else if (path === '/shop') {
