@@ -42,12 +42,12 @@
 
   const openingStories = [
     {
-      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-champagne-bracelets.webp',
-      cognac: 'images/opening-bracelets.webp', tennis: 'images/hero-slate-bracelets.webp'
+      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
+      cognac: 'images/hero-opening-cognac-bracelets.webp', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
-      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-champagne-studs.webp',
-      cognac: 'images/opening-studs.webp', tennis: 'images/hero-slate-studs.webp'
+      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-opening-yellow-studs.webp',
+      cognac: 'images/hero-opening-cognac-studs.webp', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
