@@ -44,7 +44,6 @@
   const braceletPhotos = [
     { image: 'images/tennis-series-portrait-brunette.webp', alt: 'A model holds her bejewelled wrist beside her face' },
     { image: 'images/tennis-series-detail-silk.webp', alt: 'Close-up of alternating emerald and round diamonds beside a silk cuff' },
-    { image: 'images/tennis-series-portrait-warm.webp', alt: 'A model rests her chin above her diamond tennis bracelet' },
     { image: 'images/tennis-series-detail-shadow.webp', alt: 'Close-up of the platinum tennis bracelet against a dark sleeve' }
   ];
 
@@ -788,7 +787,7 @@
           element.querySelector(':focus-visible')) return;
       timer = setTimeout(() => {
         select(available[(available.indexOf(active) + 1) % available.length]);
-      }, 6000);
+      }, 2500);
     }
 
     markers.forEach((marker, index) => {
