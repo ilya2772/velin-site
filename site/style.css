@@ -666,20 +666,10 @@ body:has(.search-dialog[open]) #site-header.menu-quick-close .mega-menu {
 }
 
 @media (max-width: 820px), (pointer: coarse) and (max-height: 540px) {
-  .opening::after { display: none; }
-  .opening-stage { position: static; }
+  .opening { --opening-travel: clamp(16rem, 60svh, 34rem); }
   .opening-stories {
-    --story-warmth: 0;
-    position: relative;
     width: min(calc(100% - 2 * var(--gutter)), 46rem);
     gap: clamp(.45rem, 2vw, 1rem);
-    padding-block: clamp(.75rem, 3vw, 1.5rem);
-  }
-  .opening-story {
-    aspect-ratio: 4 / 5;
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
   .opening-story span {
     padding: clamp(.35rem, 1.5vw, 1.15rem);
@@ -1838,7 +1828,7 @@ body:has(.search-dialog[open]) #site-header.menu-quick-close .mega-menu {
 }
 
 @media (max-width: 820px) and (orientation: portrait) {
-  .hero { min-height: 0; height: clamp(23rem, 77svh, 42rem); }
+  .hero { min-height: 0; height: 100svh; }
   .campaign-copy, .campaign-film .campaign-copy { bottom: clamp(4.5rem, 10svh, 6.5rem); }
   .bracelet-campaign { height: clamp(24rem, 72svh, 43rem); }
 }
