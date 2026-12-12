@@ -44,7 +44,8 @@
   const braceletPhotos = [
     { image: 'images/tennis-series-portrait-brunette.webp', alt: 'A model holds her bejewelled wrist beside her face' },
     { image: 'images/tennis-series-detail-silk.webp', alt: 'Close-up of alternating emerald and round diamonds beside a silk cuff' },
-    { image: 'images/tennis-series-detail-shadow.webp', alt: 'Close-up of the platinum tennis bracelet against a dark sleeve' }
+    { image: 'images/tennis-series-portrait-blonde.webp', alt: 'A blonde model wears a diamond tennis bracelet', className: 'bracelet-campaign-blonde' },
+    { image: 'images/tennis-series-detail-blonde.webp', alt: 'Close-up of the same tennis bracelet beside a taupe cuff', className: 'bracelet-campaign-blonde-detail' }
   ];
 
   const openingStories = [
@@ -770,13 +771,34 @@
     let paused = false;
     let visible = false;
     let timer;
+    let fade;
 
     function select(index) {
       if (index !== active) {
+        const outgoing = photos[active];
+        const incoming = photos[index];
         markers[active].setAttribute('aria-pressed', 'false');
         active = index;
         markers[active].setAttribute('aria-pressed', 'true');
-        media.replaceChildren(photos[active]);
+        fade?.cancel();
+        fade = undefined;
+        incoming.removeAttribute('aria-hidden');
+        if (reducedMotion.matches) {
+          media.replaceChildren(incoming);
+        } else {
+          outgoing.setAttribute('aria-hidden', 'true');
+          media.replaceChildren(outgoing, incoming);
+          const transition = incoming.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 420,
+            easing: 'ease-in-out'
+          });
+          fade = transition;
+          transition.onfinish = () => {
+            if (fade !== transition) return;
+            outgoing.remove();
+            fade = undefined;
+          };
+        }
       }
       schedule();
     }
@@ -800,7 +822,14 @@
       schedule();
     }, { signal });
     document.addEventListener('visibilitychange', schedule, { signal });
-    reducedMotion.addEventListener('change', schedule, { signal });
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches && fade) {
+        fade.cancel();
+        fade = undefined;
+        media.replaceChildren(photos[active]);
+      }
+      schedule();
+    }, { signal });
     element.addEventListener('focusin', schedule, { signal });
     element.addEventListener('focusout', () => {
       queueMicrotask(() => { if (!signal.aborted) schedule(); });
@@ -815,8 +844,9 @@
     const preload = new IntersectionObserver(async ([entry]) => {
       if (!entry.isIntersecting) return;
       preload.disconnect();
-      const results = await Promise.allSettled(braceletPhotos.slice(1).map(async ({ image, alt }) => {
+      const results = await Promise.allSettled(braceletPhotos.slice(1).map(async ({ image, alt, className = '' }) => {
         const photo = new Image(1448, 1086);
+        photo.className = className;
         photo.alt = t(alt);
         photo.src = image;
         await photo.decode();
@@ -840,6 +870,7 @@
     return () => {
       controller.abort();
       clearTimeout(timer);
+      fade?.cancel();
       watch.disconnect();
       preload.disconnect();
     };

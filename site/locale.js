@@ -20,6 +20,8 @@
     "A cognac oval diamond and two tapered baguettes in a rose gold ring worn on the hand": "Кольцо из розового золота с овальным коньячным бриллиантом и двумя сужающимися багетами на руке",
     "A cut determines the outline of a diamond and the pattern of light you see as you turn it.": "От огранки зависят контур бриллианта и рисунок бликов при повороте камня.",
     "A diamond tennis bracelet curves around a wrist against folds of copper-coloured silk": "Теннисный браслет огибает запястье на фоне шёлка медного оттенка",
+    "A blonde model wears a diamond tennis bracelet": "Блондинка с бриллиантовым теннисным браслетом",
+    "Close-up of the same tennis bracelet beside a taupe cuff": "Тот же теннисный браслет у серо-коричневого манжета крупным планом",
     "A model holds her bejewelled wrist beside her face": "Модель держит запястье с теннисным браслетом у лица",
     "Close-up of alternating emerald and round diamonds beside a silk cuff": "Чередование изумрудной и круглой огранок у шёлкового манжета крупным планом",
     "A model rests her chin above her diamond tennis bracelet": "Модель с теннисным браслетом опирается подбородком на руку",
