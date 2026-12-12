@@ -19,6 +19,15 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
 
+  const desktopOpening = {
+    media: '(min-width: 701px) and (orientation: landscape) and (hover: hover) and (pointer: fine)',
+    title: 'The Cognac Oval', action: 'Examine the Ring', href: '#/piece/cognac-oval',
+    image: 'images/a-letter-and-a-ring-landscape-poster.webp',
+    alt: 'A woman writes a letter with a dip pen by candlelight',
+    // The opening shots use footage by cottonbro studio (Pexels 6752415 and 6752413).
+    video: 'videos/a-letter-and-a-ring-landscape.mp4'
+  };
+
   const campaigns = [
     {
       title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
@@ -884,6 +893,7 @@
             aria-label="${t('{index} of {total}', { index: index + 1, total: campaigns.length })}" ${index ? 'aria-hidden="true" inert' : ''}>
             <div class="campaign-media">
               <picture>
+                ${index === 0 ? `<source media="${desktopOpening.media}" srcset="${desktopOpening.image}">` : ''}
                 ${scene.portrait ? `<source media="(orientation: portrait)" srcset="${scene.portrait}">` : ''}
                 <img class="campaign-image" alt="${t(scene.alt)}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
               </picture>
@@ -1057,6 +1067,11 @@
     const images = scenes.map(scene => scene.querySelector('.campaign-image'));
     const film = element.querySelector('.campaign-video');
     const portraitViewport = window.matchMedia('(orientation: portrait)');
+    const desktopViewport = window.matchMedia(desktopOpening.media);
+    const openingCopy = scenes[0].querySelector('.campaign-copy');
+    const openingHeading = openingCopy.querySelector('h1');
+    const openingLink = openingCopy.querySelector('a');
+    let usingDesktopFilm = false;
     let failedVideo = null;
     const decoded = new Map();
     const unavailable = new Set();
@@ -1153,13 +1168,15 @@
       element.classList.toggle('is-in-view', isInView());
       element.classList.toggle('is-playing', playing);
       const formats = campaigns[0].video;
-      const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
+      const desktop = desktopViewport.matches;
+      const video = desktop ? desktopOpening.video : formats[portraitViewport.matches ? 'portrait' : 'landscape'];
       const source = video.startsWith('data:') ? video : `${video}?v=opening-film-20261212`;
       const economicalConnection = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
       const filmOnStage = index === 0 || outgoing === scenes[0];
       if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
-          const currentTime = film.currentTime;
+          const currentTime = usingDesktopFilm === desktop ? film.currentTime : 0;
+          usingDesktopFilm = desktop;
           film.classList.remove('has-frame');
           film.src = source;
           film.currentTime = currentTime;
@@ -1262,8 +1279,21 @@
       if (reducedMotion.matches && transition) finishDissolve();
       updateToggle();
     }
+    function updateOpeningCopy() {
+      const scene = desktopViewport.matches ? desktopOpening : campaigns[0];
+      openingHeading.textContent = t(scene.title);
+      openingLink.textContent = t(scene.action);
+      openingLink.setAttribute('href', scene.href);
+      images[0].alt = t(scene.alt);
+      markers[0].setAttribute('aria-label', t('Show {title}', { title: t(scene.title) }));
+    }
+    function desktopChanged() {
+      updateOpeningCopy();
+      syncPlayback();
+    }
     reducedMotion.addEventListener('change', motionChanged);
     portraitViewport.addEventListener('change', syncPlayback);
+    desktopViewport.addEventListener('change', desktopChanged);
     connection?.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
     element.addEventListener('focusin', syncPlayback);
@@ -1310,6 +1340,7 @@
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     preload(1);
+    updateOpeningCopy();
     updateToggle();
 
     return () => {
@@ -1322,6 +1353,7 @@
       document.removeEventListener('visibilitychange', syncPlayback);
       reducedMotion.removeEventListener('change', motionChanged);
       portraitViewport.removeEventListener('change', syncPlayback);
+      desktopViewport.removeEventListener('change', desktopChanged);
       connection?.removeEventListener('change', syncPlayback);
     };
   }
