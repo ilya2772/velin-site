@@ -4,7 +4,7 @@
   const t = window.VelinLocale?.t ?? (text => text);
 
   const designs = [
-    { src: 'images/ring-showcase-cognac.webp', title: 'The Cognac Oval', spec: '5.02 ct oval diamond · 18k rose gold' },
+    { src: 'images/ring-showcase-cognac-angle.webp', title: 'The Cognac Oval', spec: '5.02 ct oval diamond · 18k rose gold' },
     { src: 'images/ring-showcase-emerald.webp', title: 'Colorless Emerald', spec: '5.00 ct emerald-cut diamond · White gold' },
     { src: 'images/ring-showcase-cushion.webp', title: 'Yellow Cushion', spec: '5.04 ct cushion-cut diamond · Yellow gold' },
     { src: 'images/ring-showcase-blue-round.webp', title: 'Blue Round', spec: '5.00 ct round brilliant (concept) · White gold' }
