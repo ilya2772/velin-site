@@ -216,6 +216,13 @@
     }
   }
 
+  function placeMenuUnderTrigger() {
+    if (!activeMenu || menuTrigger?.dataset.context !== 'desktop') return;
+    const view = menuPanels.find(panel => panel.dataset.menuView === activeMenu);
+    const inset = menuTrigger.getBoundingClientRect().left - menuContent.getBoundingClientRect().left;
+    view?.style.setProperty('--menu-trigger-inset', `${Math.max(6, inset)}px`);
+  }
+
   function showMenu(id, trigger, fromHover = false) {
     if (activeMenu === id) return;
     stopWheelGlide();
@@ -239,6 +246,7 @@
     document.body.classList.add('menu-open');
     header.classList.remove('header-hidden', 'menu-quick-close');
     header.classList.add('menu-open');
+    placeMenuUnderTrigger();
     updateMenuButtons();
   }
 
@@ -399,16 +407,49 @@
 
   header.addEventListener('click', event => {
     if (!event.target.closest('[data-language]')) return;
+    stopWheelGlide();
     const position = window.scrollY;
     const size = main.querySelector('.piece-form select')?.value;
+    const language = getLocale() === 'ru' ? 'en' : 'ru';
+    const request = ++routeRequest;
     closeMenu(false, true);
     routeTransition?.skipTransition();
-    setLocale(getLocale() === 'ru' ? 'en' : 'ru');
-    renderChrome();
-    renderRoute(true, position);
-    const sizeSelect = main.querySelector('.piece-form select');
-    if (sizeSelect && size) sizeSelect.value = size;
-    header.querySelector('[data-language]').focus({ preventScroll: true });
+    routeFade?.cancel();
+    pageRoot.removeAttribute('data-finale-transition');
+
+    function changeLanguage() {
+      if (request !== routeRequest) return;
+      setLocale(language);
+      renderChrome();
+      renderedEntry = requestedEntry;
+      renderRoute(true, position);
+      const sizeSelect = main.querySelector('.piece-form select');
+      if (sizeSelect && size) sizeSelect.value = size;
+      header.querySelector('[data-language]').focus({ preventScroll: true });
+    }
+
+    if (reducedMotion.matches || typeof document.startViewTransition !== 'function') {
+      changeLanguage();
+      if (!reducedMotion.matches) {
+        const motion = getComputedStyle(pageRoot);
+        routeFade = siteContent.animate([{ opacity: .48 }, { opacity: 1 }], {
+          duration: parseFloat(motion.getPropertyValue('--language-motion-duration')),
+          easing: motion.getPropertyValue('--ease-drawer').trim()
+        });
+      }
+      return;
+    }
+
+    pageRoot.setAttribute('data-language-transition', '');
+    const transition = document.startViewTransition(changeLanguage);
+    routeTransition = transition;
+    transition.ready.catch(() => {});
+    function finishLanguageTransition() {
+      if (routeTransition !== transition) return;
+      routeTransition = null;
+      pageRoot.removeAttribute('data-language-transition');
+    }
+    transition.finished.then(finishLanguageTransition, finishLanguageTransition);
   });
 
   document.body.addEventListener('velin:bag', ({ detail: { count } }) => {
@@ -1435,6 +1476,9 @@
       main.innerHTML = `<section class="story-heading"><h1 tabindex="-1">${t('Page unavailable')}</h1><a class="link-line" href="#/">${t('Return Home')}</a></section>`;
     }
 
+    if (!initial && activeSection === 'about' && restoredPosition === undefined && !reducedMotion.matches) {
+      main.querySelector('.story-heading')?.classList.add('about-heading-arrival');
+    }
     layoutAtmosphere();
     const heading = main.querySelector('h1');
     const pageTitle = activeSection === 'about' ? t('About') : heading?.textContent ?? t('Diamond Jewellery');
@@ -1474,6 +1518,7 @@
     const dissolve = motion && typeof document.startViewTransition === 'function';
     const finaleFade = fromFinale && motion && !dissolve && typeof main.animate === 'function';
     const root = document.documentElement;
+    root.removeAttribute('data-language-transition');
     root.toggleAttribute('data-finale-transition', fromFinale && dissolve);
     const revealCatalog = () => {
       if (request === routeRequest) catalogEntrance?.start();
@@ -1518,7 +1563,10 @@
   }
 
   narrowNavigation.addEventListener('change', () => closeMenu());
-  window.addEventListener('resize', () => main.querySelectorAll('.selected-rail').forEach(syncSelection), { passive: true });
+  window.addEventListener('resize', () => {
+    placeMenuUnderTrigger();
+    main.querySelectorAll('.selected-rail').forEach(syncSelection);
+  }, { passive: true });
   window.addEventListener('popstate', navigateRoute);
   window.addEventListener('hashchange', navigateRoute);
   requestedEntry = renderedEntry = entryForCurrentRoute();

@@ -259,26 +259,43 @@ select {
   border-left: 1px solid var(--line);
   color: var(--ink);
   background: var(--paper);
-  transition: opacity 340ms var(--ease-arrival), transform 380ms var(--ease-arrival);
+  --drawer-offset: 1rem;
+  --drawer-fade-in: 340ms;
+  --drawer-slide-in: 380ms;
+  --drawer-shade-in: 340ms;
+  --drawer-out: 230ms;
+  --drawer-easing: var(--ease-arrival);
+  transition: opacity var(--drawer-fade-in) var(--drawer-easing),
+    transform var(--drawer-slide-in) var(--drawer-easing);
 }
+.shop-dialog:is(.search-dialog, .bag-dialog),
+.shop-dialog:is(.search-dialog, .bag-dialog)::backdrop {
+  --drawer-offset: clamp(2.4rem, 4vw, 4rem);
+  --drawer-fade-in: 900ms;
+  --drawer-slide-in: 1260ms;
+  --drawer-shade-in: 920ms;
+  --drawer-out: 520ms;
+  --drawer-easing: var(--ease-drawer);
+}
+
 .shop-dialog::backdrop {
   background: #211a1570;
-  transition: opacity 340ms var(--ease-arrival);
+  transition: opacity var(--drawer-shade-in, 340ms) var(--drawer-easing, var(--ease-arrival));
 }
 .shop-dialog.is-closing {
   opacity: 0;
-  transform: translateX(1rem);
+  transform: translateX(var(--drawer-offset));
   pointer-events: none;
-  transition-duration: 230ms;
+  transition-duration: var(--drawer-out, 230ms);
   transition-timing-function: var(--ease-flow);
 }
 .shop-dialog.is-closing::backdrop {
   opacity: 0;
-  transition-duration: 230ms;
+  transition-duration: var(--drawer-out, 230ms);
   transition-timing-function: var(--ease-flow);
 }
 @starting-style {
-  .shop-dialog[open] { opacity: 0; transform: translateX(1rem); }
+  .shop-dialog[open] { opacity: 0; transform: translateX(var(--drawer-offset)); }
   .shop-dialog[open]::backdrop { opacity: 0; }
 }
 .dialog-shell {
