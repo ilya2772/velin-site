@@ -745,6 +745,15 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 
 .campaign-film .campaign-image { transform: none; }
+
+@media (min-width: 800px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .opening-stage .campaign-image {
+    translate: 0 calc(-1 * var(--opening-progress) * clamp(18px, 3.8svh, 42px));
+  }
+  .opening-stage .campaign-film .campaign-image {
+    transform: scale(calc(1 + .095 * var(--opening-progress)));
+  }
+}
 .campaign-video { opacity: 0; pointer-events: none; }
 .campaign-video.has-frame { opacity: 1; }
 
@@ -1244,6 +1253,29 @@ main:not(.home-page) { padding-top: var(--header-height); }
 }
 .wrist-copy > span:first-child { font: 400 clamp(2rem, 4.2vw, 4.8rem)/1.08 var(--serif); letter-spacing: -.025em; }
 .wrist-campaign:focus-visible { outline-offset: -6px; }
+
+@supports (animation-timeline: view()) and (view-timeline-name: --storefront-media) {
+  @media (min-width: 800px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .bracelet-campaign, .collection-story-image, .wrist-campaign {
+      view-timeline-name: --storefront-media;
+    }
+
+    .bracelet-campaign-media img, .collection-story-image img, .wrist-campaign img {
+      --image-drift: 4.5%;
+      scale: 1.12;
+      animation: storefront-image-drift linear both;
+      animation-timeline: --storefront-media;
+    }
+
+    .bracelet-campaign-media img { transform: none; transform-origin: center; }
+    .collection-story-image img { --image-drift: 3%; scale: 1.08; }
+
+    @keyframes storefront-image-drift {
+      from { translate: 0 var(--image-drift); }
+      to { translate: 0 calc(-1 * var(--image-drift)); }
+    }
+  }
+}
 
 .atelier-feature {
   display: grid;

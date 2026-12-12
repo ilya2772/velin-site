@@ -428,9 +428,12 @@
   }
 
   function glideWheel(now) {
-    const timeStep = Math.min(48, now - lastWheelTime);
+    const elapsed = Math.min(48, now - lastWheelTime);
+    const distance = wheelTarget - wheelPosition;
+    // Keep fast gestures responsive and leave a softer tail near the destination.
+    const response = Math.abs(distance) > 180 ? 68 : 96;
     lastWheelTime = now;
-    wheelPosition += (wheelTarget - wheelPosition) * (1 - Math.exp(-timeStep / 72));
+    wheelPosition += distance * (1 - Math.exp(-elapsed / response));
     if (Math.abs(wheelTarget - wheelPosition) < .75) {
       wheelFrame = 0;
       window.scrollTo({ top: wheelTarget, behavior: 'instant' });
@@ -440,24 +443,26 @@
     wheelFrame = window.requestAnimationFrame(glideWheel);
   }
 
-  function glideDiscreteWheel(event) {
+  function glideVerticalWheel(event) {
     const { deltaX, deltaY, deltaMode } = event;
-    // Discrete wheel ticks ease out. Continuous trackpad input keeps its native momentum.
-    const discrete = deltaMode !== 0 || (Math.abs(deltaY) >= 60 && deltaY % 40 === 0)
-      || (Math.abs(deltaY) >= 100 && deltaY % 100 === 0);
-    if (!finePointer.matches || reducedMotion.matches || !event.cancelable || event.defaultPrevented ||
-        activeMenu || event.ctrlKey || event.metaKey || event.shiftKey || !discrete || Math.abs(deltaX) > 1 ||
+    const horizontalRail = Math.abs(deltaX) > 1 && event.target.closest?.('.selected-rail');
+    if (!event.cancelable || event.defaultPrevented || !deltaY ||
+        activeMenu || event.ctrlKey || event.metaKey || event.shiftKey ||
+        horizontalRail || Math.abs(deltaY) <= Math.abs(deltaX) * 1.25 ||
         document.querySelector('.shop-dialog[open]') ||
         event.target.closest?.('input, select, textarea, [contenteditable]')) {
       stopWheelGlide();
       return;
     }
-    const maximum = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const delta = deltaY * (deltaMode === 1 ? 18 : deltaMode === 2 ? window.innerHeight : 1);
+
+    const viewport = pageRoot.clientHeight;
+    const maximum = Math.max(0, pageRoot.scrollHeight - viewport);
+    const delta = deltaY * (deltaMode === 1 ? 18 : deltaMode === 2 ? viewport : 1);
     if (!wheelFrame) {
       wheelPosition = wheelTarget = window.scrollY;
     } else if ((wheelTarget - wheelPosition) * delta < 0) {
-      wheelTarget = wheelPosition;
+      // A reversal should follow the new gesture immediately.
+      wheelPosition = wheelTarget = window.scrollY;
     }
     const target = Math.max(0, Math.min(maximum, wheelTarget + delta));
     if (target === wheelTarget) {
@@ -473,10 +478,10 @@
   }
 
   function syncWheelInput() {
-    if (!isHome && finePointer.matches && !reducedMotion.matches) {
-      window.addEventListener('wheel', glideDiscreteWheel, { passive: false });
+    if (finePointer.matches && !reducedMotion.matches) {
+      window.addEventListener('wheel', glideVerticalWheel, { passive: false });
     } else {
-      window.removeEventListener('wheel', glideDiscreteWheel);
+      window.removeEventListener('wheel', glideVerticalWheel);
       stopWheelGlide();
     }
   }
@@ -536,6 +541,7 @@
     scheduleHeaderUpdate();
   }, { passive: true });
   window.addEventListener('resize', () => {
+    stopWheelGlide();
     measureFooterEdge();
     scheduleHeaderUpdate();
   }, { passive: true });
@@ -1414,7 +1420,6 @@
     activeSection = '';
     let articleHeading = null;
     stopWheelGlide();
-    syncWheelInput();
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
     else if (path === '/shop') {
