@@ -41,6 +41,13 @@
   ];
   const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
 
+  const braceletPhotos = [
+    { image: 'images/tennis-series-portrait-brunette.webp', alt: 'A model holds her bejewelled wrist beside her face' },
+    { image: 'images/tennis-series-detail-silk.webp', alt: 'Close-up of alternating emerald and round diamonds beside a silk cuff' },
+    { image: 'images/tennis-series-portrait-warm.webp', alt: 'A model rests her chin above her diamond tennis bracelet' },
+    { image: 'images/tennis-series-detail-shadow.webp', alt: 'Close-up of the platinum tennis bracelet against a dark sleeve' }
+  ];
+
   const openingStories = [
     {
       title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
@@ -751,6 +758,94 @@
     return () => observer?.disconnect();
   }
 
+  function startBraceletGallery(element) {
+    const media = element.querySelector('.bracelet-campaign-media');
+    const controls = element.querySelector('.bracelet-campaign-controls');
+    const markers = [...controls.querySelectorAll('.hero-marker')];
+    const toggle = controls.querySelector('.hero-toggle');
+    const photos = [media.querySelector('img')];
+    const available = [0];
+    const controller = new AbortController();
+    const { signal } = controller;
+    let active = 0;
+    let paused = false;
+    let visible = false;
+    let timer;
+
+    function select(index) {
+      if (index !== active) {
+        markers[active].setAttribute('aria-pressed', 'false');
+        active = index;
+        markers[active].setAttribute('aria-pressed', 'true');
+        media.replaceChildren(photos[active]);
+      }
+      schedule();
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!visible || paused || reducedMotion.matches || document.hidden || available.length < 2 ||
+          element.querySelector(':focus-visible')) return;
+      timer = setTimeout(() => {
+        select(available[(available.indexOf(active) + 1) % available.length]);
+      }, 6000);
+    }
+
+    markers.forEach((marker, index) => {
+      marker.addEventListener('click', () => select(index), { signal });
+    });
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.classList.toggle('is-paused', paused);
+      toggle.setAttribute('aria-label', t(paused ? 'Play slideshow' : 'Pause slideshow'));
+      schedule();
+    }, { signal });
+    document.addEventListener('visibilitychange', schedule, { signal });
+    reducedMotion.addEventListener('change', schedule, { signal });
+    element.addEventListener('focusin', schedule, { signal });
+    element.addEventListener('focusout', () => {
+      queueMicrotask(() => { if (!signal.aborted) schedule(); });
+    }, { signal });
+
+    const watch = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .25;
+      schedule();
+    }, { threshold: .25 });
+    watch.observe(element);
+
+    const preload = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      preload.disconnect();
+      const results = await Promise.allSettled(braceletPhotos.slice(1).map(async ({ image, alt }) => {
+        const photo = new Image(1448, 1086);
+        photo.alt = t(alt);
+        photo.src = image;
+        await photo.decode();
+        return photo;
+      }));
+      if (signal.aborted) return;
+      results.forEach((result, offset) => {
+        const index = offset + 1;
+        if (result.status === 'fulfilled') {
+          photos[index] = result.value;
+          available.push(index);
+        } else {
+          markers[index].hidden = true;
+        }
+      });
+      controls.hidden = available.length < 2;
+      schedule();
+    }, { rootMargin: '320px 0px' });
+    preload.observe(element);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      watch.disconnect();
+      preload.disconnect();
+    };
+  }
+
   function renderHome() {
     const ringViewer = window.VelinRingViewer;
     const campaignMarkup = `<section class="hero" aria-roledescription="${t('carousel')}" aria-label="${t('Jewellery campaigns')}">
@@ -793,12 +888,16 @@
       </div>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img src="images/bracelet-campaign.webp" alt="${t('A diamond tennis bracelet worn at the wrist')}" width="624" height="624" loading="lazy" decoding="async">
+          <img src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
           <p>${t('A line of individually set diamonds that curves with the wrist. Round stones flicker as the links move, while emerald cuts catch the light in longer flashes.')}</p>
           <a class="link-line" href="${categoryURL('tennis-bracelets')}">${t('Explore Bracelets')}</a>
+        </div>
+        <div class="bracelet-campaign-controls" role="group" aria-label="${t('Bracelet photos')}" hidden>
+          ${braceletPhotos.map((_, index) => `<button type="button" class="hero-marker" aria-label="${t('Show bracelet photo {number}', { number: index + 1 })}" aria-pressed="${index === 0}"><span></span></button>`).join('')}
+          <button type="button" class="hero-toggle" aria-label="${t('Pause slideshow')}"><span></span></button>
         </div>
       </section>
       <section class="arrivals" aria-labelledby="arrivals-title"></section>
@@ -909,9 +1008,11 @@
       });
     }
     const stopCampaigns = startCarousel(hero);
+    const stopBraceletGallery = startBraceletGallery(main.querySelector('.bracelet-campaign'));
     stopCarousel = () => {
       stopOpening();
       stopCampaigns();
+      stopBraceletGallery();
     };
   }
 
