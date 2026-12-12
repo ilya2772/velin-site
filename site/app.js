@@ -184,6 +184,7 @@
   let activeMenu = '';
   let menuTrigger = null;
   let menuHoverTimer = 0;
+  let menuExit = null;
   let menuOpenedByHover = false;
   let activeSection = '';
   let isHome = false;
@@ -216,8 +217,16 @@
     }
   }
 
+  function clearMenuExit() {
+    if (!header.classList.contains('menu-sliding-closed')) return;
+    menuExit = null;
+    header.classList.remove('menu-sliding-closed');
+    panel.style.removeProperty('--menu-exit-clip');
+  }
+
   function showMenu(id, trigger, fromHover = false) {
     if (activeMenu === id) return;
+    clearMenuExit();
     stopWheelGlide();
     if (!activeMenu || trigger.dataset.context === 'desktop') menuTrigger = trigger;
 
@@ -244,7 +253,16 @@
 
   function closeMenu(restoreFocus = false, quick = false) {
     window.clearTimeout(menuHoverTimer);
-    if (!activeMenu) return;
+    if (!activeMenu) {
+      if (quick) clearMenuExit();
+      return;
+    }
+    const slide = !quick && !reducedMotion.matches;
+    if (slide) {
+      // A close midway through opening starts from the visible part of the panel.
+      panel.style.setProperty('--menu-exit-clip', getComputedStyle(panel).clipPath);
+      header.classList.add('menu-sliding-closed');
+    }
     const trigger = menuTrigger;
     activeMenu = '';
     menuTrigger = null;
@@ -256,6 +274,16 @@
     updateMenuButtons();
     updateHeader(true);
     if (restoreFocus) trigger?.focus({ preventScroll: true });
+    if (slide) {
+      const motion = panel.getAnimations().find(animation => animation.transitionProperty === 'transform');
+      menuExit = motion;
+      if (!motion) {
+        clearMenuExit();
+        return;
+      }
+      const finish = () => { if (menuExit === motion) clearMenuExit(); };
+      motion.finished.then(finish, finish);
+    }
   }
 
   document.addEventListener('keydown', event => {
@@ -315,10 +343,12 @@
         </div>
       </div>
       <div class="menu-backdrop" aria-hidden="true"></div>
-      <div class="mega-menu" id="mega-menu" inert>
-        <nav class="mobile-nav" aria-label="${t('Menu sections')}">${menuNavigation('mobile')}</nav>
-        <div class="menu-content" id="menu-content">${menuViews()}</div>
-        <div class="menu-end"><button type="button" class="menu-close" aria-label="${t('Close menu')}"><span aria-hidden="true"></span></button></div>
+      <div class="menu-window">
+        <div class="mega-menu" id="mega-menu" inert>
+          <nav class="mobile-nav" aria-label="${t('Menu sections')}">${menuNavigation('mobile')}</nav>
+          <div class="menu-content" id="menu-content">${menuViews()}</div>
+          <div class="menu-end"><button type="button" class="menu-close" aria-label="${t('Close menu')}"><span aria-hidden="true"></span></button></div>
+        </div>
       </div>`;
 
     footer.innerHTML = `
