@@ -417,9 +417,14 @@
       dialog.close();
       return;
     }
+    const sideDrawer = dialog.matches('.search-dialog, .bag-dialog');
+    // Keep the drawer visible until its trailing edge has left the viewport.
+    if (sideDrawer) dialog.style.opacity = getComputedStyle(dialog).opacity;
     dialog.classList.add('is-closing');
-    const transitions = dialog.getAnimations().map(animation => animation.finished);
-    Promise.allSettled(transitions).then(() => { if (dialog.open) dialog.close(); });
+    const animations = dialog.getAnimations().filter(animation => !sideDrawer || animation.transitionProperty === 'transform');
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (dialog.open) dialog.close();
+    });
   }
 
   function openDialog(id, className, title, contents) {

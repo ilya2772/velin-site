@@ -264,6 +264,7 @@ select {
   --drawer-slide-in: 380ms;
   --drawer-shade-in: 340ms;
   --drawer-out: 230ms;
+  --drawer-exit-easing: var(--ease-flow);
   --drawer-easing: var(--ease-arrival);
   transition: opacity var(--drawer-fade-in) var(--drawer-easing),
     transform var(--drawer-slide-in) var(--drawer-easing);
@@ -274,7 +275,8 @@ select {
   --drawer-fade-in: 1240ms;
   --drawer-slide-in: 1540ms;
   --drawer-shade-in: 1240ms;
-  --drawer-out: 520ms;
+  --drawer-out: var(--drawer-slide-in);
+  --drawer-exit-easing: var(--ease-soft-start);
   --drawer-easing: var(--ease-soft-start);
 }
 
@@ -287,12 +289,12 @@ select {
   transform: translateX(var(--drawer-offset));
   pointer-events: none;
   transition-duration: var(--drawer-out, 230ms);
-  transition-timing-function: var(--ease-flow);
+  transition-timing-function: var(--drawer-exit-easing, var(--ease-flow));
 }
 .shop-dialog.is-closing::backdrop {
   opacity: 0;
   transition-duration: var(--drawer-out, 230ms);
-  transition-timing-function: var(--ease-flow);
+  transition-timing-function: var(--drawer-exit-easing, var(--ease-flow));
 }
 @starting-style {
   .shop-dialog[open] { opacity: 0; transform: translateX(var(--drawer-offset)); }
