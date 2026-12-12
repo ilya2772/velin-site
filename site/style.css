@@ -635,7 +635,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   transition: opacity 380ms var(--ease-arrival);
 }
 
-.hero:has(:is(.campaign-cognac, .campaign-tennis, .campaign-studs).current) + .opening-stories {
+.hero:has(:is(.campaign-cognac, .campaign-tennis, .campaign-studs, .has-cognac-cards).current) + .opening-stories {
   --story-warmth: 0;
 }
 
@@ -645,7 +645,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   --story-shade: linear-gradient(0deg, #11171fee, #1c27338f 19%, transparent 48%);
 }
 
-.hero:has(:is(.campaign-cognac, .campaign-studs).current) + .opening-stories .opening-story-cognac,
+.hero:has(:is(.campaign-cognac, .campaign-studs, .has-cognac-cards).current) + .opening-stories .opening-story-cognac,
 .hero:has(.campaign-tennis.current) + .opening-stories .opening-story-tennis {
   opacity: 1;
 }

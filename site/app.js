@@ -1279,8 +1279,10 @@
       if (reducedMotion.matches && transition) finishDissolve();
       updateToggle();
     }
-    function updateOpeningCopy() {
-      const scene = desktopViewport.matches ? desktopOpening : campaigns[0];
+    function updateOpeningVariant() {
+      const desktop = desktopViewport.matches;
+      const scene = desktop ? desktopOpening : campaigns[0];
+      scenes[0].classList.toggle('has-cognac-cards', desktop);
       openingHeading.textContent = t(scene.title);
       openingLink.textContent = t(scene.action);
       openingLink.setAttribute('href', scene.href);
@@ -1288,7 +1290,7 @@
       markers[0].setAttribute('aria-label', t('Show {title}', { title: t(scene.title) }));
     }
     function desktopChanged() {
-      updateOpeningCopy();
+      updateOpeningVariant();
       syncPlayback();
     }
     reducedMotion.addEventListener('change', motionChanged);
@@ -1340,7 +1342,7 @@
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     preload(1);
-    updateOpeningCopy();
+    updateOpeningVariant();
     updateToggle();
 
     return () => {
