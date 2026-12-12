@@ -1686,14 +1686,17 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 @media (min-width: 1021px) {
-  .mega-menu { height: min(67dvh, calc(100dvh - var(--header-height))); }
+  .mega-menu { height: min(max(53.5dvh, 32.5rem), calc(100dvh - var(--header-height))); }
   .menu-content { width: 100%; }
-  .menu-end { width: min(100%, 96rem); }
+  .menu-end {
+    width: min(100%, 96rem);
+    padding-block: clamp(.5rem, 1.05svh, .75rem);
+  }
   .menu-view {
     align-items: start;
     grid-template-columns: minmax(14rem, 1fr) minmax(0, .8fr);
     gap: clamp(2rem, 9vw, 9rem);
-    padding: clamp(1.25rem, 4.5svh, 3.25rem) 6px;
+    padding: clamp(1.25rem, 4.5svh, 3.25rem) 6px .5rem;
   }
   .menu-links, .menu-view[data-menu-view="jewellery"] .menu-links { gap: .05rem; }
   .menu-link, .menu-view[data-menu-view="jewellery"] .menu-link {
