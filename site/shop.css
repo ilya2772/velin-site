@@ -278,6 +278,14 @@ select {
   --drawer-easing: var(--ease-drawer);
 }
 
+.shop-dialog.search-dialog,
+.shop-dialog.search-dialog::backdrop {
+  --drawer-fade-in: 1240ms;
+  --drawer-slide-in: 1540ms;
+  --drawer-shade-in: 1240ms;
+  --drawer-easing: var(--ease-search-in);
+}
+
 .shop-dialog::backdrop {
   background: #211a1570;
   transition: opacity var(--drawer-shade-in, 340ms) var(--drawer-easing, var(--ease-arrival));

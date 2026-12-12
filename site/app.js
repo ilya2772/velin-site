@@ -216,13 +216,6 @@
     }
   }
 
-  function placeMenuUnderTrigger() {
-    if (!activeMenu || menuTrigger?.dataset.context !== 'desktop') return;
-    const view = menuPanels.find(panel => panel.dataset.menuView === activeMenu);
-    const inset = menuTrigger.getBoundingClientRect().left - menuContent.getBoundingClientRect().left;
-    view?.style.setProperty('--menu-trigger-inset', `${Math.max(6, inset)}px`);
-  }
-
   function showMenu(id, trigger, fromHover = false) {
     if (activeMenu === id) return;
     stopWheelGlide();
@@ -246,7 +239,6 @@
     document.body.classList.add('menu-open');
     header.classList.remove('header-hidden', 'menu-quick-close');
     header.classList.add('menu-open');
-    placeMenuUnderTrigger();
     updateMenuButtons();
   }
 
@@ -1563,10 +1555,7 @@
   }
 
   narrowNavigation.addEventListener('change', () => closeMenu());
-  window.addEventListener('resize', () => {
-    placeMenuUnderTrigger();
-    main.querySelectorAll('.selected-rail').forEach(syncSelection);
-  }, { passive: true });
+  window.addEventListener('resize', () => main.querySelectorAll('.selected-rail').forEach(syncSelection), { passive: true });
   window.addEventListener('popstate', navigateRoute);
   window.addEventListener('hashchange', navigateRoute);
   requestedEntry = renderedEntry = entryForCurrentRoute();
