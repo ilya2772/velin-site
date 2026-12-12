@@ -888,7 +888,7 @@
       </div>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
+          <img class="bracelet-campaign-portrait" src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
