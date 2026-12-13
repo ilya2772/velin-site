@@ -745,3 +745,49 @@ select {
   box-shadow: 0 1px var(--line);
 }
 .ring-guide tbody button { scroll-margin-top: 4rem; }
+
+/* Diamond grading reports */
+.piece-specs { margin-bottom: 0; }
+.diamond-reports {
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: .875rem;
+  line-height: 1.55;
+}
+.diamond-reports summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2rem 1fr auto;
+  gap: .65rem;
+  min-height: 3.25rem;
+  padding: .65rem .3rem .65rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.diamond-reports summary svg { width: 1.2rem; height: 1.2rem; }
+.diamond-reports summary::-webkit-details-marker { display: none; }
+.diamond-reports summary::after {
+  content: '';
+  width: .43rem;
+  height: .43rem;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  transform: translateY(-.1rem) rotate(45deg);
+}
+.diamond-reports[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.diamond-reports summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.report-body { color: var(--muted); padding-bottom: .65rem; overflow-wrap: anywhere; }
+.report-body h3 { margin: 1rem 0 .45rem; color: var(--ink); font: 400 1.25rem/1.3 var(--serif); }
+.report-body p + p { margin-top: .6rem; }
+.report-status { color: var(--ink); }
+.report-links { display: flex; gap: 1.5rem; }
+.report-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}

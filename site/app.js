@@ -451,6 +451,7 @@
     if (!event.target.closest('[data-language]')) return;
     stopWheelGlide();
     const position = window.scrollY;
+    const reportsOpen = main.querySelector('.diamond-reports')?.open;
     const size = main.querySelector('.piece-form select[name=size]')?.value;
     const metal = main.querySelector('.piece-form select[name=metal]')?.value;
     const language = getLocale() === 'ru' ? 'en' : 'ru';
@@ -466,6 +467,10 @@
       renderChrome();
       renderedEntry = requestedEntry;
       renderRoute(true, position);
+      if (reportsOpen) {
+        main.querySelector('.diamond-reports')?.setAttribute('open', '');
+        window.scrollTo({ top: position, behavior: 'instant' });
+      }
       const sizeSelect = main.querySelector('.piece-form select[name=size]');
       if (sizeSelect && size) sizeSelect.value = size;
       const metalSelect = main.querySelector('.piece-form select[name=metal]');

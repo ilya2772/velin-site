@@ -2,6 +2,18 @@
   'use strict';
 
   const russian = {
+    "Diamond certificates": "Сертификаты бриллиантов",
+    "No lab report is published for this piece.": "Для этого украшения заключение лаборатории не опубликовано.",
+    "Report numbers": "Номера заключений",
+    "A laboratory report describes the diamond examined. It may list carat weight, colour, clarity and cut.": "В заключении лаборатория описывает исследованный бриллиант. В нём могут быть указаны масса в каратах, цвет, чистота и огранка.",
+    "What to check": "Что сверить",
+    "Compare the report with the centre stone\u2019s origin, shape and weight.": "Сверьте с заключением происхождение, форму и массу центрального камня.",
+    "For a report on one stud, use the weight of one diamond. Check each stone separately.": "Если заключение выдано на один бриллиант, сверяйте массу каждого камня отдельно.",
+    "The listed weight is an average. For an individual report, check the exact weight of the stone it covers.": "В карточке указана средняя масса камня. Для сверки с индивидуальным заключением нужна точная масса конкретного бриллианта.",
+    "The listed weight covers several diamonds. Check whether the report covers one stone or the whole piece.": "В карточке указана общая масса нескольких бриллиантов. Уточните, на что выдано заключение — на один камень или на всё украшение.",
+    "If you have a report, enter its number on the issuing laboratory\u2019s website.": "Если у вас есть заключение, введите его номер на сайте выдавшей его лаборатории.",
+    "Check a {lab} report (opens in a new tab)": "Проверить заключение {lab} (откроется в новой вкладке)",
+    "Catalogue weight": "Масса по каталогу",
     "Silver": "Серебро",
     "Choose metal": "Выберите металл",
     "The photos show {metal}. Other metals are available to request.": "На фото: {metal}. Другой металл можно указать в запросе.",

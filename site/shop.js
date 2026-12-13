@@ -396,6 +396,48 @@
     return entrance;
   }
 
+  const reportCheckers = {
+    GIA: 'https://www.gia.edu/report-check-landing',
+    IGI: 'https://lookup.igi.org/index.php/verify-your-report'
+  };
+
+  function diamondReports(product, display) {
+    // Only list laboratory references explicitly supplied for this product.
+    const reports = (product.reports ?? []).filter(report =>
+      Object.hasOwn(reportCheckers, report.lab) && report.number?.trim());
+    let guidance = 'The listed weight covers several diamonds. Check whether the report covers one stone or the whole piece.';
+    if (product.weight.includes('center stone')) {
+      guidance = 'Compare the report with the centre stone’s origin, shape and weight.';
+    } else if (product.category === 'diamond-studs') {
+      guidance = 'For a report on one stud, use the weight of one diamond. Check each stone separately.';
+    } else if (product.weight.includes('on average')) {
+      guidance = 'The listed weight is an average. For an individual report, check the exact weight of the stone it covers.';
+    }
+
+    return `<details class="diamond-reports">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+          <path d="M4 2h11l5 5v15H4zM15 2v5h5M8 18h8M9 10h6l2 2-5 4-5-4zM7 12h10"/>
+        </svg>
+        ${t('Diamond certificates')}
+      </summary>
+      <div class="report-body">
+        ${reports.length ? `<h3>${t('Report numbers')}</h3>${reports.map(({ lab, number }) =>
+          `<p>${lab} · ${escapeHTML(number)}</p>`).join('')}` :
+          `<p class="report-status">${t('No lab report is published for this piece.')}</p>`}
+        <p>${t('A laboratory report describes the diamond examined. It may list carat weight, colour, clarity and cut.')}</p>
+        <h3>${t('What to check')}</h3>
+        <p>${t('Catalogue weight')} · ${escapeHTML(display.weight)}</p>
+        <p>${t(guidance)}</p>
+        <p>${t('If you have a report, enter its number on the issuing laboratory’s website.')}</p>
+        <div class="report-links">
+          ${Object.entries(reportCheckers).map(([lab, url]) =>
+            `<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${t('Check a {lab} report (opens in a new tab)', { lab })}">${lab}<span aria-hidden="true">↗</span></a>`).join('')}
+        </div>
+      </div>
+    </details>`;
+  }
+
   function renderProduct(outlet, id) {
     const product = products.find(item => item.id === id);
     if (!product) {
@@ -438,6 +480,7 @@
                 <div><dt>${t('Color')}</dt><dd>${escapeHTML(display.color)}</dd></div>
                 <div><dt>${t('Metal')}</dt><dd>${escapeHTML(display.metal)}</dd></div>
               </dl>
+              ${diamondReports(product, display)}
               <form class="piece-form">
                 <label class="size-control"><span>${t('Choose metal')}</span><select name="metal" aria-describedby="piece-material-note">
                   ${[product.metal, ...metalOptions.filter(metal => metal !== product.metal)].map(metal =>
