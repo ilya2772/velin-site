@@ -65,6 +65,18 @@ select {
   background-color: transparent;
 }
 
+.collection-filter {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+  margin-right: 1rem;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
 .catalog-results-bar {
   display: flex;
   min-height: 3.2rem;
@@ -272,10 +284,10 @@ select {
 .shop-dialog:is(.search-dialog, .bag-dialog),
 .shop-dialog:is(.search-dialog, .bag-dialog)::backdrop {
   --drawer-offset: 100%;
-  --drawer-fade-in: 1240ms;
-  --drawer-slide-in: 1540ms;
-  --drawer-shade-in: 1240ms;
-  --drawer-out: var(--drawer-slide-in);
+  --drawer-fade-in: 300ms;
+  --drawer-slide-in: 380ms;
+  --drawer-shade-in: 280ms;
+  --drawer-out: 260ms;
   --drawer-exit-easing: var(--ease-soft-start);
   --drawer-easing: var(--ease-soft-start);
 }

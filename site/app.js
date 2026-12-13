@@ -918,9 +918,9 @@
           <nav class="opening-stories" aria-label="${t('Featured jewellery collections')}">
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
-                <img src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" loading="lazy" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-tennis" src="${story.tennis}" alt="" width="1254" height="1254" loading="lazy" fetchpriority="low" decoding="async">
+                <img class="opening-story-yellow" data-src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-cognac" data-src="${story.cognac}" alt="" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-tennis" data-src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
           </nav>
@@ -1117,7 +1117,18 @@
       }
     }
 
+    function loadStories(next) {
+      const crop = campaigns[next].crop;
+      const palette = crop === 'tennis' ? 'tennis' :
+        next === 0 && !desktopViewport.matches ? 'yellow' : 'cognac';
+      for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
+        image.src = image.dataset.src;
+        image.removeAttribute('data-src');
+      }
+    }
+
     function preload(next) {
+      loadStories(next);
       if (!decoded.has(next)) {
         const image = images[next];
         if (!image.hasAttribute('src')) image.src = campaigns[next].image;
@@ -1170,7 +1181,7 @@
       const formats = campaigns[0].video;
       const desktop = desktopViewport.matches;
       const video = desktop ? desktopOpening.video : formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = video.startsWith('data:') ? video : `${video}?v=opening-film-20261212`;
+      const source = video.startsWith('data:') ? video : `${video}?v=speed-20261213`;
       const economicalConnection = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
       const filmOnStage = index === 0 || outgoing === scenes[0];
       if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection && motionAllowed()) {
@@ -1244,7 +1255,7 @@
         markers[index].setAttribute('aria-pressed', 'true');
         header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
       }
-      preload(nextAvailable());
+      if (index !== 0) preload(nextAvailable());
       syncPlayback();
     }
 
@@ -1290,6 +1301,7 @@
       markers[0].setAttribute('aria-label', t('Show {title}', { title: t(scene.title) }));
     }
     function desktopChanged() {
+      if (index === 0) loadStories(0);
       updateOpeningVariant();
       syncPlayback();
     }
@@ -1341,7 +1353,7 @@
     }, { threshold: [0, .001] });
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
-    preload(1);
+    loadStories(0);
     updateOpeningVariant();
     updateToggle();
 

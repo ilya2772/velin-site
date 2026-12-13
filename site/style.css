@@ -41,11 +41,11 @@
   --header-height: calc(var(--header-bar-height) + var(--safe-top));
   --motion-feedback: 180ms;
   --motion-control: 300ms;
-  --menu-duration: 740ms;
-  --menu-exit-duration: 460ms;
-  --menu-slide-duration: 1040ms;
+  --menu-duration: 400ms;
+  --menu-exit-duration: 300ms;
+  --menu-slide-duration: 320ms;
   --menu-text-duration: 720ms;
-  --language-motion-duration: 1320ms;
+  --language-motion-duration: 400ms;
   --language-entry-offset: clamp(24px, 4vw, 56px);
   --ease-soft-start: cubic-bezier(.44,0,.24,1);
   --route-duration: 460ms;
@@ -413,7 +413,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 .menu-links {
   --row-count-for-delay: max(1, var(--row-count) - 1);
-  --row-enter-step: min(65ms, 215ms / var(--row-count-for-delay));
+  --row-enter-step: min(35ms, 140ms / var(--row-count-for-delay));
   --row-exit-step: min(25ms, 75ms / var(--row-count-for-delay));
   display: grid;
   justify-items: start;
@@ -454,8 +454,8 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   opacity: 1;
   transform: translateY(0);
   transition:
-    transform var(--menu-text-duration) var(--ease-arrival),
-    opacity 520ms var(--ease-arrival);
+    transform 380ms var(--ease-arrival),
+    opacity 300ms var(--ease-arrival);
   transition-delay: calc(var(--row-start) + var(--row-in) * var(--row-enter-step));
 }
 
@@ -472,7 +472,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 #site-header:is(.menu-open, .menu-sliding-closed) .menu-view.is-current .menu-feature {
   opacity: 1;
-  transition: opacity 690ms var(--ease-arrival) var(--row-start);
+  transition: opacity 380ms var(--ease-arrival) var(--row-start);
 }
 
 .menu-feature img {
@@ -1619,7 +1619,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 .site-content {
   --guide-height: 0px;
-  --footer-height: 11rem;
+  --footer-height: 0px;
   position: relative;
   isolation: isolate;
   background-color: var(--paper);

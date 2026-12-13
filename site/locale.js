@@ -72,6 +72,7 @@
     "Category": "Категория",
     "Choose a length": "Выберите длину",
     "Choose a size": "Выберите размер",
+    "Clear search": "Очистить поиск",
     "Clear search and filters": "Очистить поиск и фильтры",
     "Close": "Закрыть",
     "Close menu": "Закрыть меню",

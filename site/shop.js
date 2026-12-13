@@ -57,7 +57,9 @@
   }
 
   function indexText(value) {
-    return value.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}.]+/gu, ' ').trim();
+    return value.toLowerCase().replace(/ё/g, 'е')
+      .replace(/(\d),(?=\d)/g, '$1.')
+      .match(/\d+(?:\.\d+)?|\p{L}+/gu) ?? [];
   }
 
   function matchesSearch(product, query) {
@@ -66,7 +68,11 @@
     const category = categories.find(item => item.id === product.category)?.label ?? '';
     const haystack = indexText([...fields.map(key => product[key]), ...fields.map(key => translated[key]),
       category, t(category, {}, 'ru')].join(' '));
-    return indexText(query).split(/\s+/).every(word => haystack.includes(word));
+    if (!query.trim()) return true;
+    const terms = indexText(query);
+    return terms.length > 0 && terms.every(term => /^\d/.test(term)
+      ? haystack.some(token => Number(token) === Number(term))
+      : haystack.some(token => token.includes(term)));
   }
 
   function filterProducts(parameters) {
@@ -187,6 +193,7 @@
               </select>
             </label>`).join('')}
         </form>
+        <div class="collection-filters"></div>
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
           <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
@@ -212,6 +219,15 @@
     const grid = section.querySelector('.catalog-grid');
     const empty = section.querySelector('.catalog-empty');
     const reset = section.querySelector('.filter-reset');
+    const collections = section.querySelector('.collection-filters');
+    const campaignFilters = { colored: 'Colored Diamonds', new: 'New Arrivals' };
+    collections.addEventListener('click', event => {
+      const button = event.target.closest('[data-collection-filter]');
+      if (!button) return;
+      parameters.delete(button.dataset.collectionFilter);
+      refresh(true);
+      title.focus({ preventScroll: true });
+    });
     let resultsFade;
     let entrance;
     const cards = document.createElement('template');
@@ -230,7 +246,13 @@
       const collectionTitle = colored ? 'Colored Diamonds' : origin ?? 'All Jewellery';
 
       for (const { key } of filterFields) filters.elements.namedItem(key).value = parameters.get(key) ?? '';
-      const activeFilters = filterFields.filter(({ key }) => parameters.get(key)).length;
+      const campaigns = Object.keys(campaignFilters).filter(key => parameters.get(key) === '1');
+      collections.innerHTML = campaigns.map(key => {
+        const name = t(campaignFilters[key]);
+        return `<button type="button" class="collection-filter" data-collection-filter="${key}"
+          aria-label="${escapeHTML(t('Remove {name}', { name }))}">${escapeHTML(name)} ×</button>`;
+      }).join('');
+      const activeFilters = campaigns.length + filterFields.filter(({ key }) => parameters.get(key)).length;
       filterCount.textContent = String(activeFilters);
       filterCount.hidden = !activeFilters;
       title.textContent = query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
@@ -239,7 +261,8 @@
       intro.textContent = query ? '' : t(category?.description ?? overview);
       intro.hidden = !intro.textContent;
       count.textContent = countLabel('pieces', items.length);
-      reset.hidden = !parameters.size;
+      reset.hidden = !activeFilters && !query;
+      reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
       empty.hidden = items.length > 0;
       grid.replaceChildren(...items.map(product => cardByProduct.get(product)));
 
@@ -263,14 +286,20 @@
 
     filters.addEventListener('change', event => {
       const { name, value } = event.target;
+      if (name === 'category') {
+        for (const key of Object.keys(campaignFilters)) parameters.delete(key);
+      }
+      if (name === 'color') parameters.delete('colored');
       if (value) parameters.set(name, value);
       else parameters.delete(name);
       refresh(true);
     });
     filters.addEventListener('submit', event => event.preventDefault());
 
-    function resetFilters() {
-      for (const key of [...parameters.keys()]) parameters.delete(key);
+    function resetFilters(clearSearch) {
+      for (const key of [...parameters.keys()]) {
+        if (clearSearch || key !== 'q') parameters.delete(key);
+      }
       refresh(true);
       if (filterToggle.getClientRects().length && filterToggle.getAttribute('aria-expanded') === 'false') {
         filterToggle.focus();
@@ -279,8 +308,8 @@
       }
     }
 
-    reset.addEventListener('click', resetFilters);
-    empty.querySelector('[data-reset]').addEventListener('click', resetFilters);
+    reset.addEventListener('click', () => resetFilters(filterCount.hidden));
+    empty.querySelector('[data-reset]').addEventListener('click', () => resetFilters(true));
     refresh(false);
     if (stagger) entrance = prepareCatalogEntrance(grid);
     return entrance;
