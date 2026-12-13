@@ -13,6 +13,18 @@
 
   const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 
+  const heart = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5 3.8 12C-1 6.7 6.2.1 11 5.2l1 1.1 1-1.1C17.8.1 25 6.7 20.2 12Z"/></svg>';
+
+  function favouriteButton(product) {
+    return `<button type="button" class="favourite-button" data-favourite="${escapeHTML(product.id)}"
+      aria-label="${escapeHTML(favouriteLabel(product))}" aria-pressed="${favourites.has(product.id)}">${heart}</button>`;
+  }
+
+  function favouriteLabel(product) {
+    const action = favourites.has(product.id) ? 'Remove from favourites' : 'Save to favourites';
+    return `${t(action)} · ${productText(product).name}`;
+  }
+
   function renderCards(items, shelf = 'catalog') {
     return items.map(product => {
       const { name, alt, origin, weight } = productText(product);
@@ -31,6 +43,7 @@
             <p class="card-price" id="piece-price-${cardId}">${price(product)}</p>
           </div>
         </a>
+        ${favouriteButton(product)}
         ${product.price === null ? '' : `
           <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}"
             aria-label="${escapeHTML(t('Add to Bag'))} · ${escapeHTML(name)}">${t('Add to Bag')}</button>`}
@@ -265,6 +278,7 @@
       reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
       empty.hidden = items.length > 0;
       grid.replaceChildren(...items.map(product => cardByProduct.get(product)));
+      syncHearts(grid);
 
       if (updateURL) {
         resultsFade?.cancel();
@@ -333,6 +347,7 @@
             <div class="piece-stage" data-view="studio">
               <img class="piece-photo piece-image" data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
               <img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">
+              ${favouriteButton(product)}
             </div>
             <div class="gallery-controls" role="group" aria-label="${t('Product views')}">
               <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
@@ -529,6 +544,85 @@
   const storageKey = 'velin.bag.v1';
   const productById = new Map(products.map(product => [product.id, product]));
 
+  const favouritesKey = 'velin.favourites.v1';
+  let persistent = true;
+  let favourites = readFavourites();
+
+  function readFavourites() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(favouritesKey) || '[]');
+      if (Array.isArray(ids)) return new Set(ids.filter(id => productById.has(id)));
+    } catch {
+      persistent = false;
+    }
+    return new Set();
+  }
+
+  function syncHearts(container) {
+    for (const button of container.querySelectorAll('[data-favourite]')) {
+      const id = button.dataset.favourite;
+      button.setAttribute('aria-pressed', String(favourites.has(id)));
+      button.setAttribute('aria-label', favouriteLabel(productById.get(id)));
+    }
+  }
+
+  function syncFavourites() {
+    const link = document.querySelector('[data-favourites-link]');
+    const count = link.querySelector('.favourites-count');
+    count.hidden = !favourites.size;
+    count.textContent = String(favourites.size);
+    link.setAttribute('aria-label', favourites.size
+      ? `${t('Favourites')}, ${countLabel('pieces', favourites.size)}` : t('Favourites'));
+    const page = document.querySelector('.favourites-page');
+    if (page) {
+      const items = [...favourites].reverse().map(id => productById.get(id));
+      const grid = page.querySelector('.catalog-grid');
+      grid.innerHTML = renderCards(items, 'favourites');
+      prepareCardImages(grid);
+      page.querySelector('.catalog-empty').hidden = !!items.length;
+      page.querySelector('[role=status]').textContent = items.length
+        ? `${countLabel('pieces', items.length)} · ${t(persistent ? 'Saved in this browser' : 'Available until you close this page')}`
+        : t('Tap the heart on a piece to save it here.');
+    } else {
+      syncHearts(document);
+    }
+  }
+
+  function renderFavourites(outlet) {
+    outlet.innerHTML = `
+      <section class="shop-page favourites-page">
+        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><span aria-current="page">${t('Favourites')}</span></nav>
+        <div class="catalog-intro"><h1 tabindex="-1">${t('Favourites')}</h1><p role="status"></p></div>
+        <div class="product-grid catalog-grid"></div>
+        <div class="catalog-empty" hidden><a class="solid-button" href="#/shop">${t('Explore Jewellery')}</a></div>
+      </section>`;
+    syncFavourites();
+  }
+
+  function toggleFavourite(button) {
+    const id = button.dataset.favourite;
+    const page = button.closest('.favourites-page');
+    const index = page ? [...page.querySelectorAll('[data-favourite]')].indexOf(button) : -1;
+    if (!favourites.delete(id)) favourites.add(id);
+    try {
+      localStorage.setItem(favouritesKey, JSON.stringify([...favourites]));
+      persistent = true;
+    } catch {
+      persistent = false;
+    }
+    syncFavourites();
+    if (page) {
+      const buttons = page.querySelectorAll('[data-favourite]');
+      (buttons[index] ?? buttons[index - 1] ?? page.querySelector('.catalog-empty a')).focus({ preventScroll: true });
+    }
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== favouritesKey && event.key !== null) return;
+    favourites = readFavourites();
+    syncFavourites();
+  });
+
   function validSize(product, size) {
     return product.sizes.length ? product.sizes.includes(size) : size === 'One size';
   }
@@ -690,9 +784,11 @@
   }
 
   document.querySelector('#main-content').addEventListener('click', event => {
+    const heartButton = event.target.closest('[data-favourite]');
+    if (heartButton) return toggleFavourite(heartButton);
     const button = event.target.closest('[data-quick-add]');
     if (button) quickAdd(productById.get(button.dataset.quickAdd));
   });
 
-  window.VelinShop = { renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
+  window.VelinShop = { heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
 })();

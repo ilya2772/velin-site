@@ -530,3 +530,75 @@ select {
   .bag-dialog .dialog-shell { height: auto; min-height: 100%; padding-bottom: 0; }
   .bag-list { overflow: visible; }
 }
+
+/* Saved pieces */
+.product-card { position: relative; }
+.favourite-button, .favourites-link {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.favourite-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #38281f;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.favourite-button::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #fcf9f2e8;
+}
+.favourite-button svg, .favourites-link svg {
+  position: relative;
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  fill: transparent;
+  transition: fill 180ms ease, transform 180ms ease;
+}
+.favourite-button[aria-pressed="true"] svg { color: #873e31; fill: currentColor; }
+.favourite-button:active svg { transform: scale(.86); }
+.favourite-button:focus-visible { outline-offset: -4px; }
+.favourites-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+.favourites-link[aria-current] svg { fill: currentColor; }
+.favourites-page .catalog-empty { text-align: left; padding-block: 0; }
+@media (min-width: 1021px) {
+  .header-tools { gap: clamp(.55rem, 1.5vw, 1.8rem); }
+}
+@media (max-width: 700px) {
+  .header-tools { display: contents; }
+  .header-rail {
+    grid-template-columns: auto auto minmax(0, 1fr) repeat(3, auto);
+    gap: 0;
+    padding-inline: max(.45rem, var(--safe-left)) max(.45rem, var(--safe-right));
+  }
+  .header-rail .wordmark { justify-self: center; }
+  .header-rail .mobile-menu { order: -2; justify-content: center; min-width: 44px; }
+  .header-rail .language-toggle { order: -1; }
+  .mobile-menu > span:last-child { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+}
+@media (max-width: 380px) {
+  .header-rail .mobile-menu, .header-tools .nav-button { min-width: 11.6vw; width: 11.6vw; }
+  .header-rail .wordmark { font-size: 4.65vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .favourite-button svg, .favourites-link svg { transition: none; }
+  .favourite-button:active svg { transform: none; }
+}

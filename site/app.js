@@ -349,6 +349,9 @@
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
             <span class="header-tool-label">${t('Search')}</span>
           </button>
+          <a class="nav-button favourites-link" href="#/favourites" data-favourites-link>
+            ${shop.heart}<span class="favourites-count" hidden></span>
+          </a>
           <button type="button" class="nav-button" data-bag>
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z M9 9V7a3 3 0 0 1 6 0v2"/></svg>
             <span class="header-tool-label">${t('Bag')}</span><span class="bag-count" hidden></span>
@@ -440,6 +443,7 @@
     document.querySelector('.skip-link').textContent = t('Skip to content');
     document.querySelector('meta[name="description"]').content = t('Explore diamond rings, bracelets, necklaces, pendants and earrings.');
     shop.syncBag();
+    shop.syncFavourites();
     updateMenuButtons();
   }
 
@@ -1662,6 +1666,7 @@
     stopWheelGlide();
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
+    else if (path === '/favourites') shop.renderFavourites(main);
     else if (path === '/shop') {
       activeSection = parameters.has('category') || (!parameters.has('origin') && !parameters.has('colored')) ? 'jewellery' : 'diamonds';
       catalogEntrance = shop.renderCatalog(main, parameters, { stagger: staggerCatalog });
@@ -1680,6 +1685,9 @@
     }
     layoutAtmosphere();
     const heading = main.querySelector('h1');
+    const favouritesLink = header.querySelector('[data-favourites-link]');
+    if (path === '/favourites') favouritesLink.setAttribute('aria-current', 'page');
+    else favouritesLink.removeAttribute('aria-current');
     const pageTitle = activeSection === 'about' ? t('About') : heading?.textContent ?? t('Diamond Jewellery');
     document.title = isHome ? `${brand} | ${t('Diamond Jewellery')}` : `${pageTitle} | ${brand}`;
     updateMenuButtons();
