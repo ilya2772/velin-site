@@ -1683,7 +1683,7 @@
       catalogEntrance = shop.renderCatalog(main, parameters, { stagger: staggerCatalog });
     } else if (path.startsWith('/piece/')) {
       activeSection = 'jewellery';
-      shop.renderProduct(main, path.slice('/piece/'.length));
+      shop.renderProduct(main, path.slice('/piece/'.length), parameters.get('metal'));
     } else if (path === '/about' || path === '/atelier' || path === '/journal') {
       activeSection = path.slice(1);
       articleHeading = renderStory(activeSection, parameters.get('section'));
