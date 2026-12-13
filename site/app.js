@@ -1651,7 +1651,7 @@
   function renderRoute(initial = false, restoredPosition, dissolve = false, staggerCatalog = false) {
     routeFade?.cancel();
     routeFade = null;
-    document.querySelector('.shop-dialog[open]')?.close();
+    document.querySelectorAll('.shop-dialog[open]').forEach(dialog => dialog.close());
     releaseRingViewer?.();
     releaseRingViewer = undefined;
     releaseStoryReveal?.();

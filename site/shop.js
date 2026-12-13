@@ -495,6 +495,7 @@
       action.textContent = t(enquiry ? 'Enquire' : 'Add to Bag');
       if (checkout) checkout.hidden = enquiry;
     });
+    bindRingGuide(form, product);
     form.addEventListener('submit', event => {
       event.preventDefault();
       const size = new FormData(form).get('size') ?? 'One size';
@@ -519,15 +520,62 @@
     return `${endpoints.map(millimeters).join('–')} ${t('mm')}`;
   }
 
+  // Approximate inside diameter and circumference (mm), keyed by US size.
+  // https://www.tiffany.com/client-services/size-guide.html/
+  const ringMeasurements = {
+    '4': [14.9, 46.8], '4.5': [15.3, 48.0], '5': [15.7, 49.3],
+    '5.5': [16.1, 50.6], '6': [16.5, 51.9], '6.5': [16.9, 53.1],
+    '7': [17.3, 54.4], '7.5': [17.7, 55.7], '8': [18.1, 57.0],
+    '8.5': [18.5, 58.3], '9': [18.9, 59.5]
+  };
+
   function sizeControl(product) {
     if (!product.sizes.length) return '';
-    return `<label class="size-control"><span>${t(product.sizeLabel)}</span><select name="size" required>
-      <option value="" selected disabled>${t(product.sizePrompt)}</option>
-      ${product.sizes.map(size => {
+    const ring = ['rings', 'eternity-bands'].includes(product.category);
+    return `<div class="size-control${ring ? ' ring-control' : ''}">
+      <label for="piece-size">${t(product.sizeLabel)}</label>
+      ${ring ? `<button type="button" class="size-guide-link" aria-haspopup="dialog">${t('Size guide')}</button>` : ''}
+      <select id="piece-size" name="size" required>
+        <option value="" selected disabled>${t(product.sizePrompt)}</option>
+        ${product.sizes.map(size => {
         const metric = product.sizeLabel === 'Length' ? ` · ${millimeters(size)} ${t('mm')}` : '';
         return `<option value="${escapeHTML(size)}">${escapeHTML(formatSize(size) + metric)}</option>`;
       }).join('')}
-    </select></label>`;
+      </select>
+    </div>`;
+  }
+
+  function bindRingGuide(form, product) {
+    const trigger = form.querySelector('.size-guide-link');
+    if (!trigger) return;
+    const select = form.elements.namedItem('size');
+    trigger.addEventListener('click', () => {
+      const guide = openDialog('ring-guide', 'ring-guide', t('Ring size guide'), `
+        <div class="measure-ring">
+          <svg aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="currentColor">
+            <circle cx="40" cy="40" r="37"/><circle cx="40" cy="40" r="30"/>
+            <path d="M10 40h60M16 36l-6 4 6 4m48-8 6 4-6 4"/>
+          </svg>
+          <p>${t('Measure across the centre of a ring that fits, from one inside edge to the other. Or wrap a paper strip around your finger and measure the length to the overlap.')}</p>
+        </div>
+        <p class="guide-hint">${t('Choose the closest row to set your size. Measurements are approximate.')}</p>
+        <table aria-label="${t('Ring size guide')}">
+          <thead><tr><th scope="col">US</th><th scope="col">${t('Diameter, mm')}</th><th scope="col">${t('Circumference, mm')}</th></tr></thead>
+          <tbody>${product.sizes.filter(size => ringMeasurements[size]).map(size => {
+            const [diameter, circumference] = ringMeasurements[size].map(value => formatSize(value.toFixed(1)));
+            return `<tr><th scope="row"><button type="button" data-size="${size}" aria-pressed="${select.value === size}"
+              aria-label="${t('Select US size {size}', { size: formatSize(size) })}">${formatSize(size)}</button></th>
+              <td>${diameter}</td><td>${circumference}</td></tr>`;
+          }).join('')}</tbody>
+        </table>`);
+      guide.querySelector('tbody').addEventListener('click', event => {
+        const row = event.target.closest('tr');
+        if (!row) return;
+        select.value = row.querySelector('button').dataset.size;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        dismissDialog(guide);
+      });
+    });
   }
 
   function quickAdd(product) {
@@ -549,6 +597,7 @@
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
       </form>`);
     const form = dialog.querySelector('form');
+    bindRingGuide(form, product);
     form.addEventListener('submit', event => {
       event.preventDefault();
       const size = new FormData(form).get('size');

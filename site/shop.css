@@ -690,3 +690,58 @@ select {
 
 .gallery-scale, .material-note { color: var(--muted); font-size: .82rem; line-height: 1.45; }
 .gallery-scale { margin-top: .8rem; }
+
+.size-control.ring-control {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 0;
+}
+.ring-control select { grid-column: 1 / -1; width: 100%; }
+.size-guide-link {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: .8125rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.ring-guide .dialog-heading { align-items: center; margin-bottom: 1rem; }
+.ring-guide .dialog-heading h2 { font-size: clamp(1.65rem, 7vw, 2.3rem); }
+.measure-ring { display: flex; align-items: center; gap: 1rem; }
+.measure-ring svg { width: 20%; flex: none; color: #825b44; }
+.measure-ring p, .guide-hint { font-size: .875rem; line-height: 1.5; }
+.guide-hint { color: var(--muted); margin: 1rem 0; }
+.ring-guide table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.ring-guide th { font-weight: 400; }
+.ring-guide thead th { padding: .6rem .2rem; font-size: .8rem; color: var(--muted); }
+.ring-guide tr { border-bottom: 1px solid var(--line); }
+.ring-guide tbody tr { cursor: pointer; }
+.ring-guide tbody button {
+  min-height: 44px;
+  min-width: 44px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.ring-guide tbody tr:has([aria-pressed="true"]) { background: var(--ink); color: var(--paper); }
+.ring-guide tbody tr:focus-within { outline: 1px solid currentColor; outline-offset: -3px; }
+@media (hover: hover) {
+  .ring-guide tbody tr:not(:has([aria-pressed="true"])):hover { background: #ede6dd; }
+}
+.ring-guide thead {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  box-shadow: 0 1px var(--line);
+}
+.ring-guide tbody button { scroll-margin-top: 4rem; }
