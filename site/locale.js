@@ -2,6 +2,21 @@
   'use strict';
 
   const russian = {
+    "Silver": "Серебро",
+    "Choose metal": "Выберите металл",
+    "The photos show {metal}. Other metals are available to request.": "На фото: {metal}. Другой металл можно указать в запросе.",
+    "No pieces match the current filters in {metal}.": "С текущими фильтрами изделий из выбранного металла ({metal}) нет.",
+    "Show all metals": "Показать все металлы",
+    "Compare": "Сравнить",
+    "Compare {name}": "Сравнить: {name}",
+    "Compare pieces": "Сравнить украшения",
+    "Selected for comparison": "Выбрано",
+    "Choose one more piece to compare": "Выберите ещё одно украшение для сравнения",
+    "Two pieces selected": "Выбрано два украшения",
+    "Carat weight": "Вес камня",
+    "Size": "Размер",
+    "Price": "Цена",
+    "mm": "мм",
     "18k Rose Gold": "Розовое золото 750 пробы",
     "18k White Gold": "Белое золото 750 пробы",
     "18k Yellow Gold": "Жёлтое золото 750 пробы",

@@ -2,7 +2,7 @@
   'use strict';
 
   const { brand, products, categories } = window.VelinData;
-  const { t, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
+  const { t, getLocale, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const price = (product, withCode = false) => product.price === null ? t('Price on request') : formatMoney(product.price, withCode);
   const pieceURL = product => `#/piece/${encodeURIComponent(product.id)}`;
@@ -24,6 +24,9 @@
     const action = favourites.has(product.id) ? 'Remove from favourites' : 'Save to favourites';
     return `${t(action)} · ${productText(product).name}`;
   }
+  const metalOptions = [...new Set(['Silver', '18k Yellow Gold', '18k White Gold', '18k Rose Gold', 'Platinum',
+    ...products.map(product => product.metal)])];
+  const comparison = new Set();
 
   function renderCards(items, shelf = 'catalog') {
     return items.map(product => {
@@ -47,6 +50,9 @@
         ${product.price === null ? '' : `
           <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}"
             aria-label="${escapeHTML(t('Add to Bag'))} · ${escapeHTML(name)}">${t('Add to Bag')}</button>`}
+        ${shelf === 'catalog' ? `
+          <button type="button" class="link-line card-compare" data-compare="${escapeHTML(product.id)}"
+            aria-label="${escapeHTML(t('Compare {name}', { name }))}" aria-pressed="false">${t('Compare')}</button>` : ''}
       </article>`;
     }).join('');
   }
@@ -100,10 +106,11 @@
   const filterFields = [
     { key: 'category', label: 'Category', values: categories.map(({ id, label }) => ({ value: id, label })) },
     ...[
-      ['origin', 'Diamond Origin'], ['cut', 'Cut'], ['color', 'Color'], ['metal', 'Metal']
+      ['origin', 'Diamond Origin'], ['cut', 'Cut'], ['color', 'Color']
     ].map(([key, label]) => ({
       key, label, values: Array.from(new Set(products.map(product => product[key]))).map(value => ({ value, label: value }))
-    }))
+    })),
+    { key: 'metal', label: 'Metal', values: metalOptions.map(value => ({ value, label: value })) }
   ];
 
   const catalogueIntroductions = {
@@ -211,10 +218,18 @@
           <p class="results-count" role="status"></p>
           <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
         </div>
+        <div class="comparison-bar" hidden>
+          <div class="comparison-picked">
+            <p data-compare-status role="status"></p>
+            <div class="comparison-names"></div>
+          </div>
+          <button type="button" class="solid-button" data-compare-open disabled>${t('Compare pieces')}</button>
+        </div>
         <div class="product-grid catalog-grid"></div>
         <div class="catalog-empty" hidden>
           <h2>${t('No pieces found')}</h2>
-          <p>${t('Try a different search or clear the filters.')}</p>
+          <p data-empty-message>${t('Try a different search or clear the filters.')}</p>
+          <button type="button" class="link-line" data-clear-metal hidden>${t('Show all metals')}</button>
           <button type="button" class="solid-button" data-reset>${t('Clear search and filters')}</button>
         </div>
       </section>`;
@@ -247,6 +262,46 @@
     cards.innerHTML = renderCards(products);
     const cardByProduct = new Map(products.map((product, index) => [product, cards.content.children[index]]));
     prepareCardImages(cards.content);
+    const comparisonBar = section.querySelector('.comparison-bar');
+    const compareStatus = comparisonBar.querySelector('[data-compare-status]');
+    const compareNames = comparisonBar.querySelector('.comparison-names');
+    const compareOpen = comparisonBar.querySelector('[data-compare-open]');
+
+    function syncComparison() {
+      const full = comparison.size === 2;
+      for (const card of grid.querySelectorAll('[data-compare]')) {
+        const selected = comparison.has(card.dataset.compare);
+        card.disabled = full && !selected;
+        card.setAttribute('aria-pressed', String(selected));
+        card.textContent = t(selected ? 'Selected for comparison' : 'Compare');
+      }
+      comparisonBar.hidden = !comparison.size;
+      compareOpen.disabled = !full;
+      compareStatus.textContent = t(full ? 'Two pieces selected' : 'Choose one more piece to compare');
+      compareNames.innerHTML = [...comparison].map(id => {
+        const { name } = productText(productById.get(id));
+        return `<button type="button" class="comparison-chip" data-compare-remove="${escapeHTML(id)}"
+          aria-label="${escapeHTML(t('Remove {name}', { name }))}">${escapeHTML(name)} <span aria-hidden="true">×</span></button>`;
+      }).join('');
+    }
+
+    grid.addEventListener('click', event => {
+      const button = event.target.closest('[data-compare]');
+      if (!button) return;
+      const id = button.dataset.compare;
+      if (!comparison.delete(id) && comparison.size < 2) comparison.add(id);
+      syncComparison();
+    });
+    compareNames.addEventListener('click', event => {
+      const button = event.target.closest('[data-compare-remove]');
+      if (!button) return;
+      const id = button.dataset.compareRemove;
+      comparison.delete(id);
+      syncComparison();
+      (grid.querySelector(`[data-compare="${CSS.escape(id)}"]`) ??
+        compareNames.querySelector('button') ?? title).focus({ preventScroll: true });
+    });
+    compareOpen.addEventListener('click', () => showComparison([...comparison].map(id => productById.get(id))));
 
     function refresh(updateURL) {
       if (updateURL) entrance?.stop();
@@ -277,8 +332,15 @@
       reset.hidden = !activeFilters && !query;
       reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
       empty.hidden = items.length > 0;
+      const metal = parameters.get('metal');
+      const noMetal = metalOptions.includes(metal) && !items.length;
+      empty.querySelector('[data-empty-message]').textContent = noMetal
+        ? t('No pieces match the current filters in {metal}.', { metal: t(metal) })
+        : t('Try a different search or clear the filters.');
+      empty.querySelector('[data-clear-metal]').hidden = !noMetal;
       grid.replaceChildren(...items.map(product => cardByProduct.get(product)));
       syncHearts(grid);
+      syncComparison();
 
       if (updateURL) {
         resultsFade?.cancel();
@@ -324,6 +386,11 @@
 
     reset.addEventListener('click', () => resetFilters(filterCount.hidden));
     empty.querySelector('[data-reset]').addEventListener('click', () => resetFilters(true));
+    empty.querySelector('[data-clear-metal]').addEventListener('click', () => {
+      parameters.delete('metal');
+      refresh(true);
+      title.focus({ preventScroll: true });
+    });
     refresh(false);
     if (stagger) entrance = prepareCatalogEntrance(grid);
     return entrance;
@@ -338,6 +405,8 @@
 
     const category = categories.find(item => item.id === product.category);
     const display = productText(product);
+    const length = lengthRange(product);
+    const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
 
     outlet.innerHTML = `
       <section class="shop-page piece-page">
@@ -353,6 +422,7 @@
               <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
               <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
             </div>
+            ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
           </div>
           <div class="piece-content">
             <div class="piece-summary">
@@ -369,6 +439,12 @@
                 <div><dt>${t('Metal')}</dt><dd>${escapeHTML(display.metal)}</dd></div>
               </dl>
               <form class="piece-form">
+                <label class="size-control"><span>${t('Choose metal')}</span><select name="metal" aria-describedby="piece-material-note">
+                  ${[product.metal, ...metalOptions.filter(metal => metal !== product.metal)].map(metal =>
+                    `<option value="${escapeHTML(metal)}">${escapeHTML(t(metal))}</option>`).join('')}
+                </select></label>
+                <p class="material-note" id="piece-material-note" role="status" hidden>${escapeHTML(t(
+                  'The photos show {metal}. Other metals are available to request.', { metal: display.metal }))}</p>
                 ${sizeControl(product)}
                 <button class="solid-button" type="submit" value="bag">${t(product.price === null ? 'Enquire' : 'Add to Bag')}</button>
                 ${product.price === null ? '' : `<button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>`}
@@ -406,11 +482,25 @@
     }
 
     const form = outlet.querySelector('.piece-form');
+    const material = form.elements.namedItem('metal');
+    const action = form.querySelector('[value="bag"]');
+    const checkout = form.querySelector('[value="checkout"]');
+    const materialNote = form.querySelector('.material-note');
+    const priceLabel = outlet.querySelector('.piece-price');
+    material.addEventListener('change', () => {
+      const alternate = material.value !== product.metal;
+      const enquiry = alternate || product.price === null;
+      materialNote.hidden = !alternate;
+      priceLabel.textContent = enquiry ? t('Price on request') : price(product, true);
+      action.textContent = t(enquiry ? 'Enquire' : 'Add to Bag');
+      if (checkout) checkout.hidden = enquiry;
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       const size = new FormData(form).get('size') ?? 'One size';
-      if (!validSize(product, size)) return;
-      if (product.price === null) openEnquiry(product, size);
+      const metal = material.value;
+      if (!validSize(product, size) || !metalOptions.includes(metal)) return;
+      if (product.price === null || metal !== product.metal) openEnquiry(product, size, metal);
       else {
         addToBag(product, size);
         openBag(event.submitter?.value === 'checkout');
@@ -418,11 +508,25 @@
     });
   }
 
+  function millimeters(size) {
+    return new Intl.NumberFormat(getLocale() === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })
+      .format(Number.parseFloat(size) * 25.4);
+  }
+
+  function lengthRange(product) {
+    if (product.sizeLabel !== 'Length') return '';
+    const endpoints = [...new Set([product.sizes[0], product.sizes.at(-1)])];
+    return `${endpoints.map(millimeters).join('–')} ${t('mm')}`;
+  }
+
   function sizeControl(product) {
     if (!product.sizes.length) return '';
     return `<label class="size-control"><span>${t(product.sizeLabel)}</span><select name="size" required>
       <option value="" selected disabled>${t(product.sizePrompt)}</option>
-      ${product.sizes.map(size => `<option value="${escapeHTML(size)}">${escapeHTML(formatSize(size))}</option>`).join('')}
+      ${product.sizes.map(size => {
+        const metric = product.sizeLabel === 'Length' ? ` · ${millimeters(size)} ${t('mm')}` : '';
+        return `<option value="${escapeHTML(size)}">${escapeHTML(formatSize(size) + metric)}</option>`;
+      }).join('')}
     </select></label>`;
   }
 
@@ -499,6 +603,32 @@
     return dialog;
   }
 
+  function showComparison(items) {
+    const pieces = items.map(product => ({ product, display: productText(product) }));
+    const rows = [
+      ['Price', ({ product }) => price(product, true)],
+      ['Cut', ({ display }) => display.cut],
+      ['Diamond Origin', ({ display }) => display.origin],
+      ['Carat weight', ({ display }) => display.weight],
+      ['Metal', ({ display }) => display.metal],
+      ['Size', ({ product }) => lengthRange(product) || (product.sizes.length
+        ? `${t(product.sizeLabel)} ${formatSize(product.sizes[0])}–${formatSize(product.sizes.at(-1))}`
+        : t('One size'))]
+    ];
+    const dialog = openDialog('piece-comparison', 'comparison-dialog', t('Compare pieces'), `
+      <table class="comparison-table">
+        <thead><tr><td></td>${pieces.map(({ product, display }) => `
+          <th scope="col"><a href="${pieceURL(product)}">
+            <img src="${escapeHTML(product.image)}" alt="" width="128" height="128" decoding="async">
+            ${escapeHTML(display.name)}
+          </a></th>`).join('')}</tr></thead>
+        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${t(label)}</th>
+          ${pieces.map(piece => `<td>${escapeHTML(value(piece))}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    `);
+    dialog.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
+  }
+
   function openSearch() {
     const activeQuery = location.hash.startsWith('#/shop?')
       ? new URLSearchParams(location.hash.split('?')[1]).get('q') ?? ''
@@ -523,8 +653,17 @@
       const query = input.value.trim();
       const results = query ? products.filter(product => matchesSearch(product, query)) : [];
       status.textContent = !query ? t('Browse by collection') : results.length ? countLabel('matches', results.length) : t('No pieces found. Try a different name, cut or metal.');
-      suggestions.innerHTML = query ? results.slice(0, 5).map(product => `
-        <li><a href="${pieceURL(product)}">${escapeHTML(productText(product).name)}</a></li>`).join('')
+      suggestions.innerHTML = query ? results.slice(0, 5).map(product => {
+        const { name, weight, metal } = productText(product);
+        return `<li><a class="search-piece" href="${pieceURL(product)}">
+          <img src="${escapeHTML(product.image)}" alt="" width="64" height="64" decoding="async">
+          <span class="search-piece-details">
+            <strong>${escapeHTML(name)}</strong>
+            <span class="search-piece-spec">${escapeHTML(weight)} · ${escapeHTML(metal)}</span>
+            <span>${escapeHTML(price(product, true))}</span>
+          </span>
+        </a></li>`;
+      }).join('')
         : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a></li>`).join('');
     }
 
@@ -535,7 +674,15 @@
       location.hash = query ? `#/shop?${new URLSearchParams({ q: query })}` : '#/shop';
     });
     suggestions.addEventListener('click', event => {
-      if (event.target.closest('a')) dialog.close();
+      const link = event.target.closest('a');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.classList.contains('search-piece')) {
+        const resultsURL = `#/shop?${new URLSearchParams({ q: input.value.trim() })}`;
+        if (location.hash !== resultsURL) {
+          try { history.pushState(null, '', resultsURL); } catch { /* The piece remains directly accessible. */ }
+        }
+      }
+      dialog.close();
     });
     input.addEventListener('input', suggest);
     suggest();
@@ -753,12 +900,13 @@
     if (startAtCheckout) heading.focus();
   }
 
-  function openEnquiry(product, size) {
+  function openEnquiry(product, size, metal) {
     const { name } = productText(product);
     const dialog = openDialog('piece-enquiry', 'enquiry-dialog', t('Enquire'), `
       <p class="prototype-note">${t('Demo enquiry. Your details stay in this browser.')}</p>
       <form class="enquiry-form">
         <label>${t('Piece')}<input name="piece" value="${escapeHTML(name)}" readonly></label>
+        <label>${t('Metal')}<input name="metal" value="${escapeHTML(t(metal))}" readonly></label>
         ${size !== 'One size' ? `<label>${t('Selected size')}<input name="size" value="${escapeHTML(formatSize(size))}" readonly></label>` : ''}
         <label>${t('Name')}<input name="name" autocomplete="name" required></label>
         <label>${t('Email')}<input name="email" type="email" autocomplete="email" required></label>

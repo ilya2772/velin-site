@@ -451,7 +451,8 @@
     if (!event.target.closest('[data-language]')) return;
     stopWheelGlide();
     const position = window.scrollY;
-    const size = main.querySelector('.piece-form select')?.value;
+    const size = main.querySelector('.piece-form select[name=size]')?.value;
+    const metal = main.querySelector('.piece-form select[name=metal]')?.value;
     const language = getLocale() === 'ru' ? 'en' : 'ru';
     const request = ++routeRequest;
     closeMenu(false, true);
@@ -465,8 +466,13 @@
       renderChrome();
       renderedEntry = requestedEntry;
       renderRoute(true, position);
-      const sizeSelect = main.querySelector('.piece-form select');
+      const sizeSelect = main.querySelector('.piece-form select[name=size]');
       if (sizeSelect && size) sizeSelect.value = size;
+      const metalSelect = main.querySelector('.piece-form select[name=metal]');
+      if (metalSelect && metal) {
+        metalSelect.value = metal;
+        metalSelect.dispatchEvent(new Event('change'));
+      }
       header.querySelector('[data-language]').focus({ preventScroll: true });
     }
 
