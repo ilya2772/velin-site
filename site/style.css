@@ -1783,13 +1783,15 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   .snow { display: none; }
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+@media (prefers-reduced-motion: no-preference) {
   .footer-atmosphere.is-drifting::before {
-    animation: footer-smoke-drift 4.8s var(--ease-flow) both;
+    animation: footer-smoke-drift 6s ease-in-out infinite alternate;
   }
 
   .footer-atmosphere.is-drifting span {
-    animation: footer-ember-rise calc(4.8s - var(--ember-delay)) linear var(--ember-delay) both;
+    /* Start partway through staggered cycles so the glow never fades out as a group. */
+    animation: footer-ember-rise calc(4.8s + 2 * var(--ember-delay)) linear
+      calc(-8 * var(--ember-delay)) infinite;
   }
 }
 
@@ -1799,10 +1801,10 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 @keyframes footer-ember-rise {
-  0% { opacity: calc(var(--ember-opacity) * .45); }
-  27% { opacity: var(--ember-opacity); }
+  0% { opacity: 0; transform: translate(0, 0) rotate(-48deg); }
+  25%, 55% { opacity: var(--ember-opacity); }
   100% {
-    opacity: calc(var(--ember-opacity) * .32);
+    opacity: 0;
     transform: translate(var(--ember-drift), calc(-1 * var(--ember-rise))) rotate(-33deg);
   }
 }
