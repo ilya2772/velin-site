@@ -956,7 +956,7 @@
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img class="opening-story-yellow" data-src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" decoding="async">
+                <img class="opening-story-alternate opening-story-cognac" data-src="${story.cognac}" alt="" decoding="async">
                 <img class="opening-story-alternate opening-story-tennis" data-src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
@@ -973,11 +973,11 @@
             <a class="link-line" href="#/heritage">${t('From Candlelight to Daylight')}</a>
           </div>
         </div>
-        <img src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
+        <img data-home-src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
       </section>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img class="bracelet-campaign-portrait" src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
+          <img class="bracelet-campaign-portrait" data-home-src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
@@ -1013,7 +1013,7 @@
         </div>
         ${categories.map(category => `
           <a class="collection" href="${categoryURL(category.id)}">
-            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(t(category.alt))}" width="640" height="640" loading="eager" decoding="async"></div>
+            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(t(category.alt))}" width="640" height="640" loading="lazy" decoding="async"></div>
             <span class="collection-label">${escapeHTML(t(category.label))}</span>
           </a>`).join('')}
       </section>
@@ -1098,9 +1098,24 @@
         ringOutlet.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       });
     }
+    // Horizontal rails can trigger native lazy loading well outside the viewport.
+    const photos = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        photos.unobserve(target);
+        for (const image of target.querySelectorAll('[data-home-src]')) {
+          image.src = image.dataset.homeSrc;
+          image.removeAttribute('data-home-src');
+        }
+      }
+    }, { rootMargin: '480px 0px' });
+    for (const section of main.querySelectorAll('.cognac-editorial, .bracelet-campaign, .selected-rail')) {
+      photos.observe(section);
+    }
     const stopCampaigns = startCarousel(hero, campaigns);
     const stopBraceletGallery = startBraceletGallery(main.querySelector('.bracelet-campaign'));
     stopCarousel = () => {
+      photos.disconnect();
       stopOpening();
       stopCampaigns();
       stopBraceletGallery();
@@ -1456,12 +1471,30 @@
       syncPlayback();
     }, { threshold: [0, .001] });
     observer.observe(element);
-    loadStories(index);
+    // Let the first film buffer before requesting the three tiles beneath it.
+    // Scroll intent, a blocked autoplay or slow video must never strand those tiles.
+    const pendingTiles = new AbortController();
+    const tileOptions = { signal: pendingTiles.signal, once: true, passive: true };
+    function primeTiles() {
+      pendingTiles.abort();
+      clearTimeout(tileTimer);
+      loadStories(index);
+    }
+    const tileTimer = setTimeout(primeTiles, 1500);
+    if (portraitViewport.matches || reducedMotion.matches || economicalConnection() || window.scrollY) {
+      primeTiles();
+    } else {
+      cognacFilm.addEventListener('playing', primeTiles, tileOptions);
+      cognacFilm.addEventListener('error', primeTiles, tileOptions);
+      for (const event of ['wheel', 'touchstart', 'scroll']) window.addEventListener(event, primeTiles, tileOptions);
+    }
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     syncPlayback();
 
     return () => {
       stopped = true;
+      pendingTiles.abort();
+      clearTimeout(tileTimer);
       film.pause();
       cognacFilm.pause();
       observer.disconnect();

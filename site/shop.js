@@ -170,6 +170,7 @@
   }
 
   function renderCards(items, shelf = 'catalog') {
+    const source = shelf === 'arrivals' || shelf === 'selected' ? 'data-home-src' : 'src';
     return items.map(product => {
       const { name, alt, origin, weight, metal } = productText(product);
       const cardId = escapeHTML(`${shelf}-${product.id}`);
@@ -178,7 +179,7 @@
         <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
             <img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">
           </div>
           <div class="card-caption">
