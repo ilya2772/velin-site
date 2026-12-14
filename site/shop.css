@@ -284,10 +284,10 @@ select {
 .shop-dialog:is(.search-dialog, .bag-dialog),
 .shop-dialog:is(.search-dialog, .bag-dialog)::backdrop {
   --drawer-offset: 100%;
-  --drawer-fade-in: 300ms;
-  --drawer-slide-in: 380ms;
-  --drawer-shade-in: 280ms;
-  --drawer-out: 260ms;
+  --drawer-fade-in: 1240ms;
+  --drawer-slide-in: 1540ms;
+  --drawer-shade-in: 1240ms;
+  --drawer-out: var(--drawer-slide-in);
   --drawer-exit-easing: var(--ease-soft-start);
   --drawer-easing: var(--ease-soft-start);
 }
