@@ -32,7 +32,7 @@
     featureFilm: { landscape: 'videos/a-letter-and-a-ring-landscape.mp4', portrait: 'videos/a-letter-and-a-ring-portrait.mp4' },
     crop: 'cognac', railInk: '#fffaf3'
   };
-  const campaigns = [
+  const desktopCampaigns = [
     cognacCampaign,
     {
       title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
@@ -42,7 +42,6 @@
     },
     {
       title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'tennis-bracelets', image: 'images/hero-tennis.webp',
-      portrait: 'images/hero-slate-bracelets.webp',
       alt: 'Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk', crop: 'tennis', railInk: '#f3f6fb'
     },
     {
@@ -913,15 +912,18 @@
 
   function renderHome() {
     const ringViewer = window.VelinRingViewer;
+    const mobile = window.matchMedia('(max-width: 799px) and (orientation: portrait)').matches;
+    const [cognac, yellow, ...others] = desktopCampaigns;
+    const campaigns = mobile ? [yellow, cognac, ...others] : desktopCampaigns;
     const campaignMarkup = `<section class="hero" aria-roledescription="${t('carousel')}" aria-label="${t('Jewellery campaigns')}">
         ${campaigns.map((scene, index) => `
           <article class="campaign campaign-${scene.crop}${index === 0 ? ' current' : ''}" aria-roledescription="${t('slide')}"
             aria-label="${t('{index} of {total}', { index: index + 1, total: campaigns.length })}" ${index ? 'aria-hidden="true" inert' : ''}>
             <div class="campaign-media">
               <picture${scene.featureFilm ? ' class="cognac-film-poster" aria-hidden="true"' : ''}>
-                ${scene.featureFilm ? `<source media="(prefers-reduced-motion: no-preference) and (orientation: portrait)" srcset="images/hero-letter-candlelight-portrait.webp">
-                  <source media="(prefers-reduced-motion: no-preference)" srcset="images/hero-letter-candlelight-landscape.webp">` : ''}
-                ${scene.portrait ? `<source media="(orientation: portrait)" data-srcset="${scene.portrait}">` : ''}
+                ${scene.featureFilm ? `<source media="(prefers-reduced-motion: no-preference) and (orientation: portrait)" ${index ? 'data-srcset' : 'srcset'}="images/hero-letter-candlelight-portrait.webp">
+                  <source media="(prefers-reduced-motion: no-preference)" ${index ? 'data-srcset' : 'srcset'}="images/hero-letter-candlelight-landscape.webp">` : ''}
+                ${scene.portrait ? `<source media="(orientation: portrait)" ${index ? 'data-srcset' : 'srcset'}="${scene.portrait}">` : ''}
                 <img class="campaign-image" alt="${t(scene.alt)}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
               </picture>
               ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline loop preload="none" aria-hidden="true"></video>' : ''}
@@ -1096,7 +1098,7 @@
         ringOutlet.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       });
     }
-    const stopCampaigns = startCarousel(hero);
+    const stopCampaigns = startCarousel(hero, campaigns);
     const stopBraceletGallery = startBraceletGallery(main.querySelector('.bracelet-campaign'));
     stopCarousel = () => {
       stopOpening();
@@ -1105,7 +1107,7 @@
     };
   }
 
-  function startCarousel(element) {
+  function startCarousel(element, campaigns) {
     const holdTime = 6000;
     const dissolveTime = 920;
     const manualDissolveTime = 680;
@@ -1181,8 +1183,9 @@
       loadStories(next);
       if (!decoded.has(next)) {
         const image = images[next];
-        const portrait = image.parentElement.querySelector('[data-srcset]');
-        if (portrait) portrait.srcset = portrait.dataset.srcset;
+        for (const source of image.parentElement.querySelectorAll('[data-srcset]')) {
+          source.srcset = source.dataset.srcset;
+        }
         if (!image.hasAttribute('src')) image.src = campaigns[next].image;
         const ready = typeof image.decode === 'function' ? image.decode() : Promise.resolve();
         decoded.set(next, ready.then(() => true, () => {
@@ -1241,7 +1244,7 @@
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = path.startsWith('data:') ? path : `${path}?v=fabric-glide-20`;
+      const source = path.startsWith('data:') ? path : `${path}?v=${portraitViewport.matches ? 'gift-continuous-2' : 'fabric-glide-20'}`;
       const onStage = scenes[index] === cognac;
       const allowed = onStage && isInView() && !stopped && !paused &&
         ((!reducedMotion.matches && !economicalConnection()) || filmRequested) &&
@@ -1453,6 +1456,7 @@
       syncPlayback();
     }, { threshold: [0, .001] });
     observer.observe(element);
+    loadStories(index);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     syncPlayback();
 
