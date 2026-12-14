@@ -19,25 +19,26 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
 
-  const desktopOpening = {
-    media: '(min-width: 701px) and (orientation: landscape) and (hover: hover) and (pointer: fine)',
-    title: 'The Cognac Oval', action: 'Examine the Ring', href: '#/piece/cognac-oval',
-    image: 'images/a-letter-and-a-ring-landscape-poster.webp',
-    alt: 'A woman writes a letter with a dip pen by candlelight',
-    // The opening shots use footage by cottonbro studio (Pexels 6752415 and 6752413).
-    video: 'videos/a-letter-and-a-ring-landscape.mp4'
+  const cognacStudio = {
+    image: 'images/hero-cognac.webp',
+    alt: 'Oval cognac diamond ring in rose gold on a dark cocoa surface'
   };
-
+  const cognacCampaign = {
+    title: 'The Cognac Oval', action: 'Examine the Ring', href: '#/piece/cognac-oval',
+    image: 'images/hero-cognac-wrist-turn.webp', alt: 'The Cognac Oval on a hand resting on sunlit fabric',
+    // Candlelit letter footage by cottonbro studio, Pexels videos 6752415 and 6752413.
+    // Final hand shot by cottonbro studio, Pexels video 9541955. Cognac Oval composited over the original ring.
+    // Edited under the Pexels license (https://www.pexels.com/license/).
+    featureFilm: { landscape: 'videos/a-letter-and-a-ring-landscape.mp4', portrait: 'videos/a-letter-and-a-ring-portrait.mp4' },
+    crop: 'cognac', railInk: '#fffaf3'
+  };
   const campaigns = [
+    cognacCampaign,
     {
       title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
       image: 'images/hero-yellow-landscape-poster.webp', portrait: 'images/hero-yellow-portrait-poster.webp',
       video: { landscape: 'videos/hero-yellow-landscape.mp4', portrait: 'videos/hero-yellow-portrait.mp4' },
       alt: 'Close-up of yellow diamond rings and loose diamonds on a warm ivory surface', crop: 'film', railInk: '#fffaf3'
-    },
-    {
-      title: 'Cognac Diamonds', action: 'Explore Rings', category: 'rings', image: 'images/hero-cognac.webp',
-      alt: 'Oval cognac diamond ring in rose gold on a dark cocoa surface', crop: 'cognac', railInk: '#fffaf3'
     },
     {
       title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'tennis-bracelets', image: 'images/hero-tennis.webp',
@@ -48,7 +49,6 @@
       alt: 'A round diamond stud worn on the ear, shown in profile', crop: 'studs', railInk: '#fff8f0'
     }
   ];
-  const cognacCampaign = campaigns.find(scene => scene.crop === 'cognac');
 
   const braceletPhotos = [
     { image: 'images/tennis-series-portrait-brunette.webp', alt: 'A model holds her bejewelled wrist beside her face' },
@@ -80,7 +80,7 @@
         ...categories.map(item => [item.label, categoryURL(item.id)]),
         ['All Jewellery', '#/shop']
       ],
-      feature: ['Diamond Rings', categoryURL('rings'), cognacCampaign.image, cognacCampaign.alt]
+      feature: ['Diamond Rings', categoryURL('rings'), cognacStudio.image, cognacStudio.alt]
     },
     diamonds: {
       label: 'Diamonds',
@@ -98,7 +98,7 @@
     },
     journal: {
       label: 'Journal',
-      links: [['A Guide to Diamond Cuts', '#/journal'], ['Round Brilliant', '#/journal?section=round'], ['Emerald Cut', '#/journal?section=emerald'], ['Wearing Pieces Together', '#/journal?section=pairing']],
+      links: [['From Candlelight to Daylight', '#/heritage'], ['A Guide to Diamond Cuts', '#/journal'], ['Round Brilliant', '#/journal?section=round'], ['Emerald Cut', '#/journal?section=emerald'], ['Wearing Pieces Together', '#/journal?section=pairing']],
       feature: ['Round and Emerald Cuts', '#/journal', 'images/journal.webp', 'Two loose diamonds with different facet patterns']
     }
   };
@@ -731,19 +731,22 @@
 
   let stopCarousel = () => {};
 
-  function trackOpening(opening, campaign, bracelet) {
+  function trackOpening(opening, campaign, editorial, bracelet) {
     const stage = opening.querySelector('.opening-stage');
     const stories = opening.querySelector('.opening-stories');
     let openingHeight;
+    let braceletTop;
     let travel;
     let revealed = false;
     let lastMotion;
     let lastProgress;
+    let lastEditorialProgress;
     let lastBraceletProgress;
 
     function measure() {
       openingHeight = opening.offsetHeight;
       travel = openingHeight - stage.offsetHeight;
+      braceletTop = bracelet.getBoundingClientRect().top + window.scrollY;
     }
 
     measure();
@@ -753,13 +756,15 @@
     }) : null;
     observer?.observe(opening);
     observer?.observe(stage);
+    observer?.observe(editorial);
 
     updateOpening = scrollY => {
       if (!observer) measure();
       const motion = !reducedMotion.matches && travel > 0;
       const progress = motion ? Math.min(1, scrollY / travel) : 0;
       const viewport = window.innerHeight;
-      const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - (openingHeight - scrollY) / viewport)) : 0;
+      const editorialProgress = motion ? Math.max(0, Math.min(1, 1 - (openingHeight - scrollY) / viewport)) : 0;
+      const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - (braceletTop - scrollY) / viewport)) : 0;
       if (progress !== lastProgress || motion !== lastMotion) {
         stage.style.setProperty('--opening-progress', String(progress));
         campaign.toggleAttribute('data-opening-past-cover', motion && scrollY > 8);
@@ -771,8 +776,11 @@
         lastMotion = motion;
         lastProgress = progress;
       }
+      if (editorialProgress !== lastEditorialProgress) {
+        stage.style.setProperty('--editorial-arrival', String(editorialProgress));
+        lastEditorialProgress = editorialProgress;
+      }
       if (braceletProgress !== lastBraceletProgress) {
-        stage.style.setProperty('--bracelet-arrival', String(braceletProgress));
         bracelet.style.setProperty('--bracelet-progress', String(braceletProgress));
         lastBraceletProgress = braceletProgress;
       }
@@ -905,17 +913,26 @@
           <article class="campaign campaign-${scene.crop}${index === 0 ? ' current' : ''}" aria-roledescription="${t('slide')}"
             aria-label="${t('{index} of {total}', { index: index + 1, total: campaigns.length })}" ${index ? 'aria-hidden="true" inert' : ''}>
             <div class="campaign-media">
-              <picture>
-                ${index === 0 ? `<source media="${desktopOpening.media}" srcset="${desktopOpening.image}">` : ''}
-                ${scene.portrait ? `<source media="(orientation: portrait)" srcset="${scene.portrait}">` : ''}
+              <picture${scene.featureFilm ? ' class="cognac-film-poster" aria-hidden="true"' : ''}>
+                ${scene.featureFilm ? `<source media="(prefers-reduced-motion: no-preference) and (orientation: portrait)" srcset="images/hero-letter-candlelight-portrait.webp">
+                  <source media="(prefers-reduced-motion: no-preference)" srcset="images/hero-letter-candlelight-landscape.webp">` : ''}
+                ${scene.portrait ? `<source media="(orientation: portrait)" data-srcset="${scene.portrait}">` : ''}
                 <img class="campaign-image" alt="${t(scene.alt)}" width="1536" height="1024" ${index === 0 ? `src="${scene.image}" fetchpriority="high"` : ''}>
               </picture>
               ${scene.video ? '<video class="campaign-image campaign-video" muted playsinline loop preload="none" aria-hidden="true"></video>' : ''}
+              ${scene.featureFilm ? '<video class="campaign-image campaign-video cognac-film" muted playsinline loop preload="none" aria-hidden="true"></video>' : ''}
             </div>
             <div class="campaign-copy">
+              ${scene.featureFilm ? `<div class="cognac-film-lines" aria-hidden="true">
+                <p data-beat="letter">${t('It began with a letter.')}</p>
+                <p data-beat="gift">${t('The gift was a surprise.')}</p>
+              </div>` : ''}
               <h1>${t(scene.title)}</h1>
-              <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${t(scene.action)}</a>
-              ${scene === cognacCampaign && ringViewer ? `<button type="button" class="link-line campaign-ring-view" data-show-ring>${t('View Ring Photos')}</button>` : ''}
+              <div class="campaign-actions">
+                <a class="link-line" href="${scene.href ?? categoryURL(scene.category)}">${t(scene.action)}</a>
+                ${scene.featureFilm ? `<button class="link-line cognac-film-replay" type="button">${t('Watch the film')}</button>` : ''}
+              </div>
+              ${scene.featureFilm ? `<p class="sr-only">${t('A woman writes a letter with an ink pen by candlelight. A velvet box opens to reveal the Cognac Oval. The film shows the whole ring and the setting before the stone catches the light on the hand.')}</p>` : ''}
             </div>
           </article>`).join('')}
         ${seasonSnow ? '<div class="snow" aria-hidden="true"></div>' : ''}
@@ -939,6 +956,18 @@
           </nav>
         </div>
       </div>
+      <section class="cognac-editorial" aria-labelledby="cognac-editorial-title">
+        <div class="cognac-editorial-copy">
+          <h2 id="cognac-editorial-title">${t('Cognac in Daylight')}</h2>
+          <p>${t('As the hand turns, the oval shifts from deep brown to amber. Two tapered baguettes frame the centre stone, and rose gold carries its warmth into the band.')}</p>
+          <div class="cognac-editorial-actions">
+            <a class="link-line" href="${cognacCampaign.href}">${t(cognacCampaign.action)}</a>
+            ${ringViewer ? `<button type="button" class="link-line" data-show-ring>${t('View Ring Photos')}</button>` : ''}
+            <a class="link-line" href="#/heritage">${t('From Candlelight to Daylight')}</a>
+          </div>
+        </div>
+        <img src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
+      </section>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
           <img class="bracelet-campaign-portrait" src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
@@ -1041,7 +1070,9 @@
       </section>`;
 
     hero = main.querySelector('.hero');
-    const stopOpening = trackOpening(main.querySelector('.opening'), hero, main.querySelector('.bracelet-campaign'));
+    const stopOpening = trackOpening(
+      main.querySelector('.opening'), hero, main.querySelector('.cognac-editorial'), main.querySelector('.bracelet-campaign')
+    );
     renderShelf(main.querySelector('.arrivals'), {
       id: 'arrivals', title: 'New Arrivals', items: arrivals, href: arrivalsURL, action: 'View All New Arrivals',
       introduction: 'A round diamond in a gold bezel, close-fitting pavé hoops and an open cuff with a diamond at each end. See how each design sits when worn.'
@@ -1078,14 +1109,15 @@
     const toggle = element.querySelector('.hero-toggle');
     const snow = element.querySelector('.snow');
     const images = scenes.map(scene => scene.querySelector('.campaign-image'));
-    const film = element.querySelector('.campaign-video');
+    const film = element.querySelector('.campaign-film .campaign-video');
+    const cognac = element.querySelector('.campaign-cognac');
+    const cognacFilm = cognac.querySelector('.cognac-film');
+    const replay = cognac.querySelector('.cognac-film-replay');
+    const filmIndex = campaigns.findIndex(scene => scene.video);
     const portraitViewport = window.matchMedia('(orientation: portrait)');
-    const desktopViewport = window.matchMedia(desktopOpening.media);
-    const openingCopy = scenes[0].querySelector('.campaign-copy');
-    const openingHeading = openingCopy.querySelector('h1');
-    const openingLink = openingCopy.querySelector('a');
-    let usingDesktopFilm = false;
     let failedVideo = null;
+    let failedCognac = null;
+    let filmRequested = false;
     const decoded = new Map();
     const unavailable = new Set();
     let index = 0;
@@ -1133,7 +1165,7 @@
     function loadStories(next) {
       const crop = campaigns[next].crop;
       const palette = crop === 'tennis' ? 'tennis' :
-        next === 0 && !desktopViewport.matches ? 'yellow' : 'cognac';
+        crop === 'film' ? 'yellow' : 'cognac';
       for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
         image.src = image.dataset.src;
         image.removeAttribute('data-src');
@@ -1144,6 +1176,8 @@
       loadStories(next);
       if (!decoded.has(next)) {
         const image = images[next];
+        const portrait = image.parentElement.querySelector('[data-srcset]');
+        if (portrait) portrait.srcset = portrait.dataset.srcset;
         if (!image.hasAttribute('src')) image.src = campaigns[next].image;
         const ready = typeof image.decode === 'function' ? image.decode() : Promise.resolve();
         decoded.set(next, ready.then(() => true, () => {
@@ -1182,6 +1216,50 @@
       syncPlayback();
     }
 
+    function updateCognacBeat() {
+      const time = cognacFilm.currentTime;
+      cognac.dataset.beat = time < 3.35 ? 'letter' : time < 6.4 ? 'gift' : 'ring';
+    }
+
+    function showCognacPoster(source) {
+      if (stopped || cognacFilm.getAttribute('src') !== source) return;
+      failedCognac = source;
+      cognacFilm.classList.remove('has-frame');
+      cognac.removeAttribute('data-beat');
+      replay.hidden = true;
+    }
+
+    function economicalConnection() {
+      return connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
+    }
+
+    function syncCognac() {
+      const formats = cognacCampaign.featureFilm;
+      const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
+      const source = path.startsWith('data:') ? path : `${path}?v=beige-polish-17`;
+      const onStage = scenes[index] === cognac;
+      const allowed = onStage && isInView() && !stopped && !paused &&
+        !element.hasAttribute('data-opening-past-cover') &&
+        ((!reducedMotion.matches && !economicalConnection()) || filmRequested) &&
+        !document.activeElement?.matches('.campaign-copy a:focus-visible');
+      replay.hidden = source === failedCognac;
+      if (!allowed || source === failedCognac) {
+        cognacFilm.pause();
+        return;
+      }
+      if (source !== cognacFilm.getAttribute('src')) {
+        const time = cognacFilm.currentTime;
+        cognacFilm.classList.remove('has-frame');
+        cognacFilm.src = source;
+        if (time) cognacFilm.currentTime = time;
+      }
+      if (cognacFilm.paused) {
+        cognacFilm.play().catch(error => {
+          if (error.name !== 'AbortError') showCognacPoster(source);
+        });
+      }
+    }
+
     function syncPlayback() {
       if (timer) {
         remaining = Math.max(0, remaining - (performance.now() - startedAt));
@@ -1191,16 +1269,15 @@
       const playing = !stopped && canPlay();
       element.classList.toggle('is-in-view', isInView());
       element.classList.toggle('is-playing', playing);
-      const formats = campaigns[0].video;
-      const desktop = desktopViewport.matches;
-      const video = desktop ? desktopOpening.video : formats[portraitViewport.matches ? 'portrait' : 'landscape'];
+      syncCognac();
+      refreshPlaybackControl();
+      const formats = campaigns[filmIndex].video;
+      const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
       const source = video.startsWith('data:') ? video : `${video}?v=speed-20261213`;
-      const economicalConnection = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
-      const filmOnStage = index === 0 || outgoing === scenes[0];
-      if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection && motionAllowed()) {
+      const filmOnStage = index === filmIndex || outgoing === scenes[filmIndex];
+      if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
-          const currentTime = usingDesktopFilm === desktop ? film.currentTime : 0;
-          usingDesktopFilm = desktop;
+          const currentTime = film.currentTime;
           film.classList.remove('has-frame');
           film.src = source;
           film.currentTime = currentTime;
@@ -1213,7 +1290,8 @@
       } else if (!film.paused) {
         film.pause();
       }
-      if (index === 0 || !playing || transition || target !== null || nextAvailable() === index) return;
+      if (campaigns[index] === cognacCampaign || index === filmIndex ||
+          !playing || transition || target !== null || nextAvailable() === index) return;
       startedAt = performance.now();
       timer = window.setTimeout(() => {
         timer = 0;
@@ -1283,11 +1361,13 @@
       else prepareTarget();
     }
 
-    function updateToggle() {
-      const onHold = paused || reducedMotion.matches;
+    function refreshPlaybackControl() {
+      const onCognac = scenes[index] === cognac;
+      const onHold = paused || (reducedMotion.matches && !(onCognac && filmRequested));
       toggle.classList.toggle('is-paused', onHold);
-      toggle.setAttribute('aria-label', t(onHold ? 'Play slideshow' : 'Pause slideshow'));
-      syncPlayback();
+      const label = onCognac ? (onHold ? 'Resume the film' : 'Pause the film')
+        : (onHold ? 'Play slideshow' : 'Pause slideshow');
+      toggle.setAttribute('aria-label', t(label));
     }
 
     for (const marker of markers) {
@@ -1295,32 +1375,37 @@
     }
     toggle.addEventListener('click', () => {
       paused = !paused;
-      updateToggle();
+      syncPlayback();
     });
+    replay.addEventListener('click', () => {
+      filmRequested = true;
+      cognac.classList.add('is-film-requested');
+      cognacFilm.currentTime = 0;
+      paused = false;
+      updateCognacBeat();
+      syncPlayback();
+    });
+    cognacFilm.addEventListener('playing', () => {
+      cognacFilm.classList.add('has-frame');
+      replay.textContent = t('Replay the film');
+      updateCognacBeat();
+    });
+    cognacFilm.addEventListener('timeupdate', updateCognacBeat);
+    cognacFilm.addEventListener('error', () => showCognacPoster(cognacFilm.getAttribute('src')));
     film.addEventListener('playing', () => film.classList.add('has-frame'));
     film.addEventListener('error', () => showFilmPoster(film.getAttribute('src')));
     function motionChanged() {
+      filmRequested = false;
+      cognac.classList.remove('is-film-requested');
+      if (reducedMotion.matches) {
+        cognac.removeAttribute('data-beat');
+        replay.textContent = t('Watch the film');
+      }
       if (reducedMotion.matches && transition) finishDissolve();
-      updateToggle();
-    }
-    function updateOpeningVariant() {
-      const desktop = desktopViewport.matches;
-      const scene = desktop ? desktopOpening : campaigns[0];
-      scenes[0].classList.toggle('has-cognac-cards', desktop);
-      openingHeading.textContent = t(scene.title);
-      openingLink.textContent = t(scene.action);
-      openingLink.setAttribute('href', scene.href);
-      images[0].alt = t(scene.alt);
-      markers[0].setAttribute('aria-label', t('Show {title}', { title: t(scene.title) }));
-    }
-    function desktopChanged() {
-      if (index === 0) loadStories(0);
-      updateOpeningVariant();
       syncPlayback();
     }
     reducedMotion.addEventListener('change', motionChanged);
     portraitViewport.addEventListener('change', syncPlayback);
-    desktopViewport.addEventListener('change', desktopChanged);
     connection?.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
     element.addEventListener('focusin', syncPlayback);
@@ -1367,12 +1452,12 @@
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     loadStories(0);
-    updateOpeningVariant();
-    updateToggle();
+    syncPlayback();
 
     return () => {
       stopped = true;
       film.pause();
+      cognacFilm.pause();
       observer.disconnect();
       menuObserver?.disconnect();
       window.clearTimeout(timer);
@@ -1380,17 +1465,43 @@
       document.removeEventListener('visibilitychange', syncPlayback);
       reducedMotion.removeEventListener('change', motionChanged);
       portraitViewport.removeEventListener('change', syncPlayback);
-      desktopViewport.removeEventListener('change', desktopChanged);
       connection?.removeEventListener('change', syncPlayback);
     };
   }
 
   const stories = {
+    heritage: {
+      heading: 'From Candlelight to Daylight',
+      image: 'images/heritage-bench.webp',
+      alt: 'Illustrated reconstruction of an eighteenth-century jeweller’s bench',
+      introduction: 'The way a diamond catches the light has occupied cutters and jewellers for centuries. Three chapters follow that question from seventeenth-century Europe to the Cognac Oval.',
+      sections: [
+        ['seventeenth-century', '17th century · By candlelight',
+          'A rose-cut diamond has triangular facets rising above a flat base. In the candlelit rooms of seventeenth-century Europe, each small movement shifted the reflections across those facets. By the end of the century, cutters were developing early brilliant cuts with more facets.',
+          ['History of jewellery at the V&A', 'https://www.vam.ac.uk/articles/a-history-of-jewellery']],
+        ['eighteenth-century', '18th century · From stone to setting',
+          'Cut and setting worked together. An English brooch from around 1790 pairs a rose-cut diamond with smaller stones, each set in silver on a rose-gold base. Its leaves show how many separate points of light a jeweller could arrange in one piece.',
+          ['See the brooch at Museums Victoria', 'https://collections.museumsvictoria.com.au/items/2593346']],
+        ['cognac-today', 'Today · The Cognac Oval',
+          'Two pale baguettes bring out the warmth of the oval between them. The claws curl around the edge of the stone, and the rose-gold band catches a different light when the hand turns. In the film, that change is what brings the gift into view.',
+          ['Examine the Ring', cognacCampaign.href]]
+      ],
+      spreads: {
+        'cognac-today': [
+          { src: 'images/about-cognac-setting.webp', width: 1248, height: 832,
+            alt: 'Close view of rose-gold claws and a tapered baguette beside an oval cognac diamond',
+            caption: 'The Cognac Oval from the side, where the claws curl over the stone.' },
+          { src: cognacCampaign.image, width: 1536, height: 1024, alt: cognacCampaign.alt }
+        ]
+      },
+      action: ['Back to the film', '#/']
+    },
     about: {
       heading: 'About {brand}',
-      image: cognacCampaign.image,
-      alt: cognacCampaign.alt,
+      image: cognacStudio.image,
+      alt: cognacStudio.alt,
       introduction: 'We bring together diamond jewellery in gold and platinum. Look at the shape of the stone, the setting that frames it and the way the finished piece moves when worn. These are the details that guide our collection.',
+      introLink: ['From Candlelight to Daylight', '#/heritage'],
       sections: [
         ['the-stone', 'The stone sets the proportions', [
           'A cognac oval and an emerald-cut solitaire ask for different settings. The oval in our collection is framed by tapered baguettes, with rose gold picking up the warm colour of the centre stone. A slender platinum band lets the straight edges and clipped corners of the emerald cut stand out.',
@@ -1479,7 +1590,11 @@
     const finale = story.finale;
     main.innerHTML = `
       <article class="story${story.spreads ? ' story-illustrated' : ''}">
-        <header class="story-heading"><h1 tabindex="-1">${t(story.heading, { brand: escapeHTML(brand) })}</h1><p>${escapeHTML(t(story.introduction))}</p></header>
+        <header class="story-heading">
+          <h1 tabindex="-1">${t(story.heading, { brand: escapeHTML(brand) })}</h1>
+          <p>${escapeHTML(t(story.introduction))}</p>
+          ${story.introLink ? `<a class="link-line story-related" href="${story.introLink[1]}">${escapeHTML(t(story.introLink[0]))}</a>` : ''}
+        </header>
         ${story.spreads ? `<div class="story-image story-photo-frame">
           <img src="${story.image}" alt="${escapeHTML(t(story.alt))}" decoding="async">
         </div>` : `<img class="story-image" src="${story.image}" alt="${escapeHTML(t(story.alt))}">`}
@@ -1682,7 +1797,7 @@
     } else if (path.startsWith('/piece/')) {
       activeSection = 'jewellery';
       shop.renderProduct(main, path.slice('/piece/'.length), parameters);
-    } else if (path === '/about' || path === '/atelier' || path === '/journal') {
+    } else if (path === '/about' || path === '/atelier' || path === '/journal' || path === '/heritage') {
       activeSection = path.slice(1);
       articleHeading = renderStory(activeSection, parameters.get('section'));
     } else {
@@ -1710,7 +1825,8 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (!initial) (isHome ? main : heading ?? main).focus({ preventScroll: true });
     }
-    if (activeSection === 'about') releaseStoryReveal = watchStoryReveals(main.querySelector('.story-illustrated'));
+    const illustratedStory = main.querySelector('.story-illustrated');
+    if (illustratedStory) releaseStoryReveal = watchStoryReveals(illustratedStory);
     updateHeader(true);
     if (!initial && !dissolve && !reducedMotion.matches && typeof main.animate === 'function') {
       routeFade = main.animate([{ opacity: .58 }, { opacity: 1 }], {

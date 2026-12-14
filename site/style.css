@@ -540,7 +540,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 .opening-stage {
   --opening-progress: 0;
-  --bracelet-arrival: 0;
+  --editorial-arrival: 0;
   --opening-copy: clamp(0, calc((var(--opening-progress) - .025) * 3.25), 1);
   --snow-opacity: clamp(0, calc((.91 - var(--opening-progress)) / .77), 1);
   position: sticky;
@@ -571,7 +571,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 .opening-stories {
   --story-warmth: max(
     clamp(0, calc((.52 - var(--opening-progress)) * 2.5), 1),
-    clamp(0, calc(var(--bracelet-arrival) * 3), 1)
+    clamp(0, calc(var(--editorial-arrival) * 3), 1)
   );
   position: absolute;
   z-index: 2;
@@ -635,7 +635,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   transition: opacity 380ms var(--ease-arrival);
 }
 
-.hero:has(:is(.campaign-cognac, .campaign-tennis, .campaign-studs, .has-cognac-cards).current) + .opening-stories {
+.hero:has(:is(.campaign-cognac, .campaign-tennis, .campaign-studs).current) + .opening-stories {
   --story-warmth: 0;
 }
 
@@ -645,7 +645,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   --story-shade: linear-gradient(0deg, #11171fee, #1c27338f 19%, transparent 48%);
 }
 
-.hero:has(:is(.campaign-cognac, .campaign-studs, .has-cognac-cards).current) + .opening-stories .opening-story-cognac,
+.hero:has(:is(.campaign-cognac, .campaign-studs).current) + .opening-stories .opening-story-cognac,
 .hero:has(.campaign-tennis.current) + .opening-stories .opening-story-tennis {
   opacity: 1;
 }
@@ -735,6 +735,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   pointer-events: none;
 }
 
+.campaign-cognac { --image-x: 65%; --zoom-x: 65%; --opening-zoom: .025; }
 .campaign-tennis { --scene-text: #f3f6fb; --scene-shade: 10 20 33; --zoom-x: 72%; }
 .campaign-studs { --scene-text: #fff8f0; --scene-shade: 26 16 11; --zoom-x: 74%; }
 .campaign-film { --opening-zoom: 0; }
@@ -797,6 +798,38 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 .campaign-video { opacity: 0; pointer-events: none; }
 .campaign-video.has-frame { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .opening-stage .cognac-film-poster .campaign-image {
+    object-position: center;
+    transform: none;
+    translate: none;
+  }
+}
+.opening-stage .campaign-cognac .cognac-film {
+  object-position: center;
+  transform: none;
+  translate: none;
+  transition: none;
+}
+
+.cognac-film-lines {
+  position: absolute;
+  bottom: calc(100% + .7rem);
+  display: grid;
+  font: 400 clamp(1.05rem, 2.2vw, 1.85rem)/1.2 var(--serif);
+  text-shadow: 0 1px 5px #1a110b;
+}
+.cognac-film-lines p {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 .25rem;
+  transition: opacity 400ms var(--ease-arrival), translate 480ms var(--ease-arrival);
+}
+.campaign-cognac:has(.has-frame)[data-beat="letter"] [data-beat="letter"],
+.campaign-cognac:has(.has-frame)[data-beat="gift"] [data-beat="gift"] {
+  opacity: 1;
+  translate: 0 0;
+}
 
 .campaign-copy {
   position: absolute;
@@ -832,6 +865,8 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   line-height: 1.09;
 }
 
+.campaign-actions { display: flex; flex-wrap: wrap; column-gap: clamp(1rem, 3vw, 2rem); }
+.campaign-film .campaign-actions { justify-content: center; }
 .campaign-copy .link-line {
   margin-top: clamp(1rem, 2.7svh, 1.65rem);
   padding-bottom: .46rem;
@@ -839,8 +874,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   letter-spacing: .095em;
   text-transform: uppercase;
 }
-.campaign-ring-view { margin-inline-start: clamp(1.05rem, 3vw, 2rem); }
-
 .hero-controls {
   position: absolute;
   z-index: 4;
@@ -908,8 +941,8 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .hero.is-in-view .snow span { animation-play-state: running; }
-.hero:has(.campaign-film.current) .snow { opacity: 0; }
-.hero:has(.campaign-film.current) .snow span { animation-play-state: paused; }
+.hero:has(:is(.campaign-film, .campaign-cognac).current) .snow { opacity: 0; }
+.hero:has(:is(.campaign-film, .campaign-cognac).current) .snow span { animation-play-state: paused; }
 .snow span[data-depth="middle"] {
   border-radius: 64% 36% 54% 46%;
   filter: blur(.32px);
@@ -924,6 +957,48 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   32% { transform: translate3d(calc(var(--wind) * -.5), 33svh, 0) rotate(26deg); }
   67% { transform: translate3d(calc(var(--wind) * -.61), 67svh, 0) rotate(7deg); }
   to { transform: translate3d(calc(var(--wind) * -1.08), calc(100svh + 2rem), 0) rotate(49deg); }
+}
+
+.cognac-editorial {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(2.2rem, 7vw, 8rem);
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 7vw, 7rem) var(--gutter);
+}
+
+.cognac-editorial h2 {
+  font-size: clamp(2.15rem, 4.65vw, 4.8rem);
+  letter-spacing: -.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.cognac-editorial p {
+  max-width: 40ch;
+  margin-top: 1.15rem;
+  color: var(--muted);
+  font-size: clamp(.95rem, 1.35vw, 1.12rem);
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.cognac-editorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.35rem;
+  margin-top: 1.45rem;
+}
+
+.cognac-editorial img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 64% center;
+  background: #2b1b10;
 }
 
 .bracelet-campaign {
@@ -1849,7 +1924,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   .campaign-copy { bottom: clamp(4.65rem, 13svh, 7rem); }
   .campaign-copy h1 { font-size: clamp(2.05rem, 8.45vw, 3.65rem); }
   .campaign-copy .link-line { margin-top: .9rem; }
-  .campaign-cognac { --image-x: 71%; }
+  .cognac-editorial { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
   .campaign-tennis { --image-x: 78%; }
   .campaign-studs { --image-x: 80%; }
 
@@ -1899,7 +1974,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 @media (max-width: 380px) {
   .hero-controls { gap: .2rem; }
-  .campaign-ring-view { margin-inline-start: .65rem; }
+  .campaign-actions { column-gap: .65rem; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
@@ -1922,6 +1997,9 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   .campaign-image, .bracelet-campaign-media img { transform: none; }
   .campaign-copy { translate: none; }
   .campaign-video { visibility: hidden; }
+  .campaign-cognac:not(.is-film-requested) .cognac-film-lines { display: none; }
+  .campaign-cognac.is-film-requested .cognac-film.has-frame { visibility: visible; }
+  .hero:has(.campaign-cognac.current.is-film-requested) .hero-toggle { display: grid; }
   ::view-transition-new(root) { animation: none; }
   .snow, .hero-toggle { display: none; }
 }
