@@ -767,7 +767,6 @@
       const braceletProgress = motion ? Math.max(0, Math.min(1, 1 - (braceletTop - scrollY) / viewport)) : 0;
       if (progress !== lastProgress || motion !== lastMotion) {
         stage.style.setProperty('--opening-progress', String(progress));
-        campaign.toggleAttribute('data-opening-past-cover', motion && scrollY > 8);
         campaign.inert = motion && progress >= .43;
         // Keep the reveal visible through small scroll reversals in the deck.
         revealed = motion && progress >= (revealed ? .12 : .24);
@@ -1233,13 +1232,36 @@
       return connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
     }
 
+    let buffering = false;
+    let loadStarted = 0;
+    function checkBuffer() {
+      if (!buffering || stopped || !cognacFilm.buffered.length) return;
+      const end = cognacFilm.buffered.end(0);
+      const duration = cognacFilm.duration;
+      const elapsed = (performance.now() - loadStarted) / 1000;
+      // Leave headroom for network fluctuations and the higher bitrate close-ups.
+      if (end >= duration - .05 || (end >= 4 && end >= elapsed * 2)) {
+        buffering = false;
+        syncCognac();
+      }
+    }
+    for (const event of ['progress', 'loadeddata', 'canplaythrough']) {
+      cognacFilm.addEventListener(event, checkBuffer);
+    }
+    // Some mobile browsers cap preloading until play() is requested.
+    cognacFilm.addEventListener('suspend', () => {
+      if (buffering && !stopped && cognacFilm.readyState >= 1) {
+        buffering = false;
+        syncCognac();
+      }
+    });
+
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
       const source = path.startsWith('data:') ? path : `${path}?v=fabric-glide-19`;
       const onStage = scenes[index] === cognac;
       const allowed = onStage && isInView() && !stopped && !paused &&
-        !element.hasAttribute('data-opening-past-cover') &&
         ((!reducedMotion.matches && !economicalConnection()) || filmRequested) &&
         !document.activeElement?.matches('.campaign-copy a:focus-visible');
       replay.hidden = source === failedCognac;
@@ -1250,9 +1272,13 @@
       if (source !== cognacFilm.getAttribute('src')) {
         const time = cognacFilm.currentTime;
         cognacFilm.classList.remove('has-frame');
+        buffering = !filmRequested;
+        loadStarted = performance.now();
+        cognacFilm.preload = 'auto';
         cognacFilm.src = source;
         if (time) cognacFilm.currentTime = time;
       }
+      if (buffering && !filmRequested) return;
       if (cognacFilm.paused) {
         cognacFilm.play().catch(error => {
           if (error.name !== 'AbortError') showCognacPoster(source);
@@ -1417,7 +1443,6 @@
     });
     const menuObserver = typeof MutationObserver === 'function' ? new MutationObserver(syncPlayback) : null;
     menuObserver?.observe(header, { attributes: true, attributeFilter: ['class'] });
-    menuObserver?.observe(element, { attributes: true, attributeFilter: ['data-opening-past-cover'] });
 
     element.addEventListener('pointerdown', event => {
       if (event.pointerType !== 'touch' || !event.isPrimary || event.target.closest('.hero-controls')) return;
