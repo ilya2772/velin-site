@@ -454,8 +454,8 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   opacity: 1;
   transform: translateY(0);
   transition:
-    transform var(--menu-text-duration) var(--ease-arrival),
-    opacity 1300ms var(--ease-arrival);
+    transform var(--menu-text-duration) cubic-bezier(.33,.08,.23,1),
+    opacity 1300ms cubic-bezier(.3,.12,.25,1);
   transition-delay: calc(var(--row-start) + var(--row-in) * var(--row-enter-step));
 }
 

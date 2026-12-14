@@ -255,7 +255,7 @@
       view.setAttribute('aria-hidden', String(!selected));
       view.classList.toggle('is-current', selected);
     }
-    for (const image of panel.querySelectorAll('img[data-menu-image]')) {
+    for (const image of panel.querySelectorAll('.is-current img[data-menu-image]')) {
       if (!image.hasAttribute('src')) image.src = image.dataset.menuImage;
     }
     menuContent.scrollTop = 0;
@@ -966,11 +966,11 @@
             <a class="link-line" href="#/heritage">${t('From Candlelight to Daylight')}</a>
           </div>
         </div>
-        <img src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
+        <img data-deferred-src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
       </section>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img class="bracelet-campaign-portrait" src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
+          <img class="bracelet-campaign-portrait" data-deferred-src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
@@ -1451,13 +1451,28 @@
     }, { threshold: [0, .001] });
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
-    loadStories(0);
+    // Give the opening film a head start unless the visitor scrolls to the cards.
+    function requestOpeningCards() {
+      if (stopped) return;
+      loadStories(0);
+      for (const image of main.querySelectorAll("img[data-deferred-src]")) {
+        image.src = image.dataset.deferredSrc;
+        image.removeAttribute("data-deferred-src");
+      }
+    }
     syncPlayback();
+    if (scrollY || !cognacFilm.hasAttribute('src')) requestOpeningCards();
+    else {
+      window.addEventListener('scroll', requestOpeningCards, { once: true, passive: true });
+      cognacFilm.addEventListener('playing', requestOpeningCards, { once: true });
+      cognacFilm.addEventListener('error', requestOpeningCards, { once: true });
+    }
 
     return () => {
       stopped = true;
       film.pause();
       cognacFilm.pause();
+      window.removeEventListener('scroll', requestOpeningCards);
       observer.disconnect();
       menuObserver?.disconnect();
       window.clearTimeout(timer);
