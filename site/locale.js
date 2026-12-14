@@ -2,6 +2,17 @@
   'use strict';
 
   const russian = {
+    "Open Telegram": "Открыть Telegram",
+    "Share via another app": "Поделиться через другое приложение",
+    "Copy the message and paste it into your preferred app.": "Скопируйте сообщение и вставьте его в нужное приложение.",
+    "Ask an advisor": "Задать вопрос консультанту",
+    "Hello! I have a question about this piece.": "Здравствуйте! У меня вопрос об украшении.",
+    "Your question": "Ваш вопрос",
+    "Is this piece in stock?": "Есть ли это украшение в наличии?",
+    "The message includes the piece, selected options and a link.": "К вопросу добавятся название украшения, выбранные параметры и ссылка.",
+    "Copy message": "Скопировать сообщение",
+    "Message copied": "Сообщение скопировано",
+    "Select and copy the message below.": "Выделите и скопируйте сообщение ниже.",
     "Worldwide delivery": "Доставка по всему миру",
     "Delivery takes up to two weeks and is free on orders of €2,000 or more. Express delivery is also available.": "Срок доставки — до двух недель. При заказе от 2 000 € доставка бесплатна. Также доступна экспресс-доставка.",
     "Warranty": "Гарантия",

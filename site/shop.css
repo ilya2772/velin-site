@@ -859,3 +859,31 @@ select {
   .diamond-reports { margin-bottom: 0; }
   .purchase-info { margin-top: 0; border-top: 0; }
 }
+
+.ask-advisor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 48px;
+  margin-top: .75rem;
+  border: 0;
+  background: transparent;
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.ask-advisor svg { flex: none; }
+.advisor-dialog .dialog-heading { align-items: center; }
+.advisor-dialog .dialog-heading h2 { font-size: clamp(1.55rem, 6vw, 2.2rem); }
+.advisor-dialog .link-line { min-height: 44px; justify-self: center; text-align: center; }
+.advisor-dialog .enquiry-form { gap: .55rem; }
+.advisor-dialog textarea { font-size: 1rem; }
+.advisor-dialog .quick-piece { grid-template-columns: 4.5rem minmax(0, 1fr); }
+.advisor-dialog .quick-piece div > :first-child { font-size: 1.05rem; }
+.advisor-dialog [role=status] { font-size: .875rem; }
+@media (max-width: 700px) {
+  .ask-advisor { order: -1; }
+}
+.advisor-dialog .quick-piece img { height: auto; }

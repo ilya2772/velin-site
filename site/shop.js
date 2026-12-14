@@ -675,6 +675,12 @@
                 <button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>
                 ${materialNote(product)}
               </form>
+              <button type="button" class="ask-advisor" aria-haspopup="dialog">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M7 9h10M7 13h6"/>
+                </svg>
+                ${t('Ask an advisor')}
+              </button>
               ${purchaseInfo()}
             </div>
           </div>
@@ -709,6 +715,9 @@
     }
 
     const form = outlet.querySelector('.piece-form');
+    outlet.querySelector('.ask-advisor').addEventListener('click', () => {
+      openAdvisor(selected, form.elements.namedItem('size')?.value);
+    });
     bindOptions(outlet.querySelector('.piece-layout'), selected, (chosen, repaint) => {
       selected = chosen;
       if (repaint) for (const image of views) {
@@ -730,6 +739,65 @@
       if (!validSize(selected, size)) return;
       addToBag(selected, size);
       openBag(event.submitter?.value === 'checkout');
+    });
+  }
+
+  function openAdvisor(product, size) {
+    const display = productText(product);
+    const link = new URL(pieceURL(product), location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
+    const specs = [display.weight, grade(product), t(product.metal)];
+    if (size) specs.push(`${t(product.sizeLabel)} ${formatSize(size)}`);
+    const draft = [t('Hello! I have a question about this piece.'), display.name, specs.join(' · '), link, ''].join('\n');
+    const dialog = openDialog('advisor', 'advisor-dialog', t('Ask an advisor'), `
+      <div class="quick-piece">
+        <img src="${escapeHTML(product.image)}" alt="" width="96" height="96">
+        <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
+      </div>
+      <div class="enquiry-form">
+        <label>${t('Your question')}
+          <textarea rows="4" maxlength="600" placeholder="${t('Is this piece in stock?')}"></textarea>
+        </label>
+        <p class="prototype-note">${t('The message includes the piece, selected options and a link.')}</p>
+        <a class="solid-button" data-telegram target="_blank" rel="noopener noreferrer">${t('Open Telegram')}</a>
+        <button type="button" class="link-line" data-share hidden>${t('Share via another app')}</button>
+        <button type="button" class="link-line" data-copy>${t('Copy message')}</button>
+        <p role="status"></p>
+        <textarea readonly hidden aria-label="${t('Message')}" rows="6"></textarea>
+      </div>`);
+    const question = dialog.querySelector('textarea');
+    const message = () => draft + question.value.trim();
+    const telegram = dialog.querySelector('[data-telegram]');
+    const updateLink = () => {
+      telegram.href = 'https://t.me/honeybeton?text=' + encodeURIComponent(message());
+    };
+    updateLink();
+    const share = dialog.querySelector('[data-share]');
+    share.hidden = typeof navigator.share !== 'function';
+    share.addEventListener('click', async () => {
+      try {
+        await navigator.share({ text: message() });
+      } catch (error) {
+        if (error.name !== 'AbortError') status.textContent = t('Copy the message and paste it into your preferred app.');
+      }
+    });
+    const status = dialog.querySelector('[role=status]');
+    const fallback = dialog.querySelector('[readonly]');
+    question.addEventListener('input', () => {
+      updateLink();
+      status.textContent = '';
+      fallback.hidden = true;
+    });
+    dialog.querySelector('[data-copy]').addEventListener('click', async () => {
+      const text = message();
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = t('Message copied');
+      } catch {
+        fallback.value = text;
+        fallback.hidden = false;
+        fallback.select();
+        status.textContent = t('Select and copy the message below.');
+      }
     });
   }
 
