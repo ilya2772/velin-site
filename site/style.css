@@ -2099,3 +2099,29 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   :lang(ru) .desktop-nav { gap: .55rem; }
   :lang(ru) .desktop-nav .nav-button { font-size: .75rem; }
 }
+
+/* Keep the bracelet inside the portrait frame, clear of the header and copy. */
+@media (orientation: portrait) {
+  .campaign-tennis .campaign-media { background: #0c1926; }
+  .campaign-tennis .campaign-image {
+    top: max(8%, calc(50% - 85vw));
+    height: min(81%, 145vw);
+    object-position: 54% top;
+    transform: none;
+    mask-image: linear-gradient(transparent, black 8%, black 72%, transparent);
+  }
+  .campaign-copy h1 { font-size: clamp(1.7rem, 7.6vw, 3.65rem); }
+  .campaign-actions { column-gap: 4vw; }
+  .campaign-copy .link-line { font-size: clamp(.64rem, 2.85vw, .79rem); }
+}
+
+/* Preserve the full width of the 9:16 footage on taller phones. */
+@media (max-aspect-ratio: 2/3) and (prefers-reduced-motion: no-preference) {
+  .campaign-cognac .campaign-media { background: #1d100b; }
+  .campaign-cognac:has(.cognac-film.has-frame) .cognac-film-poster { visibility: hidden; }
+  .campaign-cognac .campaign-image {
+    top: max(0px, calc((100% - 177.7778vw) * .35));
+    height: min(100%, 177.7778vw);
+    mask-image: linear-gradient(transparent, black 9%, black 85%, transparent);
+  }
+}

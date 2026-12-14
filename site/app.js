@@ -42,6 +42,7 @@
     },
     {
       title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'tennis-bracelets', image: 'images/hero-tennis.webp',
+      portrait: 'images/hero-slate-bracelets.webp',
       alt: 'Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk', crop: 'tennis', railInk: '#f3f6fb'
     },
     {
