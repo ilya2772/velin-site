@@ -1276,7 +1276,7 @@
       refreshPlaybackControl();
       const formats = campaigns[filmIndex].video;
       const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = video.startsWith('data:') ? video : `${video}?v=speed-20261213`;
+      const source = video.startsWith('data:') ? video : `${video}?v=yellow-facets-4`;
       const filmOnStage = index === filmIndex || outgoing === scenes[filmIndex];
       if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
