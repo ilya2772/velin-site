@@ -451,7 +451,7 @@
     if (!event.target.closest('[data-language]')) return;
     stopWheelGlide();
     const position = window.scrollY;
-    const reportsOpen = main.querySelector('.diamond-reports')?.open;
+    const openSections = new Set([...main.querySelectorAll('.piece-info[open]')].map(item => item.dataset.section));
     const pieceForm = main.querySelector('.piece-form');
     const selections = pieceForm ? new FormData(pieceForm) : null;
     const language = getLocale() === 'ru' ? 'en' : 'ru';
@@ -467,8 +467,8 @@
       renderChrome();
       renderedEntry = requestedEntry;
       renderRoute(true, position);
-      if (reportsOpen) {
-        main.querySelector('.diamond-reports')?.setAttribute('open', '');
+      if (openSections.size) {
+        for (const item of main.querySelectorAll('.piece-info')) item.open = openSections.has(item.dataset.section);
         window.scrollTo({ top: position, behavior: 'instant' });
       }
       const form = main.querySelector('.piece-form');

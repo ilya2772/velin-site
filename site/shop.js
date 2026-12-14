@@ -582,7 +582,7 @@
       guidance = 'The listed weight is an average. For an individual report, check the exact weight of the stone it covers.';
     }
 
-    return `<details class="diamond-reports">
+    return `<details class="piece-info diamond-reports" data-section="reports">
       <summary>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
           <path d="M4 2h11l5 5v15H4zM15 2v5h5M8 18h8M9 10h6l2 2-5 4-5-4zM7 12h10"/>
@@ -604,6 +604,25 @@
         </div>
       </div>
     </details>`;
+  }
+
+  function purchaseInfo() {
+    return `<div class="purchase-info">
+      <details class="piece-info" data-section="delivery">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v13H9m-4 0H2V5m12 4h4l4 5v4h-2m-4 0h-2M7 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4m11 0a2 2 0 1 0 0 4 2 2 0 1 0 0-4"/></svg>
+          ${t('Worldwide delivery')}
+        </summary>
+        <p>${t('Delivery takes up to two weeks and is free on orders of €2,000 or more. Express delivery is also available.')}</p>
+      </details>
+      <dl class="piece-info warranty">
+        <dt>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5L12 2ZM8 12l2.5 2.5L16 9"/></svg>
+          ${t('Warranty')}
+        </dt>
+        <dd>${t('1 year')}</dd>
+      </dl>
+    </div>`;
   }
 
   function renderProduct(outlet, id, parameters = new URLSearchParams()) {
@@ -656,6 +675,7 @@
                 <button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>
                 ${materialNote(product)}
               </form>
+              ${purchaseInfo()}
             </div>
           </div>
         </div>

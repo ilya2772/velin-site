@@ -2,6 +2,10 @@
   'use strict';
 
   const russian = {
+    "Worldwide delivery": "Доставка по всему миру",
+    "Delivery takes up to two weeks and is free on orders of €2,000 or more. Express delivery is also available.": "Срок доставки — до двух недель. При заказе от 2 000 € доставка бесплатна. Также доступна экспресс-доставка.",
+    "Warranty": "Гарантия",
+    "1 year": "1 год",
     "Watch the film": "Смотреть фильм",
     "Replay the film": "Смотреть снова",
     "Pause the film": "Приостановить фильм",
