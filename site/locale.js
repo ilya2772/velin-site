@@ -96,7 +96,10 @@
     "If you have a report, enter its number on the issuing laboratory\u2019s website.": "Если у вас есть заключение, введите его номер на сайте выдавшей его лаборатории.",
     "Check a {lab} report (opens in a new tab)": "Проверить заключение {lab} (откроется в новой вкладке)",
     "Catalogue weight": "Масса по каталогу",
-    "Silver": "Серебро",
+    "Silver": "Серебро 925 пробы",
+    "14k Rose Gold": "Розовое золото 585 пробы",
+    "14k White Gold": "Белое золото 585 пробы",
+    "14k Yellow Gold": "Жёлтое золото 585 пробы",
     "Choose metal": "Выберите металл",
     "Diamond color": "Цвет бриллианта",
     "Clarity": "Чистота",
@@ -324,7 +327,7 @@
     "Piece": "Изделие",
     "Piece unavailable": "Изделие недоступно",
     "Pink": "Розовый",
-    "Platinum": "Платина",
+    "Platinum": "Платина 950 пробы",
     "Platinum and white gold frame colorless stones in cool tones. Yellow gold adds warmth around the stone. Rose gold brings out the warm tones of cognac and pink diamonds. Look at the worn view to see how the metal reads against skin and clothing.": "Платина и белое золото обрамляют бесцветные камни холодным тоном. Жёлтое золото добавляет тепла, а розовое подчёркивает оттенки коньячных и розовых бриллиантов. На снимках с моделью видно, как металл смотрится на фоне кожи и одежды.",
     "Platinum tennis bracelet in a loose arc": "Платиновый теннисный браслет, разложенный дугой",
     "Play changes": "Сменять модели",
@@ -619,12 +622,14 @@
   }
 
   function t(message, variables = {}, language = locale) {
+    if (language === 'en' && message === 'Silver') return 'Silver 925';
+    if (language === 'en' && message === 'Platinum') return 'Platinum 950';
     const text = language === 'ru' && Object.hasOwn(russian, message) ? russian[message] : message;
     return Object.keys(variables).length ? text.replace(/\{(\w+)\}/g, (token, key) => variables[key] ?? token) : text;
   }
 
   function productText(product, language = locale) {
-    if (language !== 'ru') return product;
+    if (language !== 'ru') return { ...product, metal: t(product.metal, {}, language) };
     return {
       ...product,
       ...russianProducts[product.id],

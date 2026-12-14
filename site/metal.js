@@ -4,11 +4,14 @@
   // Price differences are sample USD setting costs, independent of the stone price.
   // Channels are midtone offsets for the interactive preview in reflected light.
   const finishes = {
-    'Silver':          { cost: 0,    tone: [12, 19, 28], swatch: '#c4ccd5' },
     '18k Yellow Gold': { cost: 550,  tone: [49, 5, -70], swatch: '#d9ac51' },
     '18k White Gold':  { cost: 650,  tone: [13, 9, 3], swatch: '#e1dcd4' },
     '18k Rose Gold':   { cost: 600,  tone: [48, -9, -34], swatch: '#cf9175' },
-    'Platinum':        { cost: 1050, tone: [-14, -11, -7], swatch: '#909496' }
+    '14k Yellow Gold': { cost: 550,  tone: [49, 5, -70], swatch: '#d9ac51' },
+    '14k White Gold':  { cost: 650,  tone: [13, 9, 3], swatch: '#e1dcd4' },
+    '14k Rose Gold':   { cost: 600,  tone: [48, -9, -34], swatch: '#cf9175' },
+    'Platinum':        { cost: 1050, tone: [-14, -11, -7], swatch: '#909496' },
+    'Silver':          { cost: 0,    tone: [12, 19, 28], swatch: '#c4ccd5' },
   };
   const options = Object.keys(finishes);
   const factors = { 'diamond-studs': .5, 'hoops-drops': .8, 'tennis-bracelets': 2.4, bracelets: 1.6 };
