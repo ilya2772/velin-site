@@ -948,7 +948,7 @@
             ${openingStories.map(story => `
               <a class="opening-story" href="${categoryURL(story.category)}">
                 <img class="opening-story-yellow" data-src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
-                <img class="opening-story-alternate opening-story-cognac" data-src="${story.cognac}" alt="" fetchpriority="low" decoding="async">
+                <img class="opening-story-alternate opening-story-cognac" src="${story.cognac}" alt="" decoding="async">
                 <img class="opening-story-alternate opening-story-tennis" data-src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
               </a>`).join('')}
@@ -965,11 +965,11 @@
             <a class="link-line" href="#/heritage">${t('From Candlelight to Daylight')}</a>
           </div>
         </div>
-        <img data-deferred-src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
+        <img src="${cognacStudio.image}" alt="${t(cognacStudio.alt)}" width="1536" height="1024" loading="lazy" decoding="async">
       </section>
       <section class="bracelet-campaign" aria-labelledby="bracelet-campaign-title">
         <div class="bracelet-campaign-media">
-          <img class="bracelet-campaign-portrait" data-deferred-src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
+          <img class="bracelet-campaign-portrait" src="${braceletPhotos[0].image}" alt="${escapeHTML(t(braceletPhotos[0].alt))}" width="1448" height="1086" loading="lazy" decoding="async">
         </div>
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
@@ -1005,7 +1005,7 @@
         </div>
         ${categories.map(category => `
           <a class="collection" href="${categoryURL(category.id)}">
-            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(t(category.alt))}" width="640" height="640" loading="lazy" decoding="async"></div>
+            <div class="collection-image"><img src="${escapeHTML(category.image)}" alt="${escapeHTML(t(category.alt))}" width="640" height="640" loading="eager" decoding="async"></div>
             <span class="collection-label">${escapeHTML(t(category.label))}</span>
           </a>`).join('')}
       </section>
@@ -1232,30 +1232,6 @@
       return connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
     }
 
-    let buffering = false;
-    let loadStarted = 0;
-    function checkBuffer() {
-      if (!buffering || stopped || !cognacFilm.buffered.length) return;
-      const end = cognacFilm.buffered.end(0);
-      const duration = cognacFilm.duration;
-      const elapsed = (performance.now() - loadStarted) / 1000;
-      // Leave headroom for network fluctuations and the higher bitrate close-ups.
-      if (end >= duration - .05 || (end >= 4 && end >= elapsed * 2)) {
-        buffering = false;
-        syncCognac();
-      }
-    }
-    for (const event of ['progress', 'loadeddata', 'canplaythrough']) {
-      cognacFilm.addEventListener(event, checkBuffer);
-    }
-    // Some mobile browsers cap preloading until play() is requested.
-    cognacFilm.addEventListener('suspend', () => {
-      if (buffering && !stopped && cognacFilm.readyState >= 1) {
-        buffering = false;
-        syncCognac();
-      }
-    });
-
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
@@ -1272,13 +1248,9 @@
       if (source !== cognacFilm.getAttribute('src')) {
         const time = cognacFilm.currentTime;
         cognacFilm.classList.remove('has-frame');
-        buffering = !filmRequested;
-        loadStarted = performance.now();
-        cognacFilm.preload = 'auto';
         cognacFilm.src = source;
         if (time) cognacFilm.currentTime = time;
       }
-      if (buffering && !filmRequested) return;
       if (cognacFilm.paused) {
         cognacFilm.play().catch(error => {
           if (error.name !== 'AbortError') showCognacPoster(source);
@@ -1476,28 +1448,12 @@
     }, { threshold: [0, .001] });
     observer.observe(element);
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
-    // Give the opening film a head start unless the visitor scrolls to the cards.
-    function requestOpeningCards() {
-      if (stopped) return;
-      loadStories(0);
-      for (const image of main.querySelectorAll("img[data-deferred-src]")) {
-        image.src = image.dataset.deferredSrc;
-        image.removeAttribute("data-deferred-src");
-      }
-    }
     syncPlayback();
-    if (scrollY || !cognacFilm.hasAttribute('src')) requestOpeningCards();
-    else {
-      window.addEventListener('scroll', requestOpeningCards, { once: true, passive: true });
-      cognacFilm.addEventListener('playing', requestOpeningCards, { once: true });
-      cognacFilm.addEventListener('error', requestOpeningCards, { once: true });
-    }
 
     return () => {
       stopped = true;
       film.pause();
       cognacFilm.pause();
-      window.removeEventListener('scroll', requestOpeningCards);
       observer.disconnect();
       menuObserver?.disconnect();
       window.clearTimeout(timer);
