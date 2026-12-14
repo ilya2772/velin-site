@@ -355,14 +355,24 @@ main:not(.home-page) { padding-top: var(--header-height); }
 
 #site-header.menu-opening .mega-menu { --row-start: 115ms; }
 
+#site-header { --row-enter-step: 220ms; }
+
+#site-header.menu-sliding-closed {
+  --panel-wait: max(0ms, var(--last-visible-row) * var(--row-enter-step) + min(1, var(--last-visible-row) + 1) * 1050ms);
+}
+
+#site-header.menu-sliding-closed .menu-window { pointer-events: auto; }
+
 #site-header.menu-sliding-closed .mega-menu {
   clip-path: var(--menu-exit-clip, inset(0));
   transform: translateY(-100%);
-  transition: transform var(--menu-slide-duration) var(--ease-soft-start), visibility 0s var(--menu-slide-duration);
+  transition: transform var(--menu-slide-duration) var(--ease-soft-start) var(--panel-wait),
+    visibility 0s calc(var(--panel-wait) + var(--menu-slide-duration));
 }
 
 #site-header.menu-sliding-closed .menu-backdrop {
-  transition: opacity var(--menu-slide-duration) var(--ease-soft-start), visibility 0s var(--menu-slide-duration);
+  transition: opacity var(--menu-slide-duration) var(--ease-soft-start) var(--panel-wait),
+    visibility 0s calc(var(--panel-wait) + var(--menu-slide-duration));
 }
 
 #site-header.menu-quick-close .mega-menu {
@@ -413,7 +423,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 .menu-links {
   --row-count-for-delay: max(1, var(--row-count) - 1);
-  --row-enter-step: 220ms;
   --row-exit-step: min(25ms, 75ms / var(--row-count-for-delay));
   display: grid;
   justify-items: start;
@@ -459,7 +468,13 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   transition-delay: calc(var(--row-start) + var(--row-in) * var(--row-enter-step));
 }
 
-#site-header:is(.menu-open, .menu-sliding-closed) .menu-view.is-current .menu-link:focus-visible .menu-label-text {
+#site-header.menu-sliding-closed .menu-view.is-current .menu-label-text {
+  opacity: 0;
+  transform: translateY(82%);
+  transition-delay: max(0ms, (var(--last-visible-row) - var(--row-in)) * var(--row-enter-step));
+}
+
+#site-header.menu-open .menu-view.is-current .menu-link:focus-visible .menu-label-text {
   transition-delay: 0s;
 }
 
