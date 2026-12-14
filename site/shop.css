@@ -792,6 +792,7 @@ select {
   text-underline-offset: .25em;
 }
 
+.carat-control.size-control { width: 100%; }
 .diamond-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -839,4 +840,11 @@ select {
 .search-dialog .demo-specs, .comparison-dialog .demo-specs { margin-top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .metal-swatches button::before { transition: none; }
+}
+
+@media (min-width: 701px) and (min-height: 580px) {
+  .piece-gallery {
+    position: sticky;
+    top: min(calc(var(--header-height) + 1rem), max(1rem, 100dvh - 50vw - 9rem));
+  }
 }

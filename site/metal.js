@@ -119,6 +119,103 @@
   const pending = new WeakMap();
   const previews = new Map();
 
+  // Stone centres, half-widths and half-heights on the 200-unit photo grid.
+  // Rows follow the setting centreline so changing width does not change length.
+  const row = (radius, ...points) => ({ radius, points });
+  const pair = (x, y, w, h, shape) => [[x,y,w,h,shape],[200-x,y,w,h,shape]];
+  const studs = (x,y,w,h,n) => [pair(x,y,w,h,n), [[93,137,w*.29,h*.29,n]]];
+  const tennisRow = (r, worn) => [[row(r,20,99,26,111,42,119,68,125,100,127,132,125,158,119,174,111,180,99)], [worn]];
+  const stones = {
+    'cognac-oval': [[[101,92,34,49]], [[82,98,15,21]]],
+    'yellow-cushion': [[[99,92,38,40,4]], [[88,103,17,18,4]]],
+    'emerald-solitaire': [[[102,92,31,46,10]], [[86,103,14,19,8]]],
+    'pink-radiant': [[[99,93,35,49,8]], [[89,100,16,22,6]]],
+    'marquise-diamond-ring': [[[95,96,26,57]], [[103,92,10,19,3]]],
+    'round-studs': studs(56,102,36,37,2),
+    'oval-studs': studs(59,98,32,47,2),
+    'emerald-studs': studs(58,99,29,42,9),
+    'cushion-studs': studs(56,98,35,36,5),
+    'round-diamond-pendant': [[[100,175,16,16]], [[111,143,5,5]]],
+    'pear-diamond-pendant': [[[100,176,16,21,3]], [[102,149,8,11,3]]],
+    'diamond-cuff': [pair(65,117,10,10), [[88,79,5,5],[123,90,5,5]]],
+    'bezel-diamond-bracelet': [[[41,129,6,6],[100,143,6,6],[159,129,6,6]], [[72,81,4,4],[109,91,4,4],[146,102,4,4]]],
+    'diamond-station-necklace': [
+      [[43,145,6,6],[69,163,6,6],[100,171,6,6],[132,163,6,6],[157,145,6,6]],
+      [[54,110,3,3],[76,127,3,3],[104,135,3,3],[132,127,3,3],[154,110,3,3]]
+    ],
+    'pear-diamond-drops': [
+      [...pair(64,52,15,15), ...pair(64,128,24,34,3)],
+      [[102,100,6,6],[102,130,10,14,3]]
+    ],
+    'emerald-diamond-drops': [pair(66,141,19,27,8), [[118,139,9,12,8]]],
+    'round-eternity': [[row(10,41,123,46,102,61,83,81,67,105,56,131,53,150,62)], [row(4,70,136,82,124,99,114)]],
+    'emerald-eternity': [[row(18,34,114,52,93,79,76,108,66,133,64,158,71)], [row(6,71,118,84,108,101,98)]],
+    'oval-half-eternity': [[row(17,40,103,60,86,80,78,102,71,125,69,145,72,162,81)], [row(6,79,115,91,102,108,91)]],
+    'baguette-eternity-band': [[row(11,22,98,45,106,82,111,123,110,158,104,177,96)], [row(6,63,68,89,80,117,99)]],
+    'classic-tennis': tennisRow(7,row(5,54,67,68,68,89,79,112,96,132,119,140,140,135,151)),
+    'emerald-tennis': tennisRow(10,row(9,56,66,84,82,114,104,148,145)),
+    'alternating-tennis': tennisRow(9,row(6,57,67,73,68,95,84,116,107,130,137,123,155)),
+    'diamond-riviere-necklace': [
+      [row(6,20,92,24,121,42,148,66,166,100,175,134,166,158,148,176,121,180,92)],
+      [row(4,15,49,32,84,59,111,88,128,107,131,132,125,162,103,178,74,182,50)]
+    ],
+    'pave-huggie-hoops': [
+      [row(10,61,70,50,82,46,104,50,125,57,137),row(10,135,70,124,82,120,104,124,125,131,137)],
+      [row(4,94,124,94,139,92,149)]
+    ],
+    'oval-diamond-hoops': [
+      [row(5,59,34,50,55,45,101,49,146,59,170),row(5,127,34,118,55,113,101,117,146,127,170)],
+      [row(2.5,92,82,87,107,89,136,93,148)]
+    ]
+  };
+
+  function resizeStones(frame, product, worn) {
+    // At similar proportions the linear scale follows the cube root of weight.
+    const scale = Math.cbrt(product.weightRatio);
+    const side = frame.width;
+    const unit = side / 200;
+    const source = frame.data.slice();
+    const target = frame.data;
+    const sample = (index, x, y) => {
+      x = Math.max(0, Math.min(side - 1.001, x));
+      y = Math.max(0, Math.min(side - 1.001, y));
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const a = 4 * (iy * side + ix), b = a + 4 * side;
+      const fx = x - ix, fy = y - iy;
+      for (let k = 0; k < 3; k++) {
+        const top = source[a+k]*(1-fx) + source[a+k+4]*fx;
+        const bottom = source[b+k]*(1-fx) + source[b+k+4]*fx;
+        target[index+k] = top*(1-fy) + bottom*fy;
+      }
+    };
+    for (const zone of stones[product.id][Number(worn)]) {
+      const [cx,cy,w,h,power=2] = zone.points ? [0,0,zone.radius,zone.radius] : zone;
+      const path = zone.points || [cx,cy];
+      const xs = path.filter((_,i) => i%2 === 0), ys = path.filter((_,i) => i%2);
+      const outer = 1.72;
+      const left = Math.max(0, Math.floor((Math.min(...xs)-outer*w)*unit));
+      const top = Math.max(0, Math.floor((Math.min(...ys)-outer*h)*unit));
+      const right = Math.min(side, (Math.max(...xs)+outer*w)*unit);
+      const bottom = Math.min(side, (Math.max(...ys)+outer*h)*unit);
+      for (let j=top; j<bottom; j++) for (let i=left; i<right; i++) {
+        const x=i/unit, y=j/unit;
+        let dx=x-cx, dy=y-cy, nearest=Infinity;
+        for (let n=2; n<path.length; n+=2) {
+          const ax=x-path[n-2], ay=y-path[n-1];
+          const vx=path[n]-path[n-2], vy=path[n+1]-path[n-1];
+          const u=clamp((ax*vx+ay*vy)/(vx*vx+vy*vy));
+          const rx=ax-u*vx, ry=ay-u*vy, distance=rx*rx+ry*ry;
+          if (distance<nearest) { nearest=distance; dx=rx; dy=ry; }
+        }
+        const r = (Math.abs(dx/w)**power + Math.abs(dy/h)**power)**(1/power);
+        if (r >= outer) continue;
+        // Match the surrounding band or skin continuously outside the setting.
+        const factor = r <= scale ? 1/scale-1 : (1-scale)*(outer-r)/((outer-scale)*r);
+        sample(4*(j*side+i),i+dx*factor*unit,j+dy*factor*unit);
+      }
+    }
+  }
+
   async function render(product, worn, resolution) {
     const source = new Image();
     source.src = worn ? product.alternate : product.image;
@@ -130,9 +227,9 @@
     ctx.scale(side / 200, side / 200);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const yellow = product.original.metal === '18k Yellow Gold';
-    const warm = yellow || product.original.metal === '18k Rose Gold';
-    for (const [width, path] of guides[product.id][Number(worn)]) {
+    const yellow = product.original?.metal === '18k Yellow Gold';
+    const warm = yellow || product.original?.metal === '18k Rose Gold';
+    if (product.original) for (const [width, path] of guides[product.id][Number(worn)]) {
       // Allow the colour key to follow narrow gold links beyond the line centre.
       ctx.lineWidth = width + (!worn && yellow && product.color === 'Colorless' ? 8 : 0);
       ctx.stroke(new Path2D(path));
@@ -164,6 +261,7 @@
         rgb[i+c] += alpha * (light + tone[c] * reflectance - rgb[i+c]);
       }
     }
+    if (product.weightRatio && product.weightRatio !== 1) resizeStones(frame, product, worn);
     ctx.putImageData(frame, 0, 0);
     const blob = await new Promise(resolve => canvas.toBlob(resolve));
     if (!blob) throw new Error('Empty preview');
@@ -177,7 +275,7 @@
 
   // Cache only a small working set. Concurrent thumbnail and gallery requests share work.
   function preview(product, worn, resolution) {
-    const key = [product.id, product.metal, worn, resolution].join('/');
+    const key = [product.id, product.metal, product.carats, worn, resolution].join('/');
     if (!previews.has(key)) {
       if (previews.size >= 16) previews.delete(previews.keys().next().value);
       const result = render(product, worn, resolution);
@@ -193,7 +291,7 @@
     let url;
     try {
       const original = worn ? product.alternate : product.image;
-      if (product.original) url = await preview(product, worn, resolution);
+      if (product.original || (product.weightRatio && product.weightRatio !== 1)) url = await preview(product, worn, resolution);
       const next = new Image();
       next.src = url || original;
       await next.decode();
@@ -212,6 +310,7 @@
       }
       image.src = next.src;
       image.dataset.finish = product.metal;
+      image.dataset.carats = product.carats || '';
       await image.decode();
     } catch {
       if (pending.get(image) === request && image.isConnected) {
