@@ -20,7 +20,7 @@
   })[character]);
 
   const cognacStudio = {
-    image: 'images/hero-cognac.webp',
+    image: 'images/hero-cognac.webp?v=2',
     alt: 'Oval cognac diamond ring in rose gold on a dark cocoa surface'
   };
   const cognacCampaign = {
@@ -60,15 +60,15 @@
   const openingStories = [
     {
       title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
-      cognac: 'images/hero-opening-cognac-bracelets.webp', tennis: 'images/hero-opening-blue-bracelets.webp'
+      cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
       title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-opening-yellow-studs.webp',
-      cognac: 'images/hero-opening-cognac-studs.webp', tennis: 'images/hero-opening-blue-studs.webp'
+      cognac: 'images/hero-opening-cognac-studs.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
-      cognac: 'images/hero-cognac-rings-card.webp', tennis: 'images/hero-slate-rings-blue.webp'
+      cognac: 'images/hero-cognac-rings-card.webp?v=2', tennis: 'images/hero-slate-rings-blue.webp'
     }
   ];
 
@@ -1235,7 +1235,7 @@
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = path.startsWith('data:') ? path : `${path}?v=fabric-glide-19`;
+      const source = path.startsWith('data:') ? path : `${path}?v=fabric-glide-20`;
       const onStage = scenes[index] === cognac;
       const allowed = onStage && isInView() && !stopped && !paused &&
         ((!reducedMotion.matches && !economicalConnection()) || filmRequested) &&
