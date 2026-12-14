@@ -887,3 +887,28 @@ select {
   .ask-advisor { order: -1; }
 }
 .advisor-dialog .quick-piece img { height: auto; }
+
+.bag-contents.order-flow { overflow-y: auto; overscroll-behavior: contain; }
+.order-flow > * { flex: none; }
+.order-flow .bag-list { flex: none; overflow: visible; }
+.delivery-form, .delivery-form fieldset, .delivery-form label, .order-review { display: grid; gap: .75rem; min-width: 0; }
+.delivery-form { padding-bottom: max(1rem, var(--safe-bottom)); }
+.delivery-form fieldset { border: 0; margin: 0; padding: 0 0 .65rem; }
+.delivery-form legend, .order-review h3 { font: 400 1.35rem/1.3 var(--serif); padding: 0; margin-bottom: .6rem; }
+.delivery-form label { font-size: .875rem; gap: .35rem; }
+.delivery-form input { font: inherit; font-size: 1rem; }
+.delivery-form .shipping-option { grid-template-columns: 1.25rem 1fr; gap: .75rem; padding: .8rem; border: 1px solid var(--line); cursor: pointer; }
+.shipping-option:has(:checked) { border-color: var(--ink); }
+.shop-dialog .shipping-option input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: .15rem 0 0; accent-color: var(--ink); }
+.shipping-option small { display: block; color: var(--muted); line-height: 1.4; margin-top: .3rem; font-size: .8rem; }
+.order-review { margin: 1rem 0; font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.order-review .link-line { justify-self: start; min-height: 44px; }
+.order-flow .bag-subtotal { flex-wrap: wrap; }
+.checkout-notice { display: grid; gap: .65rem; padding: 1rem; background: #ede6dd; font-size: .875rem; line-height: 1.5; }
+.checkout-notice .link-line { min-height: 44px; text-align: left; }
+.checkout-notice h3 { font: 400 1.3rem/1.3 var(--serif); }
+.checkout-notice select { margin-top: .35rem; font-size: 1rem; }
+.checkout-notice [role=alert] { color: #842e20; }
+.bag-dialog .dialog-heading h2 { font-size: clamp(1.45rem, 6vw, 2.5rem); overflow-wrap: anywhere; }
+.bag-dialog .dialog-heading { align-items: center; }
+.bag-contents.order-flow .bag-footer { min-width: 0; grid-template-columns: minmax(0, 1fr); }

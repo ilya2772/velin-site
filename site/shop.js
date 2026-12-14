@@ -1170,18 +1170,59 @@
     saveBag();
   }
 
+  function deliveryForm() {
+    const field = (key, label, type = 'text', optional = false) => `
+      <label>${t(label)}<input name="${key}" type="${type}" autocomplete="off"
+        maxlength="120" ${optional ? '' : 'required'}></label>`;
+    return `<form class="delivery-form" autocomplete="off">
+      <div class="checkout-notice">
+        <p>${t('Use sample details. No payment or shipment will be made.')}</p>
+        <button type="button" class="link-line" data-example>${t('Fill in sample details')}</button>
+      </div>
+      <fieldset><legend>${t('Contact details')}</legend>
+        ${field('recipient', 'Full name')}
+        ${field('email', 'Email', 'email')}
+        ${field('phone', 'Phone with country code', 'tel')}
+      </fieldset>
+      <fieldset><legend>${t('Shipping address')}</legend>
+        ${field('country', 'Country or region')}
+        ${field('city', 'City')}
+        ${field('street', 'Street, house and apartment')}
+        ${field('region', 'State or province (optional)', 'text', true)}
+        ${field('postal', 'Postal code (if applicable)', 'text', true)}
+      </fieldset>
+      <fieldset><legend>${t('Delivery method')}</legend>
+        <label class="shipping-option"><input type="radio" name="delivery" value="standard" checked>
+          <span>${t('Standard delivery')}<small>${t('Worldwide within two weeks. Free on orders of €2,000 or more.')}</small></span></label>
+        <label class="shipping-option"><input type="radio" name="delivery" value="express">
+          <span>${t('Express delivery')}<small>${t('Timing and cost by arrangement.')}</small></span></label>
+      </fieldset>
+      <button class="solid-button" type="submit">${t('Review order')}</button>
+      <button class="link-line bag-back" type="button" data-action="back">${t('Back to Bag')}</button>
+    </form>`;
+  }
+
   function openBag(startAtCheckout = false) {
     const dialog = openDialog('shopping-bag', 'bag-dialog', t('Shopping Bag'), '<div class="bag-contents"></div>');
     const contents = dialog.querySelector('.bag-contents');
     const heading = dialog.querySelector('h2');
     heading.tabIndex = -1;
+    let address = {};
+    let receipt;
+    let orderNumber;
     let step = startAtCheckout && bag.length ? 'checkout' : 'bag';
 
     function render() {
-      heading.textContent = t({ bag: 'Shopping Bag', checkout: 'Payment', complete: 'Demo payment complete' }[step]);
+      contents.classList.toggle('order-flow', step !== 'bag');
+      contents.scrollTop = 0;
+      heading.textContent = t({ bag: 'Shopping Bag', checkout: 'Test checkout', review: 'Order review', complete: 'Test order confirmed' }[step]);
       if (step === 'complete') {
         contents.innerHTML = `
-          <p class="prototype-note">${t('No money was charged. Your pieces are still in the bag.')}</p>
+          <div class="order-review">
+            <p>${t('Test order number')}<br><strong>${orderNumber}</strong></p>
+            <p>${t('No charge or shipment. This order was created only in your browser. Your bag is unchanged.')}</p>
+            <a class="link-line" download="${orderNumber}.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(receipt)}">${t('Download test receipt')}</a>
+          </div>
           <button class="solid-button" type="button" data-action="continue">${t('Continue Shopping')}</button>`;
         return;
       }
@@ -1190,7 +1231,40 @@
         return;
       }
 
-      const checkout = step === 'checkout';
+      if (step === 'checkout') {
+        contents.innerHTML = deliveryForm();
+        const form = contents.querySelector('form');
+        for (const [key, value] of Object.entries(address)) form.elements.namedItem(key).value = value;
+        form.querySelector('[data-example]').addEventListener('click', () => {
+          const example = { recipient: t('Test Customer'), email: 'demo@example.com', phone: '+420 000 000 000',
+            country: t('Czechia'), city: t('Prague'), street: 'Example 1', postal: '110 00', region: '' };
+          for (const [key, value] of Object.entries(example)) {
+            const field = form.elements.namedItem(key);
+            field.value = value;
+            field.setCustomValidity('');
+          }
+          form.elements.namedItem('recipient').focus();
+        });
+        form.addEventListener('input', event => event.target.setCustomValidity(''));
+        form.addEventListener('submit', event => {
+          event.preventDefault();
+          for (const input of form.querySelectorAll('input[required]')) {
+            input.value = input.value.trim();
+            if (!input.value) input.setCustomValidity(t('Please fill in this field.'));
+          }
+          const phone = form.elements.namedItem('phone');
+          if (!/^[+0-9() .-]+$/.test(phone.value) || !/^\d{7,15}$/.test(phone.value.replace(/\D/g, ''))) {
+            phone.setCustomValidity(t('Enter a valid phone number.'));
+          }
+          if (!form.reportValidity()) return;
+          address = Object.fromEntries(new FormData(form));
+          step = 'review';
+          render();
+          heading.focus();
+        });
+        return;
+      }
+      const checkout = step === 'review';
       const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats));
       const subtotal = bag.reduce((total, item, index) => total + pieces[index].price * item.quantity, 0);
       contents.innerHTML = `
@@ -1219,27 +1293,66 @@
             </div>
           </li>`;
         }).join('')}</ul>
+        ${checkout ? `<section class="order-review">
+          <h3>${t('Shipping address')}</h3>
+          <p>${[address.recipient, address.email, address.phone].map(escapeHTML).join('<br>')}</p>
+          <p>${[address.street, address.city, address.region, address.postal, address.country].filter(Boolean).map(escapeHTML).join(', ')}</p>
+          <p>${t(address.delivery === 'express' ? 'Express delivery' : 'Standard delivery')}</p>
+          <button type="button" class="link-line" data-action="checkout">${t('Edit details')}</button>
+        </section>` : ''}
         <div class="bag-footer">
           ${demoNotice()}
           <div class="bag-subtotal" aria-live="polite">
-            <span>${t(checkout ? 'Demo total' : 'Subtotal')}</span><strong>${formatMoney(subtotal, true)}</strong>
+            <span>${t(checkout ? 'Items subtotal' : 'Subtotal')}</span><strong>${formatMoney(subtotal, true)}</strong>
           </div>
-          ${checkout ? `<p class="prototype-note">${t('Demo checkout. No card details are needed and no money will be charged.')}</p>
-            <button type="button" class="solid-button" data-action="pay">${t('Complete Demo Payment')}</button>
+          ${checkout ? `<p class="prototype-note">${t('Delivery is not included in this amount.')}</p>
+            <section class="checkout-notice">
+              <h3>${t('Test payment')}</h3>
+              <p>${t('Test only. No card details required.')}</p>
+              <label>${t('Payment result')}
+                <select name="simulation">
+                  <option value="approved">${t('Approved')}</option>
+                  <option value="declined">${t('Declined')}</option>
+                </select>
+              </label>
+              <p role="alert" hidden></p>
+            </section>
+            <button type="button" class="solid-button" data-action="pay">${t('Simulate payment')}</button>
             <button type="button" class="link-line bag-back" data-action="back">${t('Back to Bag')}</button>`
-            : `<button type="button" class="solid-button" data-action="checkout">${t('Proceed to Payment')}</button>`}
+            : `<button type="button" class="solid-button" data-action="checkout">${t('Test checkout')}</button>`}
         </div>`;
       previewList(contents, pieces, '.bag-thumbnail');
     }
 
     contents.addEventListener('click', event => {
-      if (event.target.closest('a')) dialog.close();
+      if (event.target.closest('a:not([download])')) dialog.close();
       const button = event.target.closest('[data-action]');
       if (!button) return;
       const { action, line } = button.dataset;
       if (action === 'continue') {
         dismissDialog(dialog);
       } else if (action === 'checkout' || action === 'back' || action === 'pay') {
+        if (action === 'pay') {
+          const simulation = contents.querySelector('[name=simulation]');
+          if (simulation.value === 'declined') {
+            const error = contents.querySelector('[role=alert]');
+            error.hidden = false;
+            error.textContent = t('Test payment declined. Choose Approved and try again.');
+            simulation.focus();
+            simulation.onchange = () => { error.hidden = true; };
+            return;
+          }
+          orderNumber = 'TEST-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+          receipt = [
+            t('Test receipt'), orderNumber, new Date().toISOString(), t('No money was charged.'),
+            ...Array.from(contents.querySelectorAll('.bag-item'), item => item.innerText),
+            contents.querySelector('.bag-subtotal').innerText,
+            t(address.delivery === 'express' ? 'Express delivery' : 'Standard delivery'),
+            t('Delivery is not included in this amount.')
+          ].join('\n\n');
+          address = {};
+        }
+        if (step === 'checkout') address = Object.fromEntries(new FormData(contents.querySelector('form')));
         step = { checkout: 'checkout', back: 'bag', pay: 'complete' }[action];
         render();
         if (action === 'back') contents.querySelector('[data-action="checkout"]')?.focus();
