@@ -959,7 +959,7 @@
       <section class="cognac-editorial" aria-labelledby="cognac-editorial-title">
         <div class="cognac-editorial-copy">
           <h2 id="cognac-editorial-title">${t('Cognac in Daylight')}</h2>
-          <p>${t('As the hand turns, the oval shifts from deep brown to amber. Two tapered baguettes frame the centre stone, and rose gold carries its warmth into the band.')}</p>
+          <p>${t('As the hand glides over the fabric, the oval shifts from deep brown to amber. Two tapered baguettes frame the centre stone, and rose gold carries its warmth into the band.')}</p>
           <div class="cognac-editorial-actions">
             <a class="link-line" href="${cognacCampaign.href}">${t(cognacCampaign.action)}</a>
             ${ringViewer ? `<button type="button" class="link-line" data-show-ring>${t('View Ring Photos')}</button>` : ''}
@@ -1236,7 +1236,7 @@
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = path.startsWith('data:') ? path : `${path}?v=beige-polish-17`;
+      const source = path.startsWith('data:') ? path : `${path}?v=fabric-glide-19`;
       const onStage = scenes[index] === cognac;
       const allowed = onStage && isInView() && !stopped && !paused &&
         !element.hasAttribute('data-opening-past-cover') &&
@@ -1483,7 +1483,7 @@
           'Cut and setting worked together. An English brooch from around 1790 pairs a rose-cut diamond with smaller stones, each set in silver on a rose-gold base. Its leaves show how many separate points of light a jeweller could arrange in one piece.',
           ['See the brooch at Museums Victoria', 'https://collections.museumsvictoria.com.au/items/2593346']],
         ['cognac-today', 'Today · The Cognac Oval',
-          'Two pale baguettes bring out the warmth of the oval between them. The claws curl around the edge of the stone, and the rose-gold band catches a different light when the hand turns. In the film, that change is what brings the gift into view.',
+          'Two pale baguettes bring out the warmth of the oval between them. The claws curl around the edge of the stone, and the rose-gold band catches a different light when the hand moves across the fabric. In the film, that change is what brings the gift into view.',
           ['Examine the Ring', cognacCampaign.href]]
       ],
       spreads: {
