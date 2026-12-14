@@ -413,7 +413,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 
 .menu-links {
   --row-count-for-delay: max(1, var(--row-count) - 1);
-  --row-enter-step: min(65ms, 215ms / var(--row-count-for-delay));
+  --row-enter-step: 220ms;
   --row-exit-step: min(25ms, 75ms / var(--row-count-for-delay));
   display: grid;
   justify-items: start;
