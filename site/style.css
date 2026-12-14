@@ -59,6 +59,8 @@
 
 * { box-sizing: border-box; }
 html { min-width: 280px; }
+/* Keep the home film flush with the viewport during Safari rubber-banding. */
+html:has(.opening) { overscroll-behavior-y: none; }
 body { margin: 0; }
 :root.at-footer-edge,
 :root.at-footer-edge body { background-color: var(--footer-edge); }
