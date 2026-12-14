@@ -452,8 +452,8 @@
     stopWheelGlide();
     const position = window.scrollY;
     const reportsOpen = main.querySelector('.diamond-reports')?.open;
-    const size = main.querySelector('.piece-form select[name=size]')?.value;
-    const metal = main.querySelector('.piece-form select[name=metal]')?.value;
+    const pieceForm = main.querySelector('.piece-form');
+    const selections = pieceForm ? new FormData(pieceForm) : null;
     const language = getLocale() === 'ru' ? 'en' : 'ru';
     const request = ++routeRequest;
     closeMenu(false, true);
@@ -471,12 +471,10 @@
         main.querySelector('.diamond-reports')?.setAttribute('open', '');
         window.scrollTo({ top: position, behavior: 'instant' });
       }
-      const sizeSelect = main.querySelector('.piece-form select[name=size]');
-      if (sizeSelect && size) sizeSelect.value = size;
-      const metalSelect = main.querySelector('.piece-form select[name=metal]');
-      if (metalSelect && metal) {
-        metalSelect.value = metal;
-        metalSelect.dispatchEvent(new Event('change'));
+      const form = main.querySelector('.piece-form');
+      if (form && selections) {
+        for (const [name, value] of selections) form.elements.namedItem(name).value = value;
+        form.elements.namedItem('metal').dispatchEvent(new Event('change'));
       }
       header.querySelector('[data-language]').focus({ preventScroll: true });
     }
@@ -1683,7 +1681,7 @@
       catalogEntrance = shop.renderCatalog(main, parameters, { stagger: staggerCatalog });
     } else if (path.startsWith('/piece/')) {
       activeSection = 'jewellery';
-      shop.renderProduct(main, path.slice('/piece/'.length), parameters.get('metal'));
+      shop.renderProduct(main, path.slice('/piece/'.length), parameters);
     } else if (path === '/about' || path === '/atelier' || path === '/journal') {
       activeSection = path.slice(1);
       articleHeading = renderStory(activeSection, parameters.get('section'));

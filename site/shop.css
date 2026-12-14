@@ -791,6 +791,19 @@ select {
   text-decoration: underline;
   text-underline-offset: .25em;
 }
+
+.diamond-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: .95rem;
+}
+.diamond-picker .size-control { width: 100%; }
+.diamond-shades { grid-template-columns: minmax(0, 1.65fr) minmax(6.6rem, 1fr); }
+[data-diamond-grade] { white-space: nowrap; }
+@media (max-width: 380px) {
+  .diamond-shades { grid-template-columns: minmax(0, 1fr); }
+}
 .metal-picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .35rem 1rem; }
 .metal-picker .size-control { flex: 1 1 15rem; width: auto; }
 .metal-swatches { display: flex; gap: .125rem; }

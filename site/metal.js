@@ -13,11 +13,15 @@
   const options = Object.keys(finishes);
   const factors = { 'diamond-studs': .5, 'hoops-drops': .8, 'tennis-bracelets': 2.4, bracelets: 1.6 };
 
+  function settingCost(product, metal) {
+    return Math.round(finishes[metal].cost * (factors[product.category] ?? 1));
+  }
+
   function variant(product, choice) {
     const base = product.original ?? product;
     if (!options.includes(choice) || choice === base.metal) return base;
-    const adjustment = (finishes[choice].cost - finishes[base.metal].cost) * (factors[base.category] ?? 1);
-    return { ...base, original: base, metal: choice, price: base.price + Math.round(adjustment) };
+    const adjustment = settingCost(base, choice) - settingCost(base, base.metal);
+    return { ...base, original: base, metal: choice, price: base.price + adjustment };
   }
 
   // Brush guides in 200-unit photo coordinates, separately for studio and worn views.
@@ -218,5 +222,5 @@
     }
   }
 
-  window.VelinMetal = { options, finishes, variant, show };
+  window.VelinMetal = { options, finishes, settingCost, variant, show };
 })();

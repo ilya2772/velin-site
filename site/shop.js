@@ -6,10 +6,39 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
   const price = (product, withCode = false) => formatMoney(product.price, withCode);
-  const grade = product => [product.grade || t(product.color), product.clarity].join(' · ');
+  const productById = new Map(products.map(product => [product.id, product]));
+  const colorOf = product => product.grade || product.color;
+  const grade = product => [t(colorOf(product)), product.clarity].join(' · ');
+
+  // Demo relative prices. Only the diamond portion changes with the two grades.
+  const colorPrices = {
+    Colorless: { D: 110, E: 104, F: 100, G: 94, H: 88 },
+    Cognac: { 'Light Cognac': 90, Cognac: 100, 'Deep Cognac': 115 },
+    'Fancy Yellow': { 'Light Yellow': 85, 'Fancy Yellow': 100, 'Intense Yellow': 120 },
+    Pink: { 'Light Pink': 85, Pink: 100, 'Intense Pink': 120 }
+  };
+  const clarityPrices = { IF: 120, VVS1: 110, VVS2: 104, VS1: 100, VS2: 93, SI1: 85 };
+
+  function configuredPiece(base, metal, color, clarity) {
+    const colors = colorPrices[base.color];
+    if (!Object.hasOwn(colors, color)) color = colorOf(base);
+    if (!Object.hasOwn(clarityPrices, clarity)) clarity = base.clarity;
+    const piece = variant(base, metal);
+    const stone = base.price - window.VelinMetal.settingCost(base, base.metal);
+    const ratio = colors[color] * clarityPrices[clarity] / (colors[colorOf(base)] * clarityPrices[base.clarity]);
+    const adjustment = Math.round(stone * (ratio - 1) / 5) * 5;
+    return { ...piece, grade: color, clarity, price: piece.price + adjustment };
+  }
+
   const demoNotice = () => `<p class="demo-specs">${t('Demo prices and diamond grades')}</p>`;
-  const pieceURL = product => `#/piece/${encodeURIComponent(product.id)}` +
-    (product.original ? `?${new URLSearchParams({ metal: product.metal })}` : '');
+  function pieceURL(product) {
+    const base = productById.get(product.id);
+    const query = new URLSearchParams();
+    if (product.metal !== base.metal) query.set('metal', product.metal);
+    if (colorOf(product) !== colorOf(base)) query.set('color', colorOf(product));
+    if (product.clarity !== base.clarity) query.set('clarity', product.clarity);
+    return `#/piece/${encodeURIComponent(product.id)}${query.size ? '?' + query : ''}`;
+  }
   const categoryURL = id => `#/shop?category=${encodeURIComponent(id)}`;
   const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -30,6 +59,19 @@
   }
   const comparison = new Set();
 
+  function diamondControls(product) {
+    const options = (values, current) => Object.keys(values).map(value =>
+      `<option value="${escapeHTML(value)}"${value === current ? ' selected' : ''}>${escapeHTML(t(value))}</option>`).join('');
+    return `<div class="diamond-picker${product.color === 'Colorless' ? '' : ' diamond-shades'}">
+      <label class="size-control"><span>${t('Diamond color')}</span>
+        <select name="color">${options(colorPrices[product.color], colorOf(product))}</select>
+      </label>
+      <label class="size-control"><span>${t('Clarity')}</span>
+        <select name="clarity">${options(clarityPrices, product.clarity)}</select>
+      </label>
+    </div>`;
+  }
+
   function metalControl(product) {
     return `<div class="metal-picker">
       <label class="size-control"><span>${t('Choose metal')}</span>
@@ -44,15 +86,22 @@
     </div>`;
   }
 
-  function bindMetal(container, base, onChange) {
+  function bindOptions(container, initial, onChange) {
+    const base = productById.get(initial.id);
+    const color = container.querySelector('select[name=color]');
+    const clarity = container.querySelector('select[name=clarity]');
+    let previousMetal = base.metal;
     const select = container.querySelector('select[name=metal]');
     const swatches = container.querySelectorAll('button[data-metal]');
     function update() {
-      const chosen = variant(base, select.value);
+      const chosen = configuredPiece(base, select.value, color.value, clarity.value);
+      const repaint = previousMetal !== chosen.metal;
+      previousMetal = chosen.metal;
+      container.querySelector('[data-diamond-grade]').textContent = grade(chosen);
       for (const button of swatches) button.setAttribute('aria-pressed', String(button.dataset.metal === chosen.metal));
       container.querySelector('.piece-price').textContent = price(chosen, true);
-      container.querySelector('.preview-warning').hidden = true;
-      onChange(chosen);
+      if (repaint) container.querySelector('.preview-warning').hidden = true;
+      onChange(chosen, repaint);
     }
     container.addEventListener('previewerror', () => {
       container.querySelector('.preview-warning').hidden = false;
@@ -62,12 +111,12 @@
       select.value = button.dataset.metal;
       update();
     });
-    select.addEventListener('change', update);
-    if (base.original) update();
+    for (const control of [select, color, clarity]) control.addEventListener('change', update);
+    update();
   }
 
   function materialNote(product) {
-    return `<p class="material-note">${t('Demo prices and diamond grades. Metal colours are simulated.')}</p>
+    return `<p class="material-note">${t('Demo prices and diamond grades. Metal colours are simulated.')}${product.color !== 'Colorless' ? ' ' + t('The photo shows the original diamond shade.') : ''}</p>
       <p class="preview-warning" role="status" hidden>${escapeHTML(t('Preview unavailable. Original setting shown in {metal}.',
         { metal: t((product.original ?? product).metal) }))}</p>`;
   }
@@ -519,7 +568,7 @@
     </details>`;
   }
 
-  function renderProduct(outlet, id, initialMetal) {
+  function renderProduct(outlet, id, parameters = new URLSearchParams()) {
     const product = products.find(item => item.id === id);
     if (!product) {
       outlet.innerHTML = `<section class="shop-page catalog-empty"><h1 tabindex="-1">${t('Piece unavailable')}</h1><p>${t('Browse the current collection.')}</p><a class="solid-button" href="#/shop">${t('All Jewellery')}</a></section>`;
@@ -527,7 +576,7 @@
     }
 
     const category = categories.find(item => item.id === product.category);
-    let selected = variant(product, initialMetal);
+    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'));
     const display = productText(product);
     const length = lengthRange(product);
     const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
@@ -551,7 +600,7 @@
           <div class="piece-content">
             <div class="piece-summary">
               <h1 tabindex="-1">${escapeHTML(display.name)}</h1>
-              <p class="piece-weight">${escapeHTML(display.weight)} · ${escapeHTML(grade(product))}</p>
+              <p class="piece-weight">${escapeHTML(display.weight)} · <span data-diamond-grade>${escapeHTML(grade(selected))}</span></p>
               <p class="piece-price" aria-live="polite">${price(selected, true)}</p>
             </div>
             <div class="piece-details">
@@ -559,10 +608,10 @@
               <p class="piece-description">${escapeHTML(display.description)}</p>
               <dl class="piece-specs">
                 <div><dt>${t('Cut')}</dt><dd>${escapeHTML(display.cut)}</dd></div>
-                <div><dt>${t('Color & clarity')}</dt><dd>${escapeHTML(grade(product))}</dd></div>
               </dl>
               ${diamondReports(product, display)}
               <form class="piece-form">
+                ${diamondControls(selected)}
                 ${metalControl(selected)}
                 ${sizeControl(product)}
                 <button class="solid-button" type="submit" value="bag">${t('Add to Bag')}</button>
@@ -602,9 +651,9 @@
     }
 
     const form = outlet.querySelector('.piece-form');
-    bindMetal(outlet.querySelector('.piece-layout'), selected, chosen => {
+    bindOptions(outlet.querySelector('.piece-layout'), selected, (chosen, repaint) => {
       selected = chosen;
-      for (const image of views) {
+      if (repaint) for (const image of views) {
         const worn = image.dataset.galleryView === 'on-body';
         image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On body' : 'Studio')].join(' · ')
           : worn ? display.alternateAlt : display.alt;
@@ -702,19 +751,20 @@
     const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.sizePrompt || 'Choose metal'), `
       <div class="quick-piece">
         <img src="${escapeHTML(image)}" alt="" width="96" height="96">
-        <div><p>${escapeHTML(name)}</p><p>${escapeHTML(grade(product))}</p>
+        <div><p>${escapeHTML(name)}</p><p data-diamond-grade>${escapeHTML(grade(product))}</p>
           <p class="piece-price" aria-live="polite">${price(product, true)}</p></div>
       </div>
       <form class="piece-form">
+        ${diamondControls(product)}
         ${metalControl(product)}
         ${sizeControl(product)}
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
         ${materialNote(product)}
       </form>`);
     const form = dialog.querySelector('form');
-    bindMetal(dialog, product, chosen => {
+    bindOptions(dialog, product, (chosen, repaint) => {
       selected = chosen;
-      showMetal(dialog.querySelector('.quick-piece img'), chosen, false, 192);
+      if (repaint) showMetal(dialog.querySelector('.quick-piece img'), chosen, false, 192);
     });
     bindRingGuide(form, product);
     form.addEventListener('submit', event => {
@@ -863,7 +913,6 @@
   }
 
   const storageKey = 'velin.bag.v1';
-  const productById = new Map(products.map(product => [product.id, product]));
 
   const favouritesKey = 'velin.favourites.v1';
   let persistent = true;
@@ -956,7 +1005,11 @@
           const product = productById.get(line?.id);
           return product && (line.metal === undefined || metalOptions.includes(line.metal)) && validSize(product, line.size) &&
             Number.isSafeInteger(line.quantity) && line.quantity > 0;
-        }).map(line => ({ ...line, metal: line.metal ?? productById.get(line.id).metal }));
+        }).map(line => {
+          // Bags from earlier versions have no grades. Keep their catalogue defaults.
+          const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity);
+          return { ...line, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
+        });
       }
     } catch (error) {
       // The bag still works in memory when the browser restricts storage.
@@ -983,9 +1036,11 @@
 
   function addToBag(product, size) {
     if (!validSize(product, size) || !metalOptions.includes(product.metal)) return;
-    const existing = bag.find(item => item.id === product.id && item.size === size && item.metal === product.metal);
+    const color = colorOf(product);
+    const existing = bag.find(item => item.id === product.id && item.size === size && item.metal === product.metal &&
+      item.color === color && item.clarity === product.clarity);
     if (existing) existing.quantity += 1;
-    else bag.push({ id: product.id, metal: product.metal, size, quantity: 1 });
+    else bag.push({ id: product.id, metal: product.metal, color, clarity: product.clarity, size, quantity: 1 });
     saveBag();
   }
 
@@ -1010,7 +1065,7 @@
       }
 
       const checkout = step === 'checkout';
-      const pieces = bag.map(item => variant(productById.get(item.id), item.metal));
+      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity));
       const subtotal = bag.reduce((total, item, index) => total + pieces[index].price * item.quantity, 0);
       contents.innerHTML = `
         <ul class="bag-list">${bag.map((item, index) => {
