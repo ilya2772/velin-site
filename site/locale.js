@@ -2,6 +2,11 @@
   'use strict';
 
   const russian = {
+    "No charge or shipment. Your bag is unchanged.": "Списания и отправки товара нет. Товары остались в корзине.",
+    "On success, your order, contact details and address will be sent to the seller via Telegram. Use sample data only.": "После успешной симуляции продавец получит состав заказа, контакты и адрес в Telegram. Используйте только тестовые данные.",
+    "Sending test order to Telegram…": "Отправляем тестовый заказ в Telegram…",
+    "Telegram accepted the notification.": "Telegram принял уведомление.",
+    "Delivery to Telegram could not be confirmed. Save your order summary.": "Не удалось подтвердить отправку в Telegram. Сохраните сводку заказа.",
     "Test checkout": "Тестовый заказ",
     "Use sample details. No payment or shipment will be made.": "Используйте тестовые данные. Деньги не спишутся, украшения не будут отправлены.",
     "Fill in sample details": "Заполнить тестовыми данными",

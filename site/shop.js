@@ -1170,6 +1170,22 @@
     saveBag();
   }
 
+  const notifications = document.documentElement.hasAttribute('data-order-notifications');
+  async function notifyOrder(number, address, items, status) {
+    try {
+      const result = await fetch('https://velin-jewels.pages.dev/api/order', {
+        method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'test-approved', number, address, items }),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (result.status !== 204) throw Error();
+      status.textContent = t('Telegram accepted the notification.');
+    } catch {
+      status.textContent = t('Delivery to Telegram could not be confirmed. Save your order summary.');
+    }
+  }
+
   function deliveryForm() {
     const field = (key, label, type = 'text', optional = false) => `
       <label>${t(label)}<input name="${key}" type="${type}" autocomplete="off"
@@ -1209,6 +1225,7 @@
     heading.tabIndex = -1;
     let address = {};
     let receipt;
+    let orderItems;
     let orderNumber;
     let step = startAtCheckout && bag.length ? 'checkout' : 'bag';
 
@@ -1220,7 +1237,8 @@
         contents.innerHTML = `
           <div class="order-review">
             <p>${t('Test order number')}<br><strong>${orderNumber}</strong></p>
-            <p>${t('No charge or shipment. This order was created only in your browser. Your bag is unchanged.')}</p>
+            <p>${t(notifications ? 'No charge or shipment. Your bag is unchanged.' : 'No charge or shipment. This order was created only in your browser. Your bag is unchanged.')}</p>
+            ${notifications ? `<p role="status" data-notification>${t('Sending test order to Telegram…')}</p>` : ''}
             <a class="link-line" download="${orderNumber}.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(receipt)}">${t('Download test receipt')}</a>
           </div>
           <button class="solid-button" type="button" data-action="continue">${t('Continue Shopping')}</button>`;
@@ -1266,6 +1284,12 @@
       }
       const checkout = step === 'review';
       const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats));
+      if (checkout && notifications) orderItems = pieces.map((piece, index) => {
+        const item = bag[index];
+        return { id: piece.id, name: piece.name, origin: piece.origin, weight: piece.weight,
+          metal: piece.metal, grade: grade(piece), size: piece.sizeLabel ? piece.sizeLabel + ' ' + item.size : item.size,
+          quantity: item.quantity, price: piece.price };
+      });
       const subtotal = bag.reduce((total, item, index) => total + pieces[index].price * item.quantity, 0);
       contents.innerHTML = `
         <ul class="bag-list">${bag.map((item, index) => {
@@ -1317,6 +1341,7 @@
               </label>
               <p role="alert" hidden></p>
             </section>
+            ${notifications ? `<p class="prototype-note">${t('On success, your order, contact details and address will be sent to the seller via Telegram. Use sample data only.')}</p>` : ''}
             <button type="button" class="solid-button" data-action="pay">${t('Simulate payment')}</button>
             <button type="button" class="link-line bag-back" data-action="back">${t('Back to Bag')}</button>`
             : `<button type="button" class="solid-button" data-action="checkout">${t('Test checkout')}</button>`}
@@ -1350,11 +1375,14 @@
             t(address.delivery === 'express' ? 'Express delivery' : 'Standard delivery'),
             t('Delivery is not included in this amount.')
           ].join('\n\n');
-          address = {};
         }
         if (step === 'checkout') address = Object.fromEntries(new FormData(contents.querySelector('form')));
         step = { checkout: 'checkout', back: 'bag', pay: 'complete' }[action];
         render();
+        if (action === 'pay') {
+          if (notifications) notifyOrder(orderNumber, address, orderItems, contents.querySelector('[data-notification]'));
+          address = {};
+        }
         if (action === 'back') contents.querySelector('[data-action="checkout"]')?.focus();
         else heading.focus();
       } else {
