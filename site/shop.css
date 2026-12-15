@@ -797,8 +797,6 @@ select {
   text-underline-offset: .25em;
 }
 
-.carat-control.size-control { width: 100%; }
-.carat-control select { overflow: hidden; }
 .diamond-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
