@@ -2128,17 +2128,21 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   }
 }
 
+@media (min-width: 1021px) {
+  .header-rail { grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); }
+  .desktop-nav { padding-inline-end: 1.4vw; gap: clamp(.55rem, 3vw - 27px, 2.9rem); }
+}
 .bespoke-nav { white-space: nowrap; font-weight: 600; }
 .header-rail > .bespoke-nav { display: none; }
 @media (min-width: 1021px) and (max-width: 1200px) {
-  .desktop-nav { gap: 1.15vw; }
+  .header-rail { padding-inline: 2vw; }
   .header-rail .header-tools { gap: 1vw; }
-  .header-tools .bespoke-nav { font-size: .75rem; }
+  .desktop-nav .nav-button { font-size: .75rem; }
 }
 @media (max-width: 1020px) {
   :root { --header-bar-height: 6rem; }
   .header-rail { grid-template-rows: 1fr 2.5rem; row-gap: 0; }
-  .header-tools .bespoke-nav { display: none; }
+
   .header-rail > .bespoke-nav {
     display: inline-flex;
     grid-column: 1 / -1;

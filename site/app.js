@@ -103,9 +103,9 @@
     }
   };
 
-  function menuNavigation(context) {
+  function menuNavigation(context, afterAtelier = '') {
     return Object.entries(menus).map(([id, menu]) =>
-      `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${t(menu.label)}</button>`
+      `<button type="button" class="nav-button" data-menu="${id}" data-context="${context}" aria-controls="menu-${id}" aria-expanded="false">${t(menu.label)}</button>${id === 'atelier' ? afterAtelier : ''}`
     ).join('') + `<a class="nav-button" href="${aboutURL}">${t('About')}</a>`;
   }
 
@@ -349,13 +349,12 @@
     const bespokeLink = `<a class="nav-button bespoke-nav" href="#/bespoke">${t('Bespoke order')}</a>`;
     header.innerHTML = `
       <div class="header-rail">
-        <nav class="desktop-nav" aria-label="${t('Main navigation')}">${menuNavigation('desktop')}</nav>
+        <nav class="desktop-nav" aria-label="${t('Main navigation')}">${menuNavigation('desktop', bespokeLink)}</nav>
         <button type="button" class="mobile-menu nav-button" aria-expanded="false" aria-controls="mega-menu">
           <span class="menu-icon" aria-hidden="true"></span><span>${t('Menu')}</span>
         </button>
         <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
         <div class="header-tools">
-          ${bespokeLink}
           <button type="button" class="nav-button" data-search>
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
             <span class="header-tool-label">${t('Search')}</span>
