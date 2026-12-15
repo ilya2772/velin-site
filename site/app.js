@@ -93,7 +93,7 @@
     },
     atelier: {
       label: 'Atelier',
-      links: [['Bespoke order', '#/bespoke'], ['The Setting', '#/atelier'], ['Precious Metals', '#/atelier?section=metals'], ['Care & Storage', '#/atelier?section=care']],
+      links: [['The Setting', '#/atelier'], ['Precious Metals', '#/atelier?section=metals'], ['Care & Storage', '#/atelier?section=care']],
       feature: ['Inside the Atelier', '#/atelier', 'images/atelier.webp', 'A jeweller setting a diamond by hand']
     },
     journal: {
@@ -227,6 +227,10 @@
       button.setAttribute('aria-expanded', String(button.dataset.menu === activeMenu));
       button.classList.toggle('route-active', !activeMenu && button.dataset.menu === activeSection);
     }
+    for (const link of header.querySelectorAll('.bespoke-nav')) {
+      if (activeSection === 'bespoke') link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
     for (const link of aboutLinks) {
       if (activeSection === 'about') link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -342,6 +346,7 @@
     });
   });
   function renderChrome() {
+    const bespokeLink = `<a class="nav-button bespoke-nav" href="#/bespoke">${t('Bespoke order')}</a>`;
     header.innerHTML = `
       <div class="header-rail">
         <nav class="desktop-nav" aria-label="${t('Main navigation')}">${menuNavigation('desktop')}</nav>
@@ -350,6 +355,7 @@
         </button>
         <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
         <div class="header-tools">
+          ${bespokeLink}
           <button type="button" class="nav-button" data-search>
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
             <span class="header-tool-label">${t('Search')}</span>
@@ -365,6 +371,7 @@
             <span lang="${getLocale() === 'ru' ? 'en' : 'ru'}">${getLocale() === 'ru' ? 'EN' : 'RU'}</span>
           </button>
         </div>
+        ${bespokeLink}
       </div>
       <div class="menu-backdrop" aria-hidden="true"></div>
       <div class="menu-window">
@@ -1831,7 +1838,7 @@
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
     else if (path === '/bespoke') {
-      activeSection = 'atelier';
+      activeSection = 'bespoke';
       shop.renderBespoke(main);
     }
     else if (path === '/favourites') shop.renderFavourites(main);

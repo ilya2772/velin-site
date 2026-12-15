@@ -2127,3 +2127,24 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
     mask-image: linear-gradient(transparent, black 9%, black 85%, transparent);
   }
 }
+
+.bespoke-nav { white-space: nowrap; font-weight: 600; }
+.header-rail > .bespoke-nav { display: none; }
+@media (min-width: 1021px) and (max-width: 1200px) {
+  .desktop-nav { gap: 1.15vw; }
+  .header-rail .header-tools { gap: 1vw; }
+  .header-tools .bespoke-nav { font-size: .75rem; }
+}
+@media (max-width: 1020px) {
+  :root { --header-bar-height: 6rem; }
+  .header-rail { grid-template-rows: 1fr 2.5rem; row-gap: 0; }
+  .header-tools .bespoke-nav { display: none; }
+  .header-rail > .bespoke-nav {
+    display: inline-flex;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    min-height: 2.5rem;
+    letter-spacing: .06em;
+  }
+}
