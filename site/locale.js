@@ -2,6 +2,8 @@
   'use strict';
 
   const russian = {
+    "Choose your design": "Выберите дизайн",
+    "Origin does not change the preview or demo price.": "Происхождение не влияет на фото и демонстрационную цену.",
     "No charge or shipment. Your bag is unchanged.": "Списания и отправки товара нет. Товары остались в корзине.",
     "On success, your order, contact details and address will be sent to the seller via Telegram. Use sample data only.": "После успешной симуляции продавец получит состав заказа, контакты и адрес в Telegram. Используйте только тестовые данные.",
     "Sending test order to Telegram…": "Отправляем тестовый заказ в Telegram…",

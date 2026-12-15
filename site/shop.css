@@ -912,3 +912,55 @@ select {
 .bag-dialog .dialog-heading h2 { font-size: clamp(1.45rem, 6vw, 2.5rem); overflow-wrap: anywhere; }
 .bag-dialog .dialog-heading { align-items: center; }
 .bag-contents.order-flow .bag-footer { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+.design-picker {
+  border: 0;
+  min-width: 0;
+  margin: 1.3rem 0 0;
+  padding: 0;
+}
+.design-picker legend { padding: 0; font-size: .92rem; }
+.design-picker legend span, .origin-hint { color: var(--muted); }
+.design-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: .45rem;
+  margin-top: .65rem;
+}
+.design-picker button {
+  display: grid;
+  align-content: start;
+  gap: .38rem;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0 0 .4rem;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: .76rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.design-picker img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.design-picker button:hover { border-color: var(--line); }
+.design-picker button[aria-pressed=true] { border-color: var(--ink); }
+.design-picker button[aria-pressed=true] img { outline: 1px solid var(--ink); outline-offset: -1px; }
+.origin-hint { margin-top: -.5rem; font-size: .78rem; line-height: 1.4; }
+.piece-form:has(.design-picker) { grid-template-columns: minmax(0, 1fr); margin-bottom: 1.25rem; }
+@media (max-width: 700px) {
+  .design-picker { margin-top: 0; }
+  .design-picker button { font-size: .7rem; }
+}
+@media (max-width: 700px) and (min-height: 610px) {
+  .design-picker {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 2;
+    background: var(--paper);
+    box-shadow: 0 -.9rem var(--paper), 0 .45rem var(--paper);
+  }
+  .design-picker legend { float: left; width: 100%; margin-bottom: .6rem; }
+  .design-picker > div { clear: both; margin-top: 0; }
+  .design-picker img { max-height: 14svh; object-fit: contain; }
+  .piece-form:has(.design-picker) :is(select, button) { scroll-margin-top: calc(var(--header-height) + 14svh + 6rem); }
+}

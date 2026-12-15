@@ -10,6 +10,20 @@
   const colorOf = product => product.grade || product.color;
   const grade = product => [t(colorOf(product)), product.clarity].join(' · ');
 
+  const designs = ['tennis-bracelets', 'eternity-bands', 'rings'];
+  const origins = ['Natural Diamond', 'Lab-Grown Diamond'];
+  function designPicker(piece) {
+    if (!designs.includes(piece.category)) return '';
+    const choices = products.filter(p => p.category === piece.category);
+    return `<fieldset class="design-picker">
+      <legend>${t('Choose your design')} · <span>${escapeHTML(productText(piece).cut)}</span></legend>
+      <div>${choices.map(p => `<button type="button" data-design="${p.id}" aria-pressed="${piece.id === p.id}" title="${escapeHTML(productText(p).name)}">
+        <img src="${escapeHTML(p.image)}" alt="" width="90" height="90">
+        <span>${escapeHTML(productText(p).cut)}</span>
+      </button>`).join('')}</div>
+    </fieldset>`;
+  }
+
   // Demo relative prices. Only the diamond portion changes with the two grades.
   const colorPrices = {
     Colorless: { D: 110, E: 104, F: 100, G: 94, H: 88 },
@@ -32,7 +46,8 @@
     return base.weight.replace(/[\d.]+(?= ct\b)/g, value => (Number(value)*ratio).toFixed(2));
   }
 
-  function configuredPiece(base, metal, color, clarity, requestedCarats) {
+  function configuredPiece(base, metal, color, clarity, requestedCarats, requestedOrigin) {
+    const origin = designs.includes(base.category) && origins.includes(requestedOrigin) ? requestedOrigin : base.origin;
     const colors = colorPrices[base.color];
     if (!Object.hasOwn(colors, color)) color = colorOf(base);
     if (!Object.hasOwn(clarityPrices, clarity)) clarity = base.clarity;
@@ -43,7 +58,7 @@
     const carats = weightOptions(base).includes(Number(requestedCarats)) ? Number(requestedCarats) : start;
     const weightRatio = carats / start;
     const adjustment = Math.round(stone * (ratio * weightRatio - 1) / 5) * 5;
-    return { ...piece, grade: color, clarity, carats, weightRatio,
+    return { ...piece, origin, grade: color, clarity, carats, weightRatio,
       weight: scaledWeight(base, weightRatio), price: piece.price + adjustment };
 
   }
@@ -52,6 +67,7 @@
   function pieceURL(product) {
     const base = productById.get(product.id);
     const query = new URLSearchParams();
+    if (product.origin !== base.origin) query.set('origin', product.origin);
     if (product.carats && product.carats !== baseCarats(base)) query.set('carats', product.carats);
     if (product.metal !== base.metal) query.set('metal', product.metal);
     if (colorOf(product) !== colorOf(base)) query.set('color', colorOf(product));
@@ -90,6 +106,9 @@
     return `<label class="size-control carat-control"><span>${t('Carat weight')}</span>
       <select name="carats">${weights}</select>
     </label>
+    ${designs.includes(base.category) ? `<label class="size-control"><span>${t('Diamond Origin')}</span>
+      <select name="origin">${origins.map(value => `<option value="${value}"${value === product.origin ? ' selected' : ''}>${t(value)}</option>`).join('')}</select>
+    </label><small class="origin-hint">${t('Origin does not change the preview or demo price.')}</small>` : ''}
     <div class="diamond-picker${product.color === 'Colorless' ? '' : ' diamond-shades'}">
       <label class="size-control"><span>${t('Diamond color')}</span>
         <select name="color">${options(colorPrices[product.color], colorOf(product))}</select>
@@ -119,12 +138,14 @@
     const color = container.querySelector('select[name=color]');
     const clarity = container.querySelector('select[name=clarity]');
     const carats = container.querySelector('select[name=carats]');
+    const origin = container.querySelector('select[name=origin]');
+    origin?.addEventListener('change', update);
     let previousCarats = baseCarats(base);
     let previousMetal = base.metal;
     const select = container.querySelector('select[name=metal]');
     const swatches = container.querySelectorAll('button[data-metal]');
     function update() {
-      const chosen = configuredPiece(base, select.value, color.value, clarity.value, carats.value);
+      const chosen = configuredPiece(base, select.value, color.value, clarity.value, carats.value, origin?.value);
       const repaint = previousMetal !== chosen.metal || previousCarats !== chosen.carats;
       previousCarats = chosen.carats;
       const weight = productText(chosen).weight;
@@ -634,7 +655,7 @@
     }
 
     const category = categories.find(item => item.id === product.category);
-    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'), parameters.get('carats'));
+    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'), parameters.get('carats'), parameters.get('origin'));
     const display = productText(product);
     const length = lengthRange(product);
     const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
@@ -662,13 +683,14 @@
               <p class="piece-price" aria-live="polite">${price(selected, true)}</p>
             </div>
             <div class="piece-details">
-              <p class="piece-origin">${escapeHTML(display.origin)}</p>
+              ${designs.includes(product.category) ? '' : `<p class="piece-origin">${escapeHTML(display.origin)}</p>`}
               <p class="piece-description">${escapeHTML(display.description)}</p>
               <dl class="piece-specs">
                 <div><dt>${t('Cut')}</dt><dd>${escapeHTML(display.cut)}</dd></div>
               </dl>
               ${diamondReports(product, display)}
               <form class="piece-form">
+                ${designPicker(selected)}
                 ${diamondControls(selected)}
                 ${metalControl(selected)}
                 ${sizeControl(product)}
@@ -688,10 +710,22 @@
         </div>
       </section>`;
 
+    if (designs.includes(product.category)) {
+      const details = outlet.querySelector('.piece-details');
+      details.prepend(details.querySelector('.piece-form'));
+    }
     const gallery = outlet.querySelector('.piece-gallery');
     const stage = gallery.querySelector('.piece-stage');
     const views = [...stage.querySelectorAll('[data-gallery-view]')];
     const viewButtons = gallery.querySelectorAll('button[data-view]');
+    const thumbnail = outlet.querySelector('[data-design][aria-pressed=true] img');
+    function syncThumbnail() {
+      if (thumbnail) thumbnail.src = views.find(view => view.dataset.galleryView === stage.dataset.view).src;
+    }
+    if (thumbnail) {
+      const observer = new MutationObserver(syncThumbnail);
+      for (const view of views) observer.observe(view, { attributes: true, attributeFilter: ['src'] });
+    }
     let pendingView = 0;
 
     for (const button of viewButtons) {
@@ -706,6 +740,7 @@
         if (request !== pendingView || !gallery.isConnected) return;
 
         stage.dataset.view = view;
+        syncThumbnail();
         for (const view of viewButtons) view.setAttribute('aria-pressed', String(view === button));
         for (const image of views) {
           image.classList.toggle('piece-image', image === target);
@@ -733,6 +768,21 @@
         try { history.replaceState(history.state, '', url); } catch { /* Selection stays in the form. */ }
       }
     });
+    for (const button of form.querySelectorAll('[data-design]')) {
+      button.addEventListener('click', () => {
+        const next = productById.get(button.dataset.design);
+        if (next === product) return;
+        const size = form.elements.size.value;
+        const worn = stage.dataset.view === 'on-body';
+        const chosen = configuredPiece(next, selected.metal, colorOf(selected), selected.clarity, selected.carats, selected.origin);
+        const url = pieceURL(chosen);
+        history.replaceState(history.state, '', url);
+        renderProduct(outlet, next.id, new URLSearchParams(url.split('?')[1]));
+        if (validSize(next, size)) outlet.querySelector('#piece-size').value = size;
+        if (worn) outlet.querySelector('[data-view="on-body"]').click();
+        outlet.querySelector('[data-design][aria-pressed=true]').focus({ preventScroll: true });
+      });
+    }
     bindRingGuide(form, product);
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -746,7 +796,7 @@
   function openAdvisor(product, size) {
     const display = productText(product);
     const link = new URL(pieceURL(product), location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
-    const specs = [display.weight, grade(product), t(product.metal)];
+    const specs = [display.origin, display.weight, grade(product), t(product.metal)];
     if (size) specs.push(`${t(product.sizeLabel)} ${formatSize(size)}`);
     const draft = [t('Hello! I have a question about this piece.'), display.name, specs.join(' · '), link, ''].join('\n');
     const dialog = openDialog('advisor', 'advisor-dialog', t('Ask an advisor'), `
@@ -1134,8 +1184,8 @@
             Number.isSafeInteger(line.quantity) && line.quantity > 0;
         }).map(line => {
           // Bags from earlier versions have no grades. Keep their catalogue defaults.
-          const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity, line.carats);
-          return { ...line, carats: piece.carats, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
+          const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity, line.carats, line.origin);
+          return { ...line, origin: piece.origin, carats: piece.carats, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
         });
       }
     } catch (error) {
@@ -1165,9 +1215,9 @@
     if (!validSize(product, size) || !metalOptions.includes(product.metal)) return;
     const color = colorOf(product);
     const existing = bag.find(item => item.id === product.id && item.size === size && item.metal === product.metal &&
-      item.color === color && item.clarity === product.clarity && item.carats === product.carats);
+      item.origin === product.origin && item.color === color && item.clarity === product.clarity && item.carats === product.carats);
     if (existing) existing.quantity += 1;
-    else bag.push({ id: product.id, metal: product.metal, color, clarity: product.clarity, carats: product.carats, size, quantity: 1 });
+    else bag.push({ id: product.id, origin: product.origin, metal: product.metal, color, clarity: product.clarity, carats: product.carats, size, quantity: 1 });
     saveBag();
   }
 
@@ -1284,7 +1334,7 @@
         return;
       }
       const checkout = step === 'review';
-      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats));
+      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats, item.origin));
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
         return { id: piece.id, name: piece.name, origin: piece.origin, weight: piece.weight,
@@ -1303,7 +1353,7 @@
             <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${pieceURL(product)}">${escapeHTML(name)}</a>`}
-              <p>${escapeHTML(productText(product).weight)}</p>
+              <p>${escapeHTML(productText(product).origin)} · ${escapeHTML(productText(product).weight)}</p>
               <p>${escapeHTML(metal)} · ${escapeHTML(grade(product))}</p>
               <p>${escapeHTML(size)}${checkout ? ` · ${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
               ${checkout ? '' : `<div class="bag-quantity" role="group" aria-label="${escapeHTML(t('Quantity: {name}', { name }))}">
