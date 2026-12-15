@@ -279,17 +279,8 @@ main:not(.home-page) { padding-top: var(--header-height); }
   white-space: nowrap;
 }
 
-.wordmark-ampersand {
-  display: inline-block;
-  margin-inline: .04em;
-  color: #825b44;
-  font-size: .85em;
-  font-style: italic;
-  vertical-align: .06em;
-}
-
-#site-header.on-hero:not(.menu-open) .wordmark-ampersand { color: #f0d7bd; }
-#site-header.on-hero:not(.menu-open) .wordmark { text-shadow: 0 1px 5px #1f150d96; }
+.ice-mark { display: block; width: 5.65em; height: auto; max-width: 100%; }
+#site-header.on-hero:not(.menu-open) .wordmark { filter: drop-shadow(0 1px 4px #1f150d66); }
 
 .bag-count { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .bag-count::before { content: "("; }
@@ -1842,13 +1833,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 .footer-inner nav { display: flex; flex-wrap: wrap; gap: .9rem clamp(1rem, 2vw, 2rem); font-size: .875rem; }
 .footer-inner nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .footer-wordmark { font-size: clamp(1.65rem, 2.25vw, 2rem); }
-.footer-wordmark .wordmark-ampersand { color: #f0d7bd; }
-.footer-note {
-  padding: 0 var(--gutter) max(1.35rem, var(--safe-bottom));
-  color: #e4d7ca;
-  font-size: .75rem;
-  line-height: 1.5;
-}
+
 
 @media (min-width: 1021px) {
   .mega-menu { height: min(max(53.5dvh, 32.5rem), calc(100dvh - var(--header-height))); }

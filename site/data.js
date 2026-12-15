@@ -222,5 +222,5 @@
     { id: 'hoops-drops', label: 'Hoops & Drops', image: 'images/oval-diamond-hoops.webp', alt: 'Slim oval diamond hoops in white gold', description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
   ];
 
-  window.VelinData = { brand: 'jewels & jews', seasonSnow: true, products, categories };
+  window.VelinData = { brand: 'Ice Cult', seasonSnow: true, products, categories };
 })();

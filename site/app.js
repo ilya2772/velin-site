@@ -130,7 +130,19 @@
   const initialRoute = location.hash.split('?')[0];
   if (!initialRoute || initialRoute === '#/') header.classList.add('on-hero');
 
-  const wordmark = escapeHTML(brand).replace(' &amp; ', ' <span class="wordmark-ampersand">&amp;</span> ');
+  // Custom capitals share a 60-unit cap height. Use currentColor over the films.
+  const letterC = 'M50 4L51 20H49C46 9 40 2 30 2C16 2 10 14 10 30S17 58 31 58C41 58 47 51 50 40H52L50 55C45 58 38 61 30 61C12 61 0 49 0 30S13 -1 30 -1C39 -1 45 4 50 4Z';
+  const wordmark = `<span class="sr-only">${escapeHTML(brand)}</span><svg class="ice-mark" aria-hidden="true" viewBox="0 -2 456 64" fill="currentColor">
+    <path d="M0 0H25V2C18 2 17 3 17 8V52C17 57 18 58 25 58V60H0V58C7 58 8 57 8 52V8C8 3 7 2 0 2Z"/>
+    <path transform="translate(40)" d="${letterC}"/>
+    <path transform="translate(106)" d="M0 0H44L45 14H43Q41 3 31 3H17V28H27Q35 28 35 19H37V40H35Q35 31 27 31H17V53Q17 57 22 57H32Q43 57 46 44H48L45 60H0V58Q8 58 8 52V8Q8 2 0 2Z"/>
+    <path d="M181 20L187 30L181 40L175 30Z"/>
+    <path transform="translate(208)" d="${letterC}"/>
+    <path transform="translate(272)" d="M0 0H25V2Q17 2 17 8V38Q17 57 34 57Q51 57 51 37V12Q51 2 42 2V0H63V2Q54 2 54 12V37Q54 61 32 61Q8 61 8 39V8Q8 2 0 2Z"/>
+    <path transform="translate(346)" d="M0 0H26V2Q17 2 17 8V52Q17 57 23 57H31Q42 57 45 43H47L44 60H0V58Q8 58 8 52V8Q8 2 0 2Z"/>
+    <path transform="translate(400)" d="M1 0H55L56 16H54Q52 3 42 3H32V51Q32 58 41 58V60H14V58Q23 58 23 51V3H14Q4 3 2 16H0Z"/>
+  </svg>`;
+
 
   const atmosphere = siteContent.querySelector('.footer-atmosphere');
   const pageRoot = document.documentElement;
@@ -353,7 +365,7 @@
         <button type="button" class="mobile-menu nav-button" aria-expanded="false" aria-controls="mega-menu">
           <span class="menu-icon" aria-hidden="true"></span><span>${t('Menu')}</span>
         </button>
-        <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
+        <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}">${wordmark}</a>
         <div class="header-tools">
           <button type="button" class="nav-button" data-search>
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
@@ -383,15 +395,14 @@
 
     footer.innerHTML = `
       <div class="footer-inner">
-        <a class="footer-wordmark wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
+        <a class="footer-wordmark wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}">${wordmark}</a>
         <nav aria-label="${t('Footer')}">
           ${categories.map(item => `<a href="${categoryURL(item.id)}">${escapeHTML(t(item.label))}</a>`).join('')}
           <a href="#/bespoke">${t('Bespoke order')}</a>
           <a href="#/atelier">${t('Atelier')}</a>
           <a href="#/journal">${t('Journal')}</a>
         </nav>
-      </div>
-      <p class="footer-note" lang="ru"><span aria-hidden="true">*</span> Украшение на столе, евреи под столом.</p>`;
+      </div>`;
     panel = header.querySelector('.mega-menu');
     rail = header.querySelector('.header-rail');
     menuContent = header.querySelector('.menu-content');
