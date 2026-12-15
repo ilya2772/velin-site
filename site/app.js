@@ -93,7 +93,7 @@
     },
     atelier: {
       label: 'Atelier',
-      links: [['The Setting', '#/atelier'], ['Precious Metals', '#/atelier?section=metals'], ['Care & Storage', '#/atelier?section=care']],
+      links: [['Bespoke order', '#/bespoke'], ['The Setting', '#/atelier'], ['Precious Metals', '#/atelier?section=metals'], ['Care & Storage', '#/atelier?section=care']],
       feature: ['Inside the Atelier', '#/atelier', 'images/atelier.webp', 'A jeweller setting a diamond by hand']
     },
     journal: {
@@ -380,6 +380,7 @@
         <a class="footer-wordmark wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}"><span>${wordmark}</span></a>
         <nav aria-label="${t('Footer')}">
           ${categories.map(item => `<a href="${categoryURL(item.id)}">${escapeHTML(t(item.label))}</a>`).join('')}
+          <a href="#/bespoke">${t('Bespoke order')}</a>
           <a href="#/atelier">${t('Atelier')}</a>
           <a href="#/journal">${t('Journal')}</a>
         </nav>
@@ -1829,6 +1830,10 @@
     stopWheelGlide();
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
+    else if (path === '/bespoke') {
+      activeSection = 'atelier';
+      shop.renderBespoke(main);
+    }
     else if (path === '/favourites') shop.renderFavourites(main);
     else if (path === '/shop') {
       activeSection = parameters.has('category') || (!parameters.has('origin') && !parameters.has('colored')) ? 'jewellery' : 'diamonds';

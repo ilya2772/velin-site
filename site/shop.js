@@ -10,20 +10,6 @@
   const colorOf = product => product.grade || product.color;
   const grade = product => [t(colorOf(product)), product.clarity].join(' · ');
 
-  const designs = ['tennis-bracelets', 'eternity-bands', 'rings'];
-  const origins = ['Natural Diamond', 'Lab-Grown Diamond'];
-  function designPicker(piece) {
-    if (!designs.includes(piece.category)) return '';
-    const choices = products.filter(p => p.category === piece.category);
-    return `<fieldset class="design-picker">
-      <legend>${t('Choose your design')} · <span>${escapeHTML(productText(piece).cut)}</span></legend>
-      <div>${choices.map(p => `<button type="button" data-design="${p.id}" aria-pressed="${piece.id === p.id}" title="${escapeHTML(productText(p).name)}">
-        <img src="${escapeHTML(p.image)}" alt="" width="90" height="90">
-        <span>${escapeHTML(productText(p).cut)}</span>
-      </button>`).join('')}</div>
-    </fieldset>`;
-  }
-
   // Demo relative prices. Only the diamond portion changes with the two grades.
   const colorPrices = {
     Colorless: { D: 110, E: 104, F: 100, G: 94, H: 88 },
@@ -46,8 +32,7 @@
     return base.weight.replace(/[\d.]+(?= ct\b)/g, value => (Number(value)*ratio).toFixed(2));
   }
 
-  function configuredPiece(base, metal, color, clarity, requestedCarats, requestedOrigin) {
-    const origin = designs.includes(base.category) && origins.includes(requestedOrigin) ? requestedOrigin : base.origin;
+  function configuredPiece(base, metal, color, clarity, requestedCarats) {
     const colors = colorPrices[base.color];
     if (!Object.hasOwn(colors, color)) color = colorOf(base);
     if (!Object.hasOwn(clarityPrices, clarity)) clarity = base.clarity;
@@ -58,7 +43,7 @@
     const carats = weightOptions(base).includes(Number(requestedCarats)) ? Number(requestedCarats) : start;
     const weightRatio = carats / start;
     const adjustment = Math.round(stone * (ratio * weightRatio - 1) / 5) * 5;
-    return { ...piece, origin, grade: color, clarity, carats, weightRatio,
+    return { ...piece, grade: color, clarity, carats, weightRatio,
       weight: scaledWeight(base, weightRatio), price: piece.price + adjustment };
 
   }
@@ -67,7 +52,6 @@
   function pieceURL(product) {
     const base = productById.get(product.id);
     const query = new URLSearchParams();
-    if (product.origin !== base.origin) query.set('origin', product.origin);
     if (product.carats && product.carats !== baseCarats(base)) query.set('carats', product.carats);
     if (product.metal !== base.metal) query.set('metal', product.metal);
     if (colorOf(product) !== colorOf(base)) query.set('color', colorOf(product));
@@ -106,9 +90,6 @@
     return `<label class="size-control carat-control"><span>${t('Carat weight')}</span>
       <select name="carats">${weights}</select>
     </label>
-    ${designs.includes(base.category) ? `<label class="size-control"><span>${t('Diamond Origin')}</span>
-      <select name="origin">${origins.map(value => `<option value="${value}"${value === product.origin ? ' selected' : ''}>${t(value)}</option>`).join('')}</select>
-    </label><small class="origin-hint">${t('Origin does not change the preview or demo price.')}</small>` : ''}
     <div class="diamond-picker${product.color === 'Colorless' ? '' : ' diamond-shades'}">
       <label class="size-control"><span>${t('Diamond color')}</span>
         <select name="color">${options(colorPrices[product.color], colorOf(product))}</select>
@@ -138,14 +119,12 @@
     const color = container.querySelector('select[name=color]');
     const clarity = container.querySelector('select[name=clarity]');
     const carats = container.querySelector('select[name=carats]');
-    const origin = container.querySelector('select[name=origin]');
-    origin?.addEventListener('change', update);
     let previousCarats = baseCarats(base);
     let previousMetal = base.metal;
     const select = container.querySelector('select[name=metal]');
     const swatches = container.querySelectorAll('button[data-metal]');
     function update() {
-      const chosen = configuredPiece(base, select.value, color.value, clarity.value, carats.value, origin?.value);
+      const chosen = configuredPiece(base, select.value, color.value, clarity.value, carats.value);
       const repaint = previousMetal !== chosen.metal || previousCarats !== chosen.carats;
       previousCarats = chosen.carats;
       const weight = productText(chosen).weight;
@@ -655,7 +634,7 @@
     }
 
     const category = categories.find(item => item.id === product.category);
-    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'), parameters.get('carats'), parameters.get('origin'));
+    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'), parameters.get('carats'));
     const display = productText(product);
     const length = lengthRange(product);
     const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
@@ -683,14 +662,13 @@
               <p class="piece-price" aria-live="polite">${price(selected, true)}</p>
             </div>
             <div class="piece-details">
-              ${designs.includes(product.category) ? '' : `<p class="piece-origin">${escapeHTML(display.origin)}</p>`}
+              <p class="piece-origin">${escapeHTML(display.origin)}</p>
               <p class="piece-description">${escapeHTML(display.description)}</p>
               <dl class="piece-specs">
                 <div><dt>${t('Cut')}</dt><dd>${escapeHTML(display.cut)}</dd></div>
               </dl>
               ${diamondReports(product, display)}
               <form class="piece-form">
-                ${designPicker(selected)}
                 ${diamondControls(selected)}
                 ${metalControl(selected)}
                 ${sizeControl(product)}
@@ -710,22 +688,10 @@
         </div>
       </section>`;
 
-    if (designs.includes(product.category)) {
-      const details = outlet.querySelector('.piece-details');
-      details.prepend(details.querySelector('.piece-form'));
-    }
     const gallery = outlet.querySelector('.piece-gallery');
     const stage = gallery.querySelector('.piece-stage');
     const views = [...stage.querySelectorAll('[data-gallery-view]')];
     const viewButtons = gallery.querySelectorAll('button[data-view]');
-    const thumbnail = outlet.querySelector('[data-design][aria-pressed=true] img');
-    function syncThumbnail() {
-      if (thumbnail) thumbnail.src = views.find(view => view.dataset.galleryView === stage.dataset.view).src;
-    }
-    if (thumbnail) {
-      const observer = new MutationObserver(syncThumbnail);
-      for (const view of views) observer.observe(view, { attributes: true, attributeFilter: ['src'] });
-    }
     let pendingView = 0;
 
     for (const button of viewButtons) {
@@ -740,7 +706,6 @@
         if (request !== pendingView || !gallery.isConnected) return;
 
         stage.dataset.view = view;
-        syncThumbnail();
         for (const view of viewButtons) view.setAttribute('aria-pressed', String(view === button));
         for (const image of views) {
           image.classList.toggle('piece-image', image === target);
@@ -768,21 +733,6 @@
         try { history.replaceState(history.state, '', url); } catch { /* Selection stays in the form. */ }
       }
     });
-    for (const button of form.querySelectorAll('[data-design]')) {
-      button.addEventListener('click', () => {
-        const next = productById.get(button.dataset.design);
-        if (next === product) return;
-        const size = form.elements.size.value;
-        const worn = stage.dataset.view === 'on-body';
-        const chosen = configuredPiece(next, selected.metal, colorOf(selected), selected.clarity, selected.carats, selected.origin);
-        const url = pieceURL(chosen);
-        history.replaceState(history.state, '', url);
-        renderProduct(outlet, next.id, new URLSearchParams(url.split('?')[1]));
-        if (validSize(next, size)) outlet.querySelector('#piece-size').value = size;
-        if (worn) outlet.querySelector('[data-view="on-body"]').click();
-        outlet.querySelector('[data-design][aria-pressed=true]').focus({ preventScroll: true });
-      });
-    }
     bindRingGuide(form, product);
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -793,10 +743,153 @@
     });
   }
 
+  // Keep the draft in this tab only, including across language switches.
+  const briefDraft = new Map();
+  function renderBespoke(outlet) {
+    const ru = getLocale() === 'ru';
+    const L = (en, russian) => ru ? russian : en;
+    const groups = [
+      [L('The shape of the stone', 'Форма камня'), L('Shape', 'Форма'),
+        ['Round','Oval','Pear','Marquise','Radiant','Emerald',L('Asscher','Ашер'),'Cushion',L('Elongated cushion','Удлинённый кушон'),L('Old mine','Старинная огранка')]],
+      [L('Roughly what size?', 'Примерная каратность'), L('Weight','Каратность'),
+        [L('Under 1 ct','До 1 кар.'),L('1 to 2 ct','1–2 кар.'),L('2 to 3 ct','2–3 кар.'),L('3 ct and above','От 3 кар.')]],
+      [L('The setting','Дизайн оправы'),L('Setting','Оправа'),
+        [L('Solitaire','Солитер'),L('Hidden halo','Скрытое гало'),L('Halo','Гало'),L('Three stone','Три камня'),L('Bezel','Глухая закрепка'),L('East-West','Горизонтальная'),L('Toi et Moi','Два камня')]],
+      [L('The metal','Металл'),L('Metal','Металл'),
+        ['14k Yellow Gold','14k White Gold','14k Rose Gold','18k Yellow Gold','18k White Gold','18k Rose Gold','Platinum']]
+    ].map(([question, label, options]) => [question, label, [...options.map(option => t(option)), L('Not sure','Нужен совет')]]);
+    const fields = [
+      ['client',L('Your name','Ваше имя'),L('First name is fine','Как к вам обращаться'), 'given-name'],
+      ['country',L('Country','Страна'),L('Where we ship to','Куда отправить заказ'), 'country-name'],
+      ['size',L('Ring size, if known','Размер кольца, если знаете'),L('e.g. UK M, US 6','Например, 16,5 или US 6')],
+      ['origin',t('Diamond Origin'),L('Natural or lab-grown','Природный или выращенный')],
+      ['budget',L('Budget, optional','Бюджет, по желанию'),L('Any currency','В любой валюте')],
+      ['notes',L('Any other details, dates or links?', 'Пожелания, сроки или ссылки'),L('You can attach sketches in the chat','Фото и эскизы можно приложить в чате')]
+    ];
+    const outlines = [
+      'M24 4a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z',
+      'M24 2a16 22 0 1 1 0 44a16 22 0 1 1 0-44Z',
+      'M24 2Q8 21 8 30a16 16 0 0 0 32 0Q40 21 24 2Z',
+      'M24 2Q0 24 24 46Q48 24 24 2Z',
+      'M13 4H35L40 9V39L35 44H13L8 39V9Z',
+      'M16 3H32L38 9V39L32 45H16L10 39V9Z',
+      'M15 5H33L43 15V33L33 43H15L5 33V15Z',
+      'M24 5Q43 5 43 24T24 43T5 24T24 5Z',
+      'M24 2Q39 2 39 15V33Q39 46 24 46T9 33V15Q9 2 24 2Z',
+      'M10 8Q24 1 38 8Q47 24 38 40Q24 47 10 40Q1 24 10 8Z'
+    ];
+    outlet.innerHTML = `<section class="bespoke-intro">
+      <div>
+        <a class="brief-tag" href="#/atelier">${escapeHTML(brand)} · ${t('Atelier')}</a>
+        <h1 tabindex="-1">${L('Diamond jewellery,','Украшения с бриллиантами')} <em>${L('made to order','на заказ')}</em></h1>
+        <p>${L('Start with a diamond shape you love. Choose the setting and metal, then tell us how you want the piece to feel. You can request a natural or lab-grown diamond.', 'Начните с формы бриллианта. Выберите оправу и металл, расскажите, каким вы видите украшение. Можно заказать природный или выращенный камень.')}</p>
+        <div class="brief-actions">
+          <button type="button" class="solid-button" data-start>${L('Design your own ring','Создать своё кольцо')}</button>
+          <button type="button" class="shape-toggle" aria-expanded="false" aria-controls="shape-list">${L('Choose a shape','Выбрать форму')}</button>
+        </div>
+      </div>
+      <figure>
+        <img src="images/atelier.webp" alt="${L('Setting a diamond by hand','Закрепка бриллианта вручную')}">
+        <figcaption>${L("Setting an emerald-cut diamond by hand.", "Ручная закрепка бриллианта изумрудной огранки.")}</figcaption>
+      </figure>
+      <div id="shape-list" hidden>${outlines.map((path,i) => `<button type="button" data-shape="${i}"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" aria-hidden="true"><path d="${path}"/><path transform="translate(9 9) scale(.625)" d="${path}"/></svg>${groups[0][2][i]}</button>`).join('')}</div>
+    </section>
+    <ol class="brief-steps">${[L('Pick a diamond shape','Выберите форму камня'),L('Estimate the carat weight','Укажите каратность'),L('Choose a setting','Подберите оправу'),L('Choose your metal','Выберите металл')].map((step,i)=>`<li><span class="brief-tag">0${i+1}</span>${step}</li>`).join('')}</ol>
+    <section class="brief">
+      <aside>
+        <span class="brief-tag">${t('Bespoke order')}</span>
+        <h2 tabindex="-1">${L('Five questions.','Пять вопросов.')}<br>${L('Two minutes.','Две минуты.')}</h2>
+        <p>${L('Choose “Not sure” wherever you’d like advice. You can share photos, sketches or CAD files in the chat.', 'Если сомневаетесь, выберите «Нужен совет». Фото, эскизы или CAD-файлы можно добавить в чате.')}</p>
+        <div class="brief-summary">
+          <h2 class="brief-tag">${L('Your summary','Ваш выбор')}</h2>
+          <dl aria-live="polite">${groups.map(([,label]) => `<div><dt>${label}</dt><dd></dd></div>`).join('')}</dl>
+        </div>
+      </aside>
+      <form autocomplete="on">
+        ${groups.map(([question,,options],i) => `<fieldset>
+          <legend>${i+1}. ${question}</legend><div class="brief-options">
+          ${options.map((option,j) => `<label><input type="radio" name="q${i}" value="${j}" required><span>${escapeHTML(option)}</span></label>`).join('')}
+          </div></fieldset>`).join('')}
+        <fieldset><legend>5. ${L('A little about you','Немного о вас')}</legend>
+          <div class="brief-fields">${fields.map(([name,label,hint,auto]) => `<label>${label}
+            ${name === 'notes' ? `<textarea name="notes" rows="4" maxlength="500" placeholder="${hint}"></textarea>` :
+              `<input name="${name}" maxlength="64" autocomplete="${auto || 'off'}" placeholder="${hint}">`}
+          </label>`).join('')}</div>
+        </fieldset>
+        <p>${L('Telegram will open a draft for the advisor. Review it before sending.', 'В Telegram откроется черновик заявки консультанту. Проверьте его перед отправкой.')}</p>
+        <div class="brief-actions">
+          <button type="submit" class="solid-button" value="chat">${t('Open Telegram')}</button>
+          <button type="submit" class="link-line" value="copy">${t('Copy message')}</button>
+          <button type="reset" class="link-line">${L('Clear','Очистить')}</button>
+        </div>
+        <p role="status"></p><textarea hidden readonly rows="9" aria-label="${t('Message')}"></textarea>
+      </form>
+    </section>`;
+    const form = outlet.querySelector('form');
+    const scrollTo = el => el.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
+    const shapes = outlet.querySelector('#shape-list');
+    const toggle = outlet.querySelector('.shape-toggle');
+    toggle.onclick = () => {
+      shapes.hidden = !shapes.hidden;
+      toggle.setAttribute('aria-expanded', String(!shapes.hidden));
+      if (!shapes.hidden) scrollTo(shapes);
+    };
+    outlet.querySelector('[data-start]').onclick = () => {
+      outlet.querySelector('.brief h2').focus({preventScroll:true});
+      scrollTo(outlet.querySelector('.brief'));
+    };
+    shapes.querySelectorAll('button').forEach(button => {
+      button.onclick = () => {
+        form.elements.q0.value = button.dataset.shape;
+        update();
+        form.querySelector(':checked').focus({preventScroll:true});
+        scrollTo(form);
+      };
+    });
+    const status = form.querySelector('[role=status]');
+    const fallback = form.querySelector('[readonly]');
+    for (const [key,value] of briefDraft) form.elements.namedItem(key).value = value;
+    function update() {
+      const data = new FormData(form);
+      briefDraft.clear();
+      for (const [key,value] of data) briefDraft.set(key,value);
+      for (const button of shapes.children) button.setAttribute('aria-pressed', String(data.get('q0') === button.dataset.shape));
+      outlet.querySelectorAll('.brief-summary dd').forEach((el,i) => {
+        el.textContent = groups[i][2][data.get('q'+i)] ?? L('Not chosen','Не выбрано');
+      });
+      status.textContent = '';
+      fallback.hidden = true;
+      fallback.value = '';
+    }
+    update();
+    form.addEventListener('input', update);
+    form.addEventListener('reset', () => queueMicrotask(update));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      update();
+      const text = [t('Bespoke order'),
+        ...groups.map(([,label,options],i) => label + ' — ' + options[briefDraft.get('q'+i)]),
+        ...fields.filter(([key]) => briefDraft.get(key).trim()).map(([key,label]) => label + ' — ' + briefDraft.get(key).trim())
+      ].join('\n');
+      if (event.submitter?.value !== 'copy') {
+        window.open('https://t.me/honeybeton?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = t('Message copied');
+      } catch {
+        fallback.value = text;
+        fallback.hidden = false;
+        fallback.select();
+      }
+    });
+  }
+
   function openAdvisor(product, size) {
     const display = productText(product);
     const link = new URL(pieceURL(product), location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
-    const specs = [display.origin, display.weight, grade(product), t(product.metal)];
+    const specs = [display.weight, grade(product), t(product.metal)];
     if (size) specs.push(`${t(product.sizeLabel)} ${formatSize(size)}`);
     const draft = [t('Hello! I have a question about this piece.'), display.name, specs.join(' · '), link, ''].join('\n');
     const dialog = openDialog('advisor', 'advisor-dialog', t('Ask an advisor'), `
@@ -1184,8 +1277,8 @@
             Number.isSafeInteger(line.quantity) && line.quantity > 0;
         }).map(line => {
           // Bags from earlier versions have no grades. Keep their catalogue defaults.
-          const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity, line.carats, line.origin);
-          return { ...line, origin: piece.origin, carats: piece.carats, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
+          const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity, line.carats);
+          return { ...line, carats: piece.carats, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
         });
       }
     } catch (error) {
@@ -1215,9 +1308,9 @@
     if (!validSize(product, size) || !metalOptions.includes(product.metal)) return;
     const color = colorOf(product);
     const existing = bag.find(item => item.id === product.id && item.size === size && item.metal === product.metal &&
-      item.origin === product.origin && item.color === color && item.clarity === product.clarity && item.carats === product.carats);
+      item.color === color && item.clarity === product.clarity && item.carats === product.carats);
     if (existing) existing.quantity += 1;
-    else bag.push({ id: product.id, origin: product.origin, metal: product.metal, color, clarity: product.clarity, carats: product.carats, size, quantity: 1 });
+    else bag.push({ id: product.id, metal: product.metal, color, clarity: product.clarity, carats: product.carats, size, quantity: 1 });
     saveBag();
   }
 
@@ -1334,7 +1427,7 @@
         return;
       }
       const checkout = step === 'review';
-      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats, item.origin));
+      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity, item.carats));
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
         return { id: piece.id, name: piece.name, origin: piece.origin, weight: piece.weight,
@@ -1353,7 +1446,7 @@
             <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${pieceURL(product)}">${escapeHTML(name)}</a>`}
-              <p>${escapeHTML(productText(product).origin)} · ${escapeHTML(productText(product).weight)}</p>
+              <p>${escapeHTML(productText(product).weight)}</p>
               <p>${escapeHTML(metal)} · ${escapeHTML(grade(product))}</p>
               <p>${escapeHTML(size)}${checkout ? ` · ${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
               ${checkout ? '' : `<div class="bag-quantity" role="group" aria-label="${escapeHTML(t('Quantity: {name}', { name }))}">
@@ -1459,5 +1552,5 @@
     if (button) quickAdd(variant(productById.get(button.dataset.quickAdd), button.closest('[data-piece]').dataset.finish));
   });
 
-  window.VelinShop = { heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
+  window.VelinShop = { renderBespoke, heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
 })();
