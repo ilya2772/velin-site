@@ -357,7 +357,8 @@ main:not(.home-page) { padding-top: var(--header-height); }
   --menu-slide-duration: calc(1040ms / 1.2);
   --row-close-step: calc(var(--row-enter-step) / var(--close-speed));
   --rail-release: calc(var(--panel-wait) + var(--menu-slide-duration) - 220ms);
-  --panel-wait: max(0ms, var(--last-visible-row) * var(--row-close-step) + min(1, var(--last-visible-row) + 1) * 1050ms / var(--close-speed));
+  /* Start retracting the background as the penultimate label begins to fade. */
+  --panel-wait: max(0ms, (var(--last-visible-row) - 1) * var(--row-close-step));
 }
 
 /* Keep the rail opaque through the label cascade, then blend it into the film. */
