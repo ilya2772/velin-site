@@ -605,6 +605,24 @@ select {
   .mobile-nav [data-search] .header-tool-label { display: none; }
   .mobile-menu > span:last-child { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
 }
+/* Safari can expose the area above the layout viewport behind the clock. */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root:has(#site-header.at-cover-start:not(.menu-open)),
+  #site-header.at-cover-start:not(.menu-open) + .site-content {
+    background-color: transparent;
+  }
+  .opening-stage {
+    --film-bleed: max(64px, env(safe-area-inset-top, 0px));
+    overflow: visible;
+    clip-path: inset(calc(-1 * var(--film-bleed)) 0 0);
+  }
+  .opening-stage .hero {
+    overflow: visible;
+  }
+  .opening-stage .campaign-media {
+    top: calc(-1 * var(--film-bleed));
+  }
+}
 @media (max-width: 380px) {
   .header-rail .mobile-menu, .header-tools .nav-button { min-width: 11.6vw; width: 11.6vw; }
 }
