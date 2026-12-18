@@ -354,6 +354,14 @@
       staggerCatalog: activeSection === 'about' && link.hash.split('?')[0] === '#/shop'
     });
   });
+  const phoneHeader = window.matchMedia('(max-width: 700px)');
+  function positionSearch() {
+    const search = header.querySelector('[data-search]');
+    if (phoneHeader.matches) header.querySelector('.mobile-nav').append(search);
+    else header.querySelector('.header-tools').prepend(search);
+  }
+  phoneHeader.addEventListener('change', positionSearch);
+
   function renderChrome() {
     const bespokeLink = `<a class="nav-button bespoke-nav" href="#/bespoke">${t('Bespoke order')}</a>`;
     header.innerHTML = `
@@ -364,7 +372,7 @@
         </button>
         <a class="wordmark" href="#/" aria-label="${t('{brand} home', { brand: escapeHTML(brand) })}">${wordmark}</a>
         <div class="header-tools">
-          <button type="button" class="nav-button" data-search>
+          <button type="button" class="nav-button" data-search aria-label="${t('Search')}">
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
             <span class="header-tool-label">${t('Search')}</span>
           </button>
@@ -401,6 +409,7 @@
         </nav>
       </div>`;
     panel = header.querySelector('.mega-menu');
+    positionSearch();
     rail = header.querySelector('.header-rail');
     menuContent = header.querySelector('.menu-content');
     menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
