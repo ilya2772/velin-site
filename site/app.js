@@ -148,11 +148,6 @@
   const pageRoot = document.documentElement;
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const originalThemeColor = themeColor?.content;
-  function syncCoverTheme() {
-    if (themeColor) themeColor.media = header.matches('.at-cover-start:not(.menu-open)')
-      ? '(min-width: 701px)' : 'all';
-  }
-  syncCoverTheme();
   let footerEdgeStart = Infinity;
 
   function measureFooterEdge() {
@@ -285,7 +280,6 @@
     document.body.classList.add('menu-open');
     header.classList.remove('header-hidden', 'menu-quick-close');
     header.classList.add('menu-open');
-    syncCoverTheme();
     updateMenuButtons();
   }
 
@@ -311,7 +305,6 @@
     document.body.classList.remove('menu-open');
     header.classList.toggle('menu-quick-close', quick);
     header.classList.remove('menu-open', 'menu-opening');
-    syncCoverTheme();
     updateMenuButtons();
     updateHeader(true);
     if (restoreFocus) trigger?.focus({ preventScroll: true });
@@ -638,7 +631,6 @@
     const atCoverStart = onCover && y === 0;
     if (header.classList.contains('at-cover-start') !== atCoverStart) {
       header.classList.toggle('at-cover-start', atCoverStart);
-      syncCoverTheme();
     }
     updateOpening(y);
 

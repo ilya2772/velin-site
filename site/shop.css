@@ -614,17 +614,49 @@ select {
   #site-header.at-cover-start:not(.menu-open) + .site-content {
     background-color: transparent;
   }
+  :root:has(#site-header.on-hero:not(.menu-open)) { color-scheme: dark; }
+  :root:has(#site-header.on-hero:not(.menu-open)) body { color-scheme: light; }
+  /* The header already anchors the scrim. A second fixed layer reaches Safari's toolbar. */
+  #site-header .menu-backdrop {
+    position: absolute;
+    bottom: auto;
+    height: calc(100lvh - var(--header-height));
+  }
+  #site-header:not(.menu-open):not(.menu-sliding-closed):not(.menu-quick-close) .menu-backdrop {
+    display: none;
+  }
+  /* Keep the image under Safari's changing toolbar without shifting the controls. */
+  .opening { clip-path: inset(-100px 0 0); }
   .opening-stage {
-    --film-bleed: max(64px, env(safe-area-inset-top, 0px));
+    position: relative;
+    translate: 0 calc(var(--opening-progress) * var(--opening-travel));
+    --film-top: max(72px, env(safe-area-inset-top, 0px));
+    --film-bottom: max(104px, 100lvh - 100dvh + env(safe-area-inset-bottom, 0px));
+    display: flow-root;
+    background: transparent;
     overflow: visible;
-    clip-path: inset(calc(-1 * var(--film-bleed)) 0 0);
+
   }
   .opening-stage .hero {
+    height: calc(100dvh + var(--film-bottom));
+    margin-bottom: calc(-1 * var(--film-bottom));
     overflow: visible;
   }
   .opening-stage .campaign-media {
-    top: calc(-1 * var(--film-bleed));
+    top: calc(-1 * var(--film-top));
+    bottom: 0;
   }
+  .opening-stage .campaign-media::after {
+    background: linear-gradient(180deg, #20170d66, transparent 26%),
+      linear-gradient(0deg, #21170d40, #21170d70 18%, transparent 42%);
+  }
+  .opening-stage .hero-controls, .opening-stage .campaign-copy {
+    margin-bottom: calc(100dvh - 100svh + var(--film-bottom));
+  }
+  #site-header.on-hero:not(.menu-open), #site-header.on-hero:not(.menu-open) .header-rail {
+    pointer-events: none;
+  }
+  #site-header.on-hero:not(.menu-open) :is(a, button) { pointer-events: auto; }
 }
 @media (max-width: 380px) {
   .header-rail .mobile-menu, .header-tools .nav-button { min-width: 11.6vw; width: 11.6vw; }
