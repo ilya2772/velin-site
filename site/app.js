@@ -1394,7 +1394,7 @@
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = path.startsWith('data:') ? path : `${path}?v=${portraitViewport.matches ? 'gift-continuous-2' : 'fabric-glide-20'}`;
+      const source = path.startsWith('data:') ? path : `${path}?v=${portraitViewport.matches ? 'gift-manicure-3' : 'fabric-manicure-21'}`;
       const onStage = scenes[index] === cognac;
       const allowed = onStage && isInView() && !stopped && !paused &&
         ((!reducedMotion.matches && !economicalConnection()) || filmRequested) &&
