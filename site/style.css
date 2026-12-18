@@ -488,15 +488,30 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .menu-feature {
+  clip-path: inset(0);
   display: block;
   min-width: 0;
   opacity: 0;
   transition: opacity 306.25ms var(--ease-flow);
 }
 
-#site-header:is(.menu-open, .menu-sliding-closed) .menu-view.is-current .menu-feature {
+#site-header.menu-open .menu-view.is-current .menu-feature {
   opacity: 1;
   transition: opacity 690ms var(--ease-arrival) var(--row-start);
+}
+
+#site-header:not(.menu-open, .menu-sliding-closed, .menu-quick-close) .menu-feature {
+  visibility: hidden;
+  transition: none;
+}
+
+/* Wipe the photo on opaque paper before the panel reveals the film. */
+#site-header.menu-sliding-closed .menu-view.is-current .menu-feature {
+  opacity: 1;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path min(450ms, var(--panel-wait)) var(--ease-flow),
+    visibility 0s min(450ms, var(--panel-wait));
 }
 
 .menu-feature img {
@@ -823,6 +838,7 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 .campaign-video { opacity: 0; pointer-events: none; }
 .campaign-video.has-frame { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
+  .campaign-cognac:has(.cognac-film.has-frame) .cognac-film-poster { visibility: hidden; }
   .opening-stage .cognac-film-poster .campaign-image {
     object-position: center;
     transform: none;
@@ -2115,7 +2131,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 /* Preserve the full width of the 9:16 footage on taller phones. */
 @media (max-aspect-ratio: 2/3) and (prefers-reduced-motion: no-preference) {
   .campaign-cognac .campaign-media { background: #1d100b; }
-  .campaign-cognac:has(.cognac-film.has-frame) .cognac-film-poster { visibility: hidden; }
   .campaign-cognac .campaign-image {
     top: max(0px, calc((100% - 177.7778vw) * .35));
     height: min(100%, 177.7778vw);
