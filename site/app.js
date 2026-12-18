@@ -1158,7 +1158,9 @@
     const portraitSource = filmSource(filmFormats.portrait, 'yellow-facets-4');
     const filmDuration = 860 / 60;
     const codec = 'video/mp4; codecs="avc1.640032"';
-    const filmDownload = new AbortController();
+    const earlyFilm = window.yellowFilmRequest;
+    delete window.yellowFilmRequest;
+    const filmDownload = earlyFilm?.controller || new AbortController();
     let desktopFilmURL = null;
     let playbackReady = false;
 
@@ -1166,7 +1168,8 @@
     // requests at the seam. The MP4 contains 250 ms fragments of the original AVC.
     async function streamFilm(media) {
       const buffer = media.addSourceBuffer(codec);
-      const response = await fetch(desktopSource, { signal: filmDownload.signal });
+      const earlyResponse = earlyFilm?.url === desktopSource && await earlyFilm.response;
+      const response = earlyResponse || await fetch(desktopSource, { signal: filmDownload.signal });
       if (!response.ok) throw new Error('Film unavailable');
       const reader = response.body.getReader();
       const start = performance.now();
@@ -1174,6 +1177,7 @@
         const { value, done } = await reader.read();
         if (done) {
           media.endOfStream();
+          film.loop = true;
           if (!playbackReady) {
             playbackReady = true;
             syncPlayback();
@@ -1189,11 +1193,13 @@
             buffer.appendBuffer(value.subarray(offset, offset + chunkSize));
           });
           if (!playbackReady && buffer.buffered.length) {
+            // WebKit can treat the currently buffered end as the loop boundary.
+            if (media.duration !== filmDuration) media.duration = filmDuration;
             const seconds = buffer.buffered.end(0);
             const elapsed = (performance.now() - start) / 1000;
             // Keep a safety margin when the measured transfer rate is below real time.
             const rate = seconds / Math.max(.001, elapsed);
-            if (seconds >= .75 && seconds + rate * filmDuration * .85 >= filmDuration) {
+            if (seconds >= 1 && seconds + rate * filmDuration * .85 >= filmDuration) {
               playbackReady = true;
               syncPlayback();
             }
@@ -1213,12 +1219,14 @@
         streamFilm(media).catch(() => {
           if (stopped || filmDownload.signal.aborted) return;
           filmDownload.abort();
+          film.loop = true;
           URL.revokeObjectURL(desktopFilmURL);
           desktopFilmURL = desktopSource;
           playbackReady = true;
           syncPlayback();
         });
       }, { once: true });
+      film.loop = false;
       film.preload = 'auto';
       film.src = desktopFilmURL;
     }
@@ -1529,6 +1537,7 @@
     function changeFormat() {
       if (portraitViewport.matches && desktopFilmURL?.startsWith('blob:')) {
         filmDownload.abort();
+        film.loop = true;
         URL.revokeObjectURL(desktopFilmURL);
         desktopFilmURL = desktopSource;
         playbackReady = true;

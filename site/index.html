@@ -13,12 +13,25 @@
   <link rel="stylesheet" href="style.css?v=01ae2f5395d7a65c">
   <link rel="stylesheet" href="shop.css?v=bc263ae87d7c10e8">
   <link rel="stylesheet" href="ring-viewer.css?v=d00c05ae6a30f618">
+  <script>
+    // Start the desktop film while the deferred storefront scripts are loading.
+    if ((!location.hash || location.hash === '#/') && location.protocol === 'https:' &&
+        !document.hidden && matchMedia('(min-width: 1021px) and (orientation: landscape) and (prefers-reduced-motion: no-preference)').matches &&
+        !navigator.connection?.saveData && !/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType) &&
+        window.MediaSource?.isTypeSupported('video/mp4; codecs="avc1.640032"')) {
+      const url = 'videos/hero-yellow-landscape.mp4?v=yellow-stream-1';
+      const controller = new AbortController();
+      window.yellowFilmRequest = {
+        url, controller, response: fetch(url, { signal: controller.signal }).catch(() => null)
+      };
+    }
+  </script>
   <script defer src="data.js?v=9d9b5fbf8e5e42ea"></script>
   <script defer src="locale.js?v=144ff94633290476"></script>
   <script defer src="metal.js?v=419bfcf0860b27bf"></script>
   <script defer src="shop.js?v=51846c4c10d380a1"></script>
   <script defer src="ring-viewer.js?v=5b3978bf026bc027"></script>
-  <script defer src="app.js?v=7890058f2ba52c8f"></script>
+  <script defer src="app.js?v=6431f25f95098572"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
