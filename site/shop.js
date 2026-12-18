@@ -330,6 +330,7 @@
         <div class="catalog-intro">
           <h1 tabindex="-1"></h1>
           <p></p>
+          <p class="catalog-brief" hidden>${t('Compare cuts and see each piece worn.')}</p>
           ${demoNotice()}
         </div>
         <button type="button" class="filter-toggle" aria-expanded="false" aria-controls="catalog-filters">
@@ -459,6 +460,7 @@
         origin === 'Natural Diamond' ? catalogueIntroductions.natural : origin === 'Lab-Grown Diamond' ? catalogueIntroductions.lab : catalogueIntroductions.all;
       intro.textContent = query ? '' : t(category?.description ?? overview);
       intro.hidden = !intro.textContent;
+      section.querySelector('.catalog-brief').hidden = !!query || !!category || overview !== catalogueIntroductions.all;
       count.textContent = countLabel('pieces', items.length);
       reset.hidden = !activeFilters && !query;
       reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
@@ -1301,10 +1303,14 @@
   }
 
   function deliveryForm() {
+    const autocomplete = {
+      recipient: 'name', email: 'email', phone: 'tel', country: 'country-name',
+      city: 'address-level2', street: 'street-address', region: 'address-level1', postal: 'postal-code'
+    };
     const field = (key, label, type = 'text', optional = false) => `
-      <label>${t(label)}<input name="${key}" type="${type}" autocomplete="off"
+      <label>${t(label)}<input name="${key}" type="${type}" autocomplete="${autocomplete[key]}"
         maxlength="120" ${optional ? '' : 'required'}></label>`;
-    return `<form class="delivery-form" autocomplete="off">
+    return `<form class="delivery-form">
       <div class="checkout-notice">
         <p>${t('Use sample details. No payment or shipment will be made.')}</p>
         <button type="button" class="link-line" data-example>${t('Fill in sample details')}</button>

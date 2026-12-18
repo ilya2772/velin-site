@@ -26,6 +26,9 @@
 
 :root {
   --paper: #f7f4ee;
+  --field-border: #8d7e70;
+  --image-surface: #eae5dd;
+  --control-active: #ede6dd;
   --footer-edge: #20170e;
   --ink: #292521;
   --line: #d8d1c8;

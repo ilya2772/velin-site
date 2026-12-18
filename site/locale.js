@@ -266,6 +266,7 @@
     "Explore the Cognac Oval": "Смотреть кольцо с коньячным бриллиантом",
     "Explore the Collection": "Смотреть коллекцию",
     "Explore the collection": "Смотреть коллекцию",
+    "Compare cuts and see each piece worn.": "Сравните огранки и посмотрите украшения на модели.",
     "Explore the collection by silhouette, from a solitaire on a fine chain to a line of diamonds at the wrist. Compare the cuts side by side, then open a piece to see its setting and how it looks when worn.": "Сравните силуэты коллекции, от солитера на тонкой цепочке до дорожки бриллиантов на запястье. Откройте карточку, чтобы рассмотреть закрепку и посадку на модели.",
     "Fancy Yellow": "Насыщенно-жёлтый",
     "Featured collections": "Избранные коллекции",
@@ -657,7 +658,7 @@
   }
 
   function countLabel(kind, count) {
-    if (kind === 'units') return `${count} ${locale === 'ru' ? 'шт.' : 'pcs'}`;
+    if (kind === 'units') return `${count} ${locale === 'ru' ? 'шт.' : count === 1 ? 'pc' : 'pcs'}`;
     const forms = countForms[kind];
     const label = locale === 'ru' ? forms.ru[russianPlural.select(count)] : forms.en[count === 1 ? 0 : 1];
     return `${count} ${label}`;

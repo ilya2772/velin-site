@@ -362,12 +362,20 @@
     });
   });
   const phoneHeader = window.matchMedia('(max-width: 700px)');
-  function positionSearch() {
+  function positionHeaderControls() {
+    const links = header.querySelector('#menu-jewellery .menu-links');
+    const all = links.querySelector('a[href="#/shop"]');
+    if (phoneHeader.matches) links.prepend(all);
+    else links.append(all);
+    Array.from(links.children).forEach((link, index) => {
+      link.style.setProperty('--row-in', index);
+      link.style.setProperty('--row-out', links.children.length - 1 - index);
+    });
     const search = header.querySelector('[data-search]');
     if (phoneHeader.matches) header.querySelector('.mobile-nav').append(search);
     else header.querySelector('.header-tools').prepend(search);
   }
-  phoneHeader.addEventListener('change', positionSearch);
+  phoneHeader.addEventListener('change', positionHeaderControls);
 
   function renderChrome() {
     const bespokeLink = `<a class="nav-button bespoke-nav" href="#/bespoke">${t('Bespoke order')}</a>`;
@@ -416,7 +424,7 @@
         </nav>
       </div>`;
     panel = header.querySelector('.mega-menu');
-    positionSearch();
+    positionHeaderControls();
     rail = header.querySelector('.header-rail');
     menuContent = header.querySelector('.menu-content');
     menuPanels = Array.from(menuContent.querySelectorAll('[data-menu-view]'));
@@ -1534,11 +1542,11 @@
       clearTimeout(tileTimer);
       loadStories(index);
     }
-    const tileTimer = setTimeout(primeTiles, 1500);
-    if (portraitViewport.matches || reducedMotion.matches || economicalConnection() || window.scrollY) {
+    const tileTimer = setTimeout(primeTiles, 4000);
+    if (reducedMotion.matches || window.scrollY) {
       primeTiles();
     } else {
-      cognacFilm.addEventListener('playing', primeTiles, tileOptions);
+      film.addEventListener('error', primeTiles, tileOptions);
       cognacFilm.addEventListener('error', primeTiles, tileOptions);
       for (const event of ['wheel', 'touchstart', 'scroll']) window.addEventListener(event, primeTiles, tileOptions);
     }
