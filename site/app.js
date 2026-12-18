@@ -1199,7 +1199,7 @@
             const elapsed = (performance.now() - start) / 1000;
             // Keep a safety margin when the measured transfer rate is below real time.
             const rate = seconds / Math.max(.001, elapsed);
-            if (seconds >= 1 && seconds + rate * filmDuration * .85 >= filmDuration) {
+            if (seconds >= .5 && seconds + rate * filmDuration * .85 >= filmDuration) {
               playbackReady = true;
               syncPlayback();
             }

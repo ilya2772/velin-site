@@ -6,13 +6,6 @@
   <meta name="theme-color" content="#F7F4EE">
   <meta name="description" content="Explore diamond rings, bracelets, necklaces, pendants and earrings.">
   <title>Ice Cult | Diamond Jewellery</title>
-  <link rel="preload" href="images/hero-cognac-wrist-turn.webp" as="image" media="(prefers-reduced-motion: reduce) and (orientation: landscape), (prefers-reduced-motion: reduce) and (min-width: 800px)" fetchpriority="high">
-  <link rel="preload" href="images/hero-yellow-portrait-poster.webp" as="image" media="(max-width: 799px) and (orientation: portrait)" fetchpriority="high">
-  <link rel="preload" href="images/hero-letter-candlelight-portrait.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: portrait) and (min-width: 800px)" fetchpriority="high">
-  <link rel="preload" href="images/hero-letter-candlelight-landscape.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: landscape)" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=01ae2f5395d7a65c">
-  <link rel="stylesheet" href="shop.css?v=bc263ae87d7c10e8">
-  <link rel="stylesheet" href="ring-viewer.css?v=d00c05ae6a30f618">
   <script>
     // Start the desktop film while the deferred storefront scripts are loading.
     if ((!location.hash || location.hash === '#/') && location.protocol === 'https:' &&
@@ -22,16 +15,23 @@
       const url = 'videos/hero-yellow-landscape.mp4?v=yellow-stream-1';
       const controller = new AbortController();
       window.yellowFilmRequest = {
-        url, controller, response: fetch(url, { signal: controller.signal }).catch(() => null)
+        url, controller, response: fetch(url, { signal: controller.signal, priority: 'high' }).catch(() => null)
       };
     }
   </script>
+  <link rel="preload" href="images/hero-cognac-wrist-turn.webp" as="image" media="(prefers-reduced-motion: reduce) and (orientation: landscape), (prefers-reduced-motion: reduce) and (min-width: 800px)" fetchpriority="high">
+  <link rel="preload" href="images/hero-yellow-portrait-poster.webp" as="image" media="(max-width: 799px) and (orientation: portrait)" fetchpriority="high">
+  <link rel="preload" href="images/hero-letter-candlelight-portrait.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: portrait) and (min-width: 800px)" fetchpriority="high">
+  <link rel="preload" href="images/hero-letter-candlelight-landscape.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: landscape)" fetchpriority="high">
+  <link rel="stylesheet" href="style.css?v=01ae2f5395d7a65c">
+  <link rel="stylesheet" href="shop.css?v=bc263ae87d7c10e8">
+  <link rel="stylesheet" href="ring-viewer.css?v=d00c05ae6a30f618">
   <script defer src="data.js?v=9d9b5fbf8e5e42ea"></script>
   <script defer src="locale.js?v=144ff94633290476"></script>
   <script defer src="metal.js?v=419bfcf0860b27bf"></script>
   <script defer src="shop.js?v=51846c4c10d380a1"></script>
   <script defer src="ring-viewer.js?v=5b3978bf026bc027"></script>
-  <script defer src="app.js?v=6431f25f95098572"></script>
+  <script defer src="app.js?v=c655dadc06470bab"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
