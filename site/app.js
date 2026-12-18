@@ -1152,6 +1152,41 @@
     const replay = cognac.querySelector('.cognac-film-replay');
     const filmIndex = campaigns.findIndex(scene => scene.video);
     const portraitViewport = window.matchMedia('(orientation: portrait)');
+    // GitHub Pages can stall on range requests mid-loop. Keep the desktop
+    // film in memory for this homepage visit and play from the complete file.
+    const filmFormats = campaigns[filmIndex].video;
+    const filmSource = (path, version) => path.startsWith('data:') ? path : `${path}?v=${version}`;
+    const desktopSource = filmSource(filmFormats.landscape, 'yellow-60-1');
+    const portraitSource = filmSource(filmFormats.portrait, 'yellow-facets-4');
+    const filmDownload = new AbortController();
+    let desktopFilmURL = null;
+    let downloadingFilm = false;
+    function bufferDesktopFilm() {
+      if (location.hostname !== 'ilya2772.github.io' || desktopSource.startsWith('data:') ||
+          narrowNavigation.matches || portraitViewport.matches || stopped ||
+          economicalConnection() || !motionAllowed()) return false;
+      if (!downloadingFilm && !desktopFilmURL) {
+        downloadingFilm = true;
+        fetch(desktopSource, { signal: filmDownload.signal })
+          .then(response => {
+            if (response.status !== 200) throw new Error('Incomplete film');
+            return response.blob();
+          })
+          .then(blob => {
+            if (!stopped) desktopFilmURL = URL.createObjectURL(blob);
+          })
+          .catch(() => {
+            // Keep native playback available if the full download fails.
+            desktopFilmURL = desktopSource;
+          })
+          .finally(() => {
+            downloadingFilm = false;
+            if (!stopped) syncPlayback();
+          });
+      }
+      return true;
+    }
+
     let failedVideo = null;
     let failedCognac = null;
     let filmRequested = false;
@@ -1308,11 +1343,10 @@
       element.classList.toggle('is-playing', playing);
       syncCognac();
       refreshPlaybackControl();
-      const formats = campaigns[filmIndex].video;
-      const video = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
-      const source = video.startsWith('data:') ? video : `${video}?v=${portraitViewport.matches ? 'yellow-facets-4' : 'yellow-60-1'}`;
       const filmOnStage = index === filmIndex || outgoing === scenes[filmIndex];
-      if (filmOnStage && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
+      let source = portraitViewport.matches ? portraitSource : desktopSource;
+      if ((target === filmIndex || filmOnStage) && bufferDesktopFilm()) source = desktopFilmURL;
+      if (filmOnStage && source && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
           const currentTime = film.currentTime;
           film.classList.remove('has-frame');
@@ -1424,6 +1458,7 @@
     });
     cognacFilm.addEventListener('playing', () => {
       cognacFilm.classList.add('has-frame');
+      bufferDesktopFilm();
       replay.textContent = t('Replay the film');
       updateCognacBeat();
     });
@@ -1512,6 +1547,8 @@
       clearTimeout(tileTimer);
       film.pause();
       cognacFilm.pause();
+      filmDownload.abort();
+      if (desktopFilmURL?.startsWith('blob:')) URL.revokeObjectURL(desktopFilmURL);
       observer.disconnect();
       menuObserver?.disconnect();
       window.clearTimeout(timer);
