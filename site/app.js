@@ -36,7 +36,7 @@
     cognacCampaign,
     {
       title: 'Yellow Diamonds', action: 'Explore Coloured Diamonds', href: '#/shop?category=rings&colored=1',
-      image: 'images/hero-yellow-landscape-poster.webp', portrait: 'images/hero-yellow-portrait-poster.webp',
+      image: 'images/yellow-still.webp', portrait: 'images/hero-yellow-portrait-poster.webp',
       video: { landscape: 'videos/hero-yellow-landscape.mp4', portrait: 'videos/hero-yellow-portrait.mp4' },
       alt: 'Close-up of yellow diamond rings and loose diamonds on a warm ivory surface', crop: 'film', railInk: '#fffaf3'
     },
@@ -1177,84 +1177,6 @@
     const filmSource = (path, version) => path.startsWith('data:') ? path : `${path}?v=${version}`;
     const desktopSource = filmSource(filmFormats.landscape, 'yellow-stream-1');
     const portraitSource = filmSource(filmFormats.portrait, 'yellow-facets-4');
-    const filmDuration = 860 / 60;
-    const codec = 'video/mp4; codecs="avc1.640032"';
-    const earlyFilm = window.yellowFilmRequest;
-    delete window.yellowFilmRequest;
-    const filmDownload = earlyFilm?.controller || new AbortController();
-    let desktopFilmURL = null;
-    let playbackReady = false;
-
-    // One progressive download keeps the entire loop available without range
-    // requests at the seam. The MP4 contains 250 ms fragments of the original AVC.
-    async function streamFilm(media) {
-      const buffer = media.addSourceBuffer(codec);
-      const earlyResponse = earlyFilm?.url === desktopSource && await earlyFilm.response;
-      const response = earlyResponse?.response || await fetch(desktopSource, { signal: filmDownload.signal });
-      if (!response.ok) throw new Error('Film unavailable');
-      const reader = response.body.getReader();
-      // Include transfer time before MediaSource opened, not just append speed.
-      const start = earlyResponse?.receivedAt ?? performance.now();
-      while (media.readyState === 'open') {
-        const { value, done } = await reader.read();
-        if (done) {
-          media.endOfStream();
-          film.loop = true;
-          if (!stopped && index === filmIndex) preload(nextAvailable());
-          if (!playbackReady) {
-            playbackReady = true;
-            syncPlayback();
-          }
-          return;
-        }
-        // WebKit can reject a large first append before it parses the init segment.
-        const chunkSize = 64 * 1024;
-        for (let offset = 0; offset < value.length; offset += chunkSize) {
-          await new Promise((resolve, reject) => {
-            buffer.onupdateend = resolve;
-            buffer.onerror = reject;
-            buffer.appendBuffer(value.subarray(offset, offset + chunkSize));
-          });
-          if (!playbackReady && buffer.buffered.length) {
-            // WebKit can treat the currently buffered end as the loop boundary.
-            if (media.duration !== filmDuration) media.duration = filmDuration;
-            const seconds = buffer.buffered.end(0);
-            const elapsed = (performance.now() - start) / 1000;
-            // Keep a safety margin when the measured transfer rate is below real time.
-            const rate = seconds / Math.max(.001, elapsed);
-            const reserve = rate >= 3 ? 1 : rate >= 1.5 ? 2 : 3;
-            if (seconds >= reserve && seconds + rate * filmDuration * .8 >= filmDuration) {
-              playbackReady = true;
-              syncPlayback();
-            }
-          }
-        }
-      }
-    }
-
-    function primeDesktopFilm() {
-      if (desktopFilmURL || desktopSource.startsWith('data:') || narrowNavigation.matches ||
-          portraitViewport.matches || !visible || stopped || economicalConnection() || !motionAllowed() ||
-          !window.MediaSource?.isTypeSupported(codec)) return;
-      images[filmIndex].src = campaigns[filmIndex].image;
-      const media = new MediaSource();
-      desktopFilmURL = URL.createObjectURL(media);
-      media.addEventListener('sourceopen', () => {
-        streamFilm(media).catch(() => {
-          if (stopped || filmDownload.signal.aborted) return;
-          filmDownload.abort();
-          film.loop = true;
-          URL.revokeObjectURL(desktopFilmURL);
-          desktopFilmURL = desktopSource;
-          playbackReady = true;
-          syncPlayback();
-        });
-      }, { once: true });
-      film.loop = false;
-      film.preload = 'auto';
-      film.src = desktopFilmURL;
-    }
-
     let failedVideo = null;
     let failedCognac = null;
     let filmRequested = false;
@@ -1307,7 +1229,14 @@
       const palette = crop === 'tennis' ? 'tennis' :
         crop === 'film' ? 'yellow' : 'cognac';
       for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
-        if (next === filmIndex && desktopFilmURL && !film.loop) image.fetchPriority = 'low';
+        if (image.classList.contains("opening-story-yellow")) {
+          const picture = document.createElement("picture");
+          const desktop = document.createElement("source");
+          desktop.media = "(min-width: 1021px) and (orientation: landscape)";
+          desktop.srcset = image.dataset.src.replace(".webp", "-macro.webp");
+          image.before(picture);
+          picture.append(desktop, image);
+        }
         image.src = image.dataset.src;
         image.removeAttribute('data-src');
       }
@@ -1328,18 +1257,6 @@
         }));
       }
       const poster = decoded.get(next);
-      // Start the dissolve as soon as either the poster or the first frame can paint.
-      if (next === filmIndex && desktopFilmURL && !portraitViewport.matches) {
-        if (film.readyState >= 2) return Promise.resolve(true);
-        return new Promise(resolve => {
-          const firstFrame = () => resolve(true);
-          film.addEventListener('loadeddata', firstFrame, { once: true });
-          poster.then(ready => {
-            film.removeEventListener('loadeddata', firstFrame);
-            resolve(ready);
-          });
-        });
-      }
       return poster;
     }
 
@@ -1390,7 +1307,6 @@
 
     // A quick slide selection should not start a competing download of the
     // opening film. Its matching poster is already painted during this window.
-    let openingTimer = 0;
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
@@ -1404,7 +1320,6 @@
         cognacFilm.pause();
         return;
       }
-      if (!filmRequested && (openingTimer || (desktopFilmURL && target === filmIndex && !cognacFilm.hasAttribute('src')))) return;
       if (source !== cognacFilm.getAttribute('src')) {
         const time = cognacFilm.currentTime;
         cognacFilm.classList.remove('has-frame');
@@ -1430,9 +1345,8 @@
       syncCognac();
       refreshPlaybackControl();
       const filmOnStage = index === filmIndex || outgoing === scenes[filmIndex];
-      let source = portraitViewport.matches ? portraitSource : desktopSource;
-      if (target === filmIndex || filmOnStage) primeDesktopFilm();
-      if (!portraitViewport.matches && desktopFilmURL) source = playbackReady ? desktopFilmURL : null;
+      const source = portraitViewport.matches ? portraitSource : narrowNavigation.matches ? desktopSource : null;
+      if (!source) film.classList.remove("has-frame");
       if (filmOnStage && source && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
           const currentTime = film.currentTime;
@@ -1505,7 +1419,7 @@
         header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
       }
       // Leave bandwidth for the selected film and its own collection tiles.
-      if (index !== 0 && !(index === filmIndex && desktopFilmURL && !film.loop)) preload(nextAvailable());
+      if (index !== 0) preload(nextAvailable());
       syncPlayback();
     }
 
@@ -1565,13 +1479,6 @@
     }
     reducedMotion.addEventListener('change', motionChanged);
     function changeFormat() {
-      if (portraitViewport.matches && desktopFilmURL?.startsWith('blob:')) {
-        filmDownload.abort();
-        film.loop = true;
-        URL.revokeObjectURL(desktopFilmURL);
-        desktopFilmURL = desktopSource;
-        playbackReady = true;
-      }
       syncPlayback();
     }
     portraitViewport.addEventListener('change', changeFormat);
@@ -1636,24 +1543,14 @@
       for (const event of ['wheel', 'touchstart', 'scroll']) window.addEventListener(event, primeTiles, tileOptions);
     }
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
-    primeDesktopFilm();
-    if (desktopFilmURL && scenes[index] === cognac) {
-      openingTimer = setTimeout(() => {
-        openingTimer = 0;
-        if (!stopped && target === null && scenes[index] === cognac) syncCognac();
-      }, 180);
-    }
     syncPlayback();
 
     return () => {
       stopped = true;
-      clearTimeout(openingTimer);
       pendingTiles.abort();
       clearTimeout(tileTimer);
       film.pause();
       cognacFilm.pause();
-      filmDownload.abort();
-      if (desktopFilmURL?.startsWith('blob:')) URL.revokeObjectURL(desktopFilmURL);
       observer.disconnect();
       menuObserver?.disconnect();
       window.clearTimeout(timer);

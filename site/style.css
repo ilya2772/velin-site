@@ -662,6 +662,9 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   object-position: 50% 46%;
   filter: saturate(.43) contrast(1.05);
 }
+@media (min-width: 1021px) and (orientation: landscape) {
+  .opening-story .opening-story-yellow { filter: none; }
+}
 .opening-story:nth-child(2) img { object-position: 48% 47%; }
 .opening-story:nth-child(3) img { object-position: 52% 47%; }
 
