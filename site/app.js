@@ -1152,39 +1152,75 @@
     const replay = cognac.querySelector('.cognac-film-replay');
     const filmIndex = campaigns.findIndex(scene => scene.video);
     const portraitViewport = window.matchMedia('(orientation: portrait)');
-    // GitHub Pages can stall on range requests mid-loop. Keep the desktop
-    // film in memory for this homepage visit and play from the complete file.
     const filmFormats = campaigns[filmIndex].video;
     const filmSource = (path, version) => path.startsWith('data:') ? path : `${path}?v=${version}`;
-    const desktopSource = filmSource(filmFormats.landscape, 'yellow-60-1');
+    const desktopSource = filmSource(filmFormats.landscape, 'yellow-stream-1');
     const portraitSource = filmSource(filmFormats.portrait, 'yellow-facets-4');
+    const filmDuration = 860 / 60;
+    const codec = 'video/mp4; codecs="avc1.640032"';
     const filmDownload = new AbortController();
     let desktopFilmURL = null;
-    let downloadingFilm = false;
-    function bufferDesktopFilm() {
-      if (location.hostname !== 'ilya2772.github.io' || desktopSource.startsWith('data:') ||
-          narrowNavigation.matches || portraitViewport.matches || stopped ||
-          economicalConnection() || !motionAllowed()) return false;
-      if (!downloadingFilm && !desktopFilmURL) {
-        downloadingFilm = true;
-        fetch(desktopSource, { signal: filmDownload.signal })
-          .then(response => {
-            if (response.status !== 200) throw new Error('Incomplete film');
-            return response.blob();
-          })
-          .then(blob => {
-            if (!stopped) desktopFilmURL = URL.createObjectURL(blob);
-          })
-          .catch(() => {
-            // Keep native playback available if the full download fails.
-            desktopFilmURL = desktopSource;
-          })
-          .finally(() => {
-            downloadingFilm = false;
-            if (!stopped) syncPlayback();
+    let playbackReady = false;
+
+    // One progressive download keeps the entire loop available without range
+    // requests at the seam. The MP4 contains 250 ms fragments of the original AVC.
+    async function streamFilm(media) {
+      const buffer = media.addSourceBuffer(codec);
+      const response = await fetch(desktopSource, { signal: filmDownload.signal });
+      if (!response.ok) throw new Error('Film unavailable');
+      const reader = response.body.getReader();
+      const start = performance.now();
+      while (media.readyState === 'open') {
+        const { value, done } = await reader.read();
+        if (done) {
+          media.endOfStream();
+          if (!playbackReady) {
+            playbackReady = true;
+            syncPlayback();
+          }
+          return;
+        }
+        // WebKit can reject a large first append before it parses the init segment.
+        const chunkSize = 64 * 1024;
+        for (let offset = 0; offset < value.length; offset += chunkSize) {
+          await new Promise((resolve, reject) => {
+            buffer.onupdateend = resolve;
+            buffer.onerror = reject;
+            buffer.appendBuffer(value.subarray(offset, offset + chunkSize));
           });
+          if (!playbackReady && buffer.buffered.length) {
+            const seconds = buffer.buffered.end(0);
+            const elapsed = (performance.now() - start) / 1000;
+            // Keep a safety margin when the measured transfer rate is below real time.
+            const rate = seconds / Math.max(.001, elapsed);
+            if (seconds >= .75 && seconds + rate * filmDuration * .85 >= filmDuration) {
+              playbackReady = true;
+              syncPlayback();
+            }
+          }
+        }
       }
-      return true;
+    }
+
+    function primeDesktopFilm() {
+      if (desktopFilmURL || desktopSource.startsWith('data:') || narrowNavigation.matches ||
+          portraitViewport.matches || !visible || stopped || economicalConnection() || !motionAllowed() ||
+          !window.MediaSource?.isTypeSupported(codec)) return;
+      images[filmIndex].src = campaigns[filmIndex].image;
+      const media = new MediaSource();
+      desktopFilmURL = URL.createObjectURL(media);
+      media.addEventListener('sourceopen', () => {
+        streamFilm(media).catch(() => {
+          if (stopped || filmDownload.signal.aborted) return;
+          filmDownload.abort();
+          URL.revokeObjectURL(desktopFilmURL);
+          desktopFilmURL = desktopSource;
+          playbackReady = true;
+          syncPlayback();
+        });
+      }, { once: true });
+      film.preload = 'auto';
+      film.src = desktopFilmURL;
     }
 
     let failedVideo = null;
@@ -1258,7 +1294,20 @@
           return false;
         }));
       }
-      return decoded.get(next);
+      const poster = decoded.get(next);
+      // Start the dissolve as soon as either the poster or the first frame can paint.
+      if (next === filmIndex && desktopFilmURL && !portraitViewport.matches) {
+        if (film.readyState >= 2) return Promise.resolve(true);
+        return new Promise(resolve => {
+          const firstFrame = () => resolve(true);
+          film.addEventListener('loadeddata', firstFrame, { once: true });
+          poster.then(ready => {
+            film.removeEventListener('loadeddata', firstFrame);
+            resolve(ready);
+          });
+        });
+      }
+      return poster;
     }
 
     function nextAvailable() {
@@ -1345,7 +1394,8 @@
       refreshPlaybackControl();
       const filmOnStage = index === filmIndex || outgoing === scenes[filmIndex];
       let source = portraitViewport.matches ? portraitSource : desktopSource;
-      if ((target === filmIndex || filmOnStage) && bufferDesktopFilm()) source = desktopFilmURL;
+      if (target === filmIndex || filmOnStage) primeDesktopFilm();
+      if (!portraitViewport.matches && desktopFilmURL) source = playbackReady ? desktopFilmURL : null;
       if (filmOnStage && source && visible && source !== failedVideo && !stopped && !economicalConnection() && motionAllowed()) {
         if (film.getAttribute('src') !== source) {
           const currentTime = film.currentTime;
@@ -1458,7 +1508,6 @@
     });
     cognacFilm.addEventListener('playing', () => {
       cognacFilm.classList.add('has-frame');
-      bufferDesktopFilm();
       replay.textContent = t('Replay the film');
       updateCognacBeat();
     });
@@ -1477,7 +1526,16 @@
       syncPlayback();
     }
     reducedMotion.addEventListener('change', motionChanged);
-    portraitViewport.addEventListener('change', syncPlayback);
+    function changeFormat() {
+      if (portraitViewport.matches && desktopFilmURL?.startsWith('blob:')) {
+        filmDownload.abort();
+        URL.revokeObjectURL(desktopFilmURL);
+        desktopFilmURL = desktopSource;
+        playbackReady = true;
+      }
+      syncPlayback();
+    }
+    portraitViewport.addEventListener('change', changeFormat);
     connection?.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
     element.addEventListener('focusin', syncPlayback);
@@ -1540,6 +1598,7 @@
     }
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
     syncPlayback();
+    primeDesktopFilm();
 
     return () => {
       stopped = true;
@@ -1555,7 +1614,7 @@
       window.clearTimeout(transition);
       document.removeEventListener('visibilitychange', syncPlayback);
       reducedMotion.removeEventListener('change', motionChanged);
-      portraitViewport.removeEventListener('change', syncPlayback);
+      portraitViewport.removeEventListener('change', changeFormat);
       connection?.removeEventListener('change', syncPlayback);
     };
   }
