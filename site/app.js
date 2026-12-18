@@ -1164,29 +1164,28 @@
     let desktopFilmURL = null;
     let playbackReady = false;
 
-    // Fetch ahead while feeding the original bytes to MediaSource in order.
-    async function* filmChunks() {
-      const early = earlyFilm?.url === desktopSource ? earlyFilm : null;
-      const urls = early?.urls || [desktopSource];
-      const responses = early?.responses || [fetch(desktopSource, { signal: filmDownload.signal })];
-      for (let i = 0; i < urls.length; i++) {
-        if (i + 2 < urls.length) responses.push(early.request(urls[i + 2], 'auto'));
-        const response = await responses[i];
-        if (!response?.ok) throw new Error('Film unavailable');
-        const reader = response.body.getReader();
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          yield value;
-        }
-      }
-    }
-
+    // One progressive download keeps the entire loop available without range
+    // requests at the seam. The MP4 contains 250 ms fragments of the original AVC.
     async function streamFilm(media) {
       const buffer = media.addSourceBuffer(codec);
-      const start = performance.now();
-      for await (const value of filmChunks()) {
-        if (media.readyState !== 'open') return;
+      const earlyResponse = earlyFilm?.url === desktopSource && await earlyFilm.response;
+      const response = earlyResponse?.response || await fetch(desktopSource, { signal: filmDownload.signal });
+      if (!response.ok) throw new Error('Film unavailable');
+      const reader = response.body.getReader();
+      // Include transfer time before MediaSource opened, not just append speed.
+      const start = earlyResponse?.receivedAt ?? performance.now();
+      while (media.readyState === 'open') {
+        const { value, done } = await reader.read();
+        if (done) {
+          media.endOfStream();
+          film.loop = true;
+          if (!stopped && index === filmIndex) preload(nextAvailable());
+          if (!playbackReady) {
+            playbackReady = true;
+            syncPlayback();
+          }
+          return;
+        }
         // WebKit can reject a large first append before it parses the init segment.
         const chunkSize = 64 * 1024;
         for (let offset = 0; offset < value.length; offset += chunkSize) {
@@ -1202,18 +1201,13 @@
             const elapsed = (performance.now() - start) / 1000;
             // Keep a safety margin when the measured transfer rate is below real time.
             const rate = seconds / Math.max(.001, elapsed);
-            if (seconds >= 1 && (earlyFilm?.urls?.length > 1 || seconds + rate * filmDuration * .85 >= filmDuration)) {
+            const reserve = rate >= 3 ? 1.25 : rate >= 1.5 ? 2 : 3;
+            if (seconds >= reserve && seconds + rate * filmDuration * .8 >= filmDuration) {
               playbackReady = true;
               syncPlayback();
             }
           }
         }
-      }
-      media.endOfStream();
-      film.loop = true;
-      if (!playbackReady) {
-        playbackReady = true;
-        syncPlayback();
       }
     }
 
@@ -1484,7 +1478,8 @@
         markers[index].setAttribute('aria-pressed', 'true');
         header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
       }
-      if (index !== 0) preload(nextAvailable());
+      // Leave bandwidth for the selected film and its own collection tiles.
+      if (index !== 0 && !(index === filmIndex && desktopFilmURL && !film.loop)) preload(nextAvailable());
       syncPlayback();
     }
 
