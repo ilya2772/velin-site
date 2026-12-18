@@ -488,7 +488,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .menu-feature {
-  clip-path: inset(0);
   display: block;
   min-width: 0;
   opacity: 0;
@@ -505,13 +504,11 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   transition: none;
 }
 
-/* Wipe the photo on opaque paper before the panel reveals the film. */
+/* Only the panel clips the photo. Hide it before the final rail fade. */
 #site-header.menu-sliding-closed .menu-view.is-current .menu-feature {
   opacity: 1;
-  clip-path: inset(0 0 100% 0);
   visibility: hidden;
-  transition: clip-path min(450ms, var(--panel-wait)) var(--ease-flow),
-    visibility 0s min(450ms, var(--panel-wait));
+  transition: visibility 0s var(--rail-release);
 }
 
 .menu-feature img {
