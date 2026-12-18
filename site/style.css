@@ -323,8 +323,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   transition:
     clip-path var(--menu-exit-duration) var(--ease-flow),
     opacity 295ms var(--ease-flow),
-    visibility 0s var(--menu-exit-duration),
-    transform var(--menu-duration) var(--ease-arrival);
+    visibility 0s var(--menu-exit-duration);
 }
 
 #site-header.menu-open .menu-backdrop {
@@ -340,7 +339,7 @@ main:not(.home-page) { padding-top: var(--header-height); }
   visibility: visible;
   pointer-events: auto;
   clip-path: inset(0);
-  transition-duration: var(--menu-duration), 295ms, 0s, var(--menu-duration);
+  transition-duration: var(--menu-duration), 295ms, 0s;
   transition-timing-function: var(--ease-arrival);
   transition-delay: 0s;
 }
@@ -357,15 +356,24 @@ main:not(.home-page) { padding-top: var(--header-height); }
   --close-speed: calc(1.2 * var(--label-exit-speed));
   --menu-slide-duration: calc(1040ms / 1.2);
   --row-close-step: calc(var(--row-enter-step) / var(--close-speed));
+  --rail-release: calc(var(--panel-wait) + var(--menu-slide-duration) - 220ms);
   --panel-wait: max(0ms, var(--last-visible-row) * var(--row-close-step) + min(1, var(--last-visible-row) + 1) * 1050ms / var(--close-speed));
 }
 
+/* Keep the rail opaque through the label cascade, then blend it into the film. */
+#site-header.on-hero.menu-sliding-closed .header-rail {
+  transition: color 220ms ease var(--rail-release), background-color 220ms ease var(--rail-release),
+    border-color 220ms ease var(--rail-release);
+}
+
 #site-header.menu-sliding-closed .menu-window { pointer-events: auto; }
+#site-header.menu-sliding-closed .menu-end { opacity: 0; transition: opacity 200ms var(--ease-flow); }
+#site-header.menu-sliding-closed .menu-view:not(.is-current) { visibility: hidden; transition: none; }
 
 #site-header.menu-sliding-closed .mega-menu {
-  clip-path: var(--menu-exit-clip, inset(0));
-  transform: translateY(-100%);
-  transition: transform var(--menu-slide-duration) var(--ease-soft-start) var(--panel-wait),
+  opacity: 0;
+  transition: opacity 220ms ease var(--rail-release),
+    clip-path var(--menu-slide-duration) var(--ease-soft-start) var(--panel-wait),
     visibility 0s calc(var(--panel-wait) + var(--menu-slide-duration));
 }
 

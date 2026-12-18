@@ -254,7 +254,6 @@
     menuExit = null;
     header.style.removeProperty('--last-visible-row');
     header.classList.remove('menu-sliding-closed');
-    panel.style.removeProperty('--menu-exit-clip');
   }
 
   function showMenu(id, trigger, fromHover = false) {
@@ -296,8 +295,6 @@
       const rows = [...panel.querySelectorAll('.is-current .menu-label-text')];
       const last = rows.findLastIndex(row => Number(getComputedStyle(row).opacity) > 0);
       header.style.setProperty('--last-visible-row', last);
-      // A close midway through opening starts from the visible part of the panel.
-      panel.style.setProperty('--menu-exit-clip', getComputedStyle(panel).clipPath);
       header.classList.add('menu-sliding-closed');
     }
     const trigger = menuTrigger;
@@ -312,7 +309,7 @@
     updateHeader(true);
     if (restoreFocus) trigger?.focus({ preventScroll: true });
     if (slide) {
-      const motion = panel.getAnimations().find(animation => animation.transitionProperty === 'transform');
+      const motion = panel.getAnimations().find(animation => animation.transitionProperty === 'clip-path');
       menuExit = motion;
       if (!motion) {
         clearMenuExit();
