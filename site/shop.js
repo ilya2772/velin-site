@@ -1287,7 +1287,7 @@
   const notifications = document.documentElement.hasAttribute('data-order-notifications');
   async function notifyOrder(number, address, items, status) {
     try {
-      const result = await fetch('https://velin-jewels.pages.dev/api/order', {
+      const result = await fetch('https://ice-cult.pages.dev/api/order', {
         method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'test-approved', number, address, items }),
