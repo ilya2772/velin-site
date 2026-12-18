@@ -583,6 +583,13 @@ select {
   .header-tools { gap: clamp(.55rem, 1.5vw, 1.8rem); }
 }
 @media (max-width: 700px) {
+  :root { --safe-top: calc(env(safe-area-inset-top, 0px) + 7px); }
+  /* Let Safari sample the film instead of a pinned layer at the top edge. */
+  #site-header.at-cover-start:not(.menu-open) { position: absolute; }
+  #site-header.at-cover-start + .site-content .opening-stage {
+    position: relative;
+    background: transparent;
+  }
   .header-tools { display: contents; }
   .header-rail {
     --tool-width: min(44px, 11.6vw);

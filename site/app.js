@@ -128,7 +128,7 @@
   }
 
   const initialRoute = location.hash.split('?')[0];
-  if (!initialRoute || initialRoute === '#/') header.classList.add('on-hero');
+  if (!initialRoute || initialRoute === '#/') header.classList.add('on-hero', 'at-cover-start');
 
   // Custom capitals share a 60-unit cap height. Use currentColor over the films.
   const letterC = 'M50 4L51 20H49C46 9 40 2 30 2C16 2 10 14 10 30S17 58 31 58C41 58 47 51 50 40H52L50 55C45 58 38 61 30 61C12 61 0 49 0 30S13 -1 30 -1C39 -1 45 4 50 4Z';
@@ -620,6 +620,7 @@
     const atTop = y <= 8;
     const onCover = isHome && (atTop || !reset && y < 22 && header.classList.contains('on-hero'));
     header.classList.toggle('on-hero', onCover);
+    header.classList.toggle('at-cover-start', onCover && y === 0);
     updateOpening(y);
 
     if (reset || atTop || activeMenu || narrowNavigation.matches && !finePointer.matches) {
