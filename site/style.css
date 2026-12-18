@@ -349,12 +349,13 @@ main:not(.home-page) { padding-top: var(--header-height); }
 
 #site-header {
   --row-enter-step: 220ms;
-  --label-enter-speed: 1.15;
+  --label-enter-speed: calc(1.15 * 1.25);
+  --label-exit-speed: 1.6;
 }
 
 #site-header.menu-sliding-closed {
-  --close-speed: 1.2;
-  --menu-slide-duration: calc(1040ms / var(--close-speed));
+  --close-speed: calc(1.2 * var(--label-exit-speed));
+  --menu-slide-duration: calc(1040ms / 1.2);
   --row-close-step: calc(var(--row-enter-step) / var(--close-speed));
   --panel-wait: max(0ms, var(--last-visible-row) * var(--row-close-step) + min(1, var(--last-visible-row) + 1) * 1050ms / var(--close-speed));
 }
@@ -452,9 +453,9 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   opacity: 0;
   transform: translateY(82%);
   transition:
-    transform 330ms var(--ease-flow),
-    opacity 220ms var(--ease-flow);
-  transition-delay: calc(var(--row-out) * var(--row-exit-step));
+    transform calc(330ms / var(--label-exit-speed)) var(--ease-flow),
+    opacity calc(220ms / var(--label-exit-speed)) var(--ease-flow);
+  transition-delay: calc(var(--row-out) * var(--row-exit-step) / var(--label-exit-speed));
 }
 
 #site-header:is(.menu-open, .menu-sliding-closed) .menu-view.is-current .menu-label-text {
