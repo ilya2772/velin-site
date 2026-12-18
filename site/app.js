@@ -634,7 +634,8 @@
     }
     updateOpening(y);
 
-    if (reset || atTop || activeMenu || narrowNavigation.matches && !finePointer.matches) {
+    const mobile = narrowNavigation.matches && !finePointer.matches;
+    if (reset || atTop || activeMenu) {
       scrollAnchor = y;
       header.classList.remove('header-hidden');
       return;
@@ -642,13 +643,13 @@
 
     if (header.classList.contains('header-hidden')) {
       scrollAnchor = Math.max(scrollAnchor, y);
-      if (scrollAnchor - y >= 28) {
+      if (scrollAnchor - y >= (mobile ? 12 : 28)) {
         header.classList.remove('header-hidden');
         scrollAnchor = y;
       }
     } else {
       scrollAnchor = Math.min(scrollAnchor, y);
-      if (y - scrollAnchor >= 44 && y > rail.offsetHeight) {
+      if (y - scrollAnchor >= (mobile ? 24 : 44) && (mobile || y > rail.offsetHeight)) {
         header.classList.add('header-hidden');
         scrollAnchor = y;
       }
