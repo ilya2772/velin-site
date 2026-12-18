@@ -1201,7 +1201,7 @@
             const elapsed = (performance.now() - start) / 1000;
             // Keep a safety margin when the measured transfer rate is below real time.
             const rate = seconds / Math.max(.001, elapsed);
-            const reserve = rate >= 3 ? 1.25 : rate >= 1.5 ? 2 : 3;
+            const reserve = rate >= 3 ? 1 : rate >= 1.5 ? 2 : 3;
             if (seconds >= reserve && seconds + rate * filmDuration * .8 >= filmDuration) {
               playbackReady = true;
               syncPlayback();
@@ -1286,6 +1286,7 @@
       const palette = crop === 'tennis' ? 'tennis' :
         crop === 'film' ? 'yellow' : 'cognac';
       for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
+        if (next === filmIndex && desktopFilmURL && !film.loop) image.fetchPriority = 'low';
         image.src = image.dataset.src;
         image.removeAttribute('data-src');
       }
@@ -1366,6 +1367,9 @@
       return connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
     }
 
+    // A quick slide selection should not start a competing download of the
+    // opening film. Its matching poster is already painted during this window.
+    let openingTimer = 0;
     function syncCognac() {
       const formats = cognacCampaign.featureFilm;
       const path = formats[portraitViewport.matches ? 'portrait' : 'landscape'];
@@ -1379,6 +1383,7 @@
         cognacFilm.pause();
         return;
       }
+      if (!filmRequested && (openingTimer || (desktopFilmURL && target === filmIndex && !cognacFilm.hasAttribute('src')))) return;
       if (source !== cognacFilm.getAttribute('src')) {
         const time = cognacFilm.currentTime;
         cognacFilm.classList.remove('has-frame');
@@ -1610,11 +1615,18 @@
       for (const event of ['wheel', 'touchstart', 'scroll']) window.addEventListener(event, primeTiles, tileOptions);
     }
     header.style.setProperty('--hero-rail-ink', campaigns[index].railInk);
-    syncPlayback();
     primeDesktopFilm();
+    if (desktopFilmURL && scenes[index] === cognac) {
+      openingTimer = setTimeout(() => {
+        openingTimer = 0;
+        if (!stopped && target === null && scenes[index] === cognac) syncCognac();
+      }, 180);
+    }
+    syncPlayback();
 
     return () => {
       stopped = true;
+      clearTimeout(openingTimer);
       pendingTiles.abort();
       clearTimeout(tileTimer);
       film.pause();
