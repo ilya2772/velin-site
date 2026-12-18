@@ -14,9 +14,11 @@
         window.MediaSource?.isTypeSupported('video/mp4; codecs="avc1.640032"')) {
       const url = 'videos/hero-yellow-landscape.mp4?v=yellow-stream-1';
       const controller = new AbortController();
-      window.yellowFilmRequest = {
-        url, controller, response: fetch(url, { signal: controller.signal, priority: 'high' }).catch(() => null)
-      };
+      const desktopParts = ["videos/yellow-ae6cce9deb717377.m4s","videos/yellow-48581f6940e19edb.m4s","videos/yellow-e170afcf2b975685.m4s","videos/yellow-e216a6da95d712ca.m4s","videos/yellow-5473fbcb689c7642.m4s"];
+      const urls = desktopParts.length ? desktopParts : [url];
+      const request = (path, priority) => fetch(path, { signal: controller.signal, priority }).catch(() => null);
+      const responses = urls.slice(0, 2).map((path, i) => request(path, i ? 'auto' : 'high'));
+      window.yellowFilmRequest = { url, controller, urls, responses, request };
     }
   </script>
   <link rel="preload" href="images/hero-cognac-wrist-turn.webp" as="image" media="(prefers-reduced-motion: reduce) and (orientation: landscape), (prefers-reduced-motion: reduce) and (min-width: 800px)" fetchpriority="high">
@@ -31,7 +33,7 @@
   <script defer src="metal.js?v=419bfcf0860b27bf"></script>
   <script defer src="shop.js?v=51846c4c10d380a1"></script>
   <script defer src="ring-viewer.js?v=5b3978bf026bc027"></script>
-  <script defer src="app.js?v=c655dadc06470bab"></script>
+  <script defer src="app.js?v=5581eecaaf7a44c4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>

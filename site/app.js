@@ -1164,26 +1164,29 @@
     let desktopFilmURL = null;
     let playbackReady = false;
 
-    // One progressive download keeps the entire loop available without range
-    // requests at the seam. The MP4 contains 250 ms fragments of the original AVC.
+    // Fetch ahead while feeding the original bytes to MediaSource in order.
+    async function* filmChunks() {
+      const early = earlyFilm?.url === desktopSource ? earlyFilm : null;
+      const urls = early?.urls || [desktopSource];
+      const responses = early?.responses || [fetch(desktopSource, { signal: filmDownload.signal })];
+      for (let i = 0; i < urls.length; i++) {
+        if (i + 2 < urls.length) responses.push(early.request(urls[i + 2], 'auto'));
+        const response = await responses[i];
+        if (!response?.ok) throw new Error('Film unavailable');
+        const reader = response.body.getReader();
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          yield value;
+        }
+      }
+    }
+
     async function streamFilm(media) {
       const buffer = media.addSourceBuffer(codec);
-      const earlyResponse = earlyFilm?.url === desktopSource && await earlyFilm.response;
-      const response = earlyResponse || await fetch(desktopSource, { signal: filmDownload.signal });
-      if (!response.ok) throw new Error('Film unavailable');
-      const reader = response.body.getReader();
       const start = performance.now();
-      while (media.readyState === 'open') {
-        const { value, done } = await reader.read();
-        if (done) {
-          media.endOfStream();
-          film.loop = true;
-          if (!playbackReady) {
-            playbackReady = true;
-            syncPlayback();
-          }
-          return;
-        }
+      for await (const value of filmChunks()) {
+        if (media.readyState !== 'open') return;
         // WebKit can reject a large first append before it parses the init segment.
         const chunkSize = 64 * 1024;
         for (let offset = 0; offset < value.length; offset += chunkSize) {
@@ -1199,12 +1202,18 @@
             const elapsed = (performance.now() - start) / 1000;
             // Keep a safety margin when the measured transfer rate is below real time.
             const rate = seconds / Math.max(.001, elapsed);
-            if (seconds >= .5 && seconds + rate * filmDuration * .85 >= filmDuration) {
+            if (seconds >= 1 && (earlyFilm?.urls?.length > 1 || seconds + rate * filmDuration * .85 >= filmDuration)) {
               playbackReady = true;
               syncPlayback();
             }
           }
         }
+      }
+      media.endOfStream();
+      film.loop = true;
+      if (!playbackReady) {
+        playbackReady = true;
+        syncPlayback();
       }
     }
 
