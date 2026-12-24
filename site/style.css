@@ -132,9 +132,16 @@ img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 4px;
+:is(button, a, select, input, textarea, summary):focus {
+  outline: none;
+}
+:is(button, a, select, input, textarea, summary):focus-visible {
+  box-shadow: inset 0 -2px currentColor;
+}
+@media (forced-colors: active) {
+  :is(button, a, select, input, textarea, summary):focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 h1, h2, h3, figure, p { margin: 0; }
@@ -190,7 +197,6 @@ main:not(.home-page) { padding-top: var(--header-height); }
 
 .solid-button:hover { background: #463b34; }
 .solid-button:active { scale: .985; }
-.solid-button:focus-visible { outline-color: var(--ink); }
 
 #site-header {
   position: fixed;
@@ -651,7 +657,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .opening-stories:not([inert]) .opening-story { pointer-events: auto; }
-.opening-story:focus-visible { outline-offset: -5px; }
 
 .opening-story img, .opening-story::before, .opening-story::after {
   position: absolute;
@@ -1456,7 +1461,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   padding: clamp(1.5rem, 5vw, 5.25rem) var(--gutter);
 }
 .wrist-copy > span:first-child { font: 400 clamp(2rem, 4.2vw, 4.8rem)/1.08 var(--serif); letter-spacing: -.025em; }
-.wrist-campaign:focus-visible { outline-offset: -6px; }
 
 @supports (animation-timeline: view()) and (view-timeline-name: --storefront-media) {
   @media (min-width: 800px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1546,7 +1550,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .jewellery-guide details[open] summary::after { transform: translateY(.12rem) rotate(225deg); }
-.jewellery-guide summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .jewellery-guide details p { max-width: 64ch; padding: 0 .7rem 1.05rem 0; }
 .jewellery-guide details a { text-decoration: underline; text-underline-offset: .2em; }
 
@@ -1665,7 +1668,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 }
 
 .story-finale-action:hover { border-color: #e6d6c6; background: #e6d6c6; }
-.story-finale-action:focus-visible { outline-color: #fffaf3; }
 
 @media (prefers-reduced-motion: no-preference) {
   .story-photo-frame img { transform: scale(calc(1 + .03 * var(--story-photo-progress, 0))); }
