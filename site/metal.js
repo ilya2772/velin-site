@@ -61,26 +61,26 @@
       C442 418 546 392 546 336 C546 299 493 281 425 273 L425 310
       Q492 314 512 338 Q494 361 415 376 L410 391
       Q306 418 205 391 L198 379 Q117 364 101 339 Q117 317 191 310 Z
-      M204 197 Q187 182 205 170 Q225 161 232 202 Z
-      M412 197 Q430 182 412 170 Q392 161 385 202 Z
-      M232 358 Q194 367 199 387 Q204 404 223 395 Z
-      M383 358 Q421 367 416 387 Q411 404 392 395 Z`],
+      M200 196 C185 178 208 158 222 173 Q229 182 233 202 Z
+      M416 196 C431 178 408 158 394 173 Q387 182 384 202 Z
+      M233 357 Q192 365 199 388 Q205 403 225 396 Z
+      M383 357 Q424 365 417 388 Q411 403 391 396 Z`],
     'pink-radiant': [622, `
       M202 273 C130 283 69 301 69 340 Q66 394 206 413 L211 403 L201 392 L201 382
       Q118 368 101 343 Q122 321 202 313 Z
       M412 273 C484 283 551 301 551 340 Q554 394 408 413 L403 403 L412 392 L412 382
       Q497 368 517 343 Q492 320 412 313 Z
-      M213 166 Q200 150 215 139 Q236 128 242 170 Z
-      M404 166 Q417 150 402 139 Q381 128 375 170 Z
-      M237 399 Q197 406 204 430 Q214 448 230 434 Z
-      M376 399 Q416 406 409 430 Q399 448 383 434 Z`],
+      M209 166 Q202 145 216 138 Q236 128 242 171 Z
+      M406 166 Q415 145 401 138 Q381 128 374 171 Z
+      M237 398 Q195 404 203 431 Q214 447 231 436 Z
+      M376 398 Q417 405 409 431 Q399 447 382 436 Z`],
     'emerald-solitaire': [622, `
       M225 269 C144 281 67 299 67 342 Q65 396 225 413 L225 379
       Q127 368 101 344 Q120 318 225 311 Z
       M409 271 C493 284 553 301 553 342 Q555 395 409 413 L409 379
       Q490 368 519 344 Q497 321 409 313 Z
-      M228 172 Q215 155 232 145 Q252 136 256 178 Z
-      M407 172 Q420 155 403 146 Q383 137 379 178 Z
+      M224 172 Q217 151 232 144 Q252 136 256 178 Z
+      M411 173 Q417 152 403 146 Q383 137 379 178 Z
       M253 386 Q211 399 222 420 Q232 434 246 423 Z
       M382 386 Q424 399 413 420 Q403 434 389 423 Z`],
     'cognac-oval': [622, `
@@ -90,8 +90,10 @@
       M489 287 Q555 301 553 344 Q549 406 369 414 L379 402 L370 368
       Q389 370 400 378 Q494 371 521 344 Q501 318 451 322 L408 328
       L410 320 L489 313 Z
-      M233 199 Q215 180 235 173 Q254 169 260 204 Z
-      M397 201 Q415 182 395 174 Q376 170 371 204 Z`],
+      M225 198 Q220 174 238 172 Q253 169 260 204 Z
+      M403 200 Q410 176 394 173 Q377 170 371 204 Z
+      M226 386 Q228 372 261 365 L250 400 Q225 408 226 386 Z
+      M369 368 Q406 369 402 392 Q399 406 378 405 Z`],
     'marquise-diamond-ring': [508, `
       M186 189 Q47 205 52 241 Q49 268 179 270 L176 239 L104 235
       Q135 226 179 225 Z M292 182 Q451 177 451 216 Q452 251 300 269
@@ -105,18 +107,14 @@
   // three numbers locate the crop on the 200-unit photo grid. Strokes follow
   // metal edges and prongs, leaving the stone faces and skin outside them.
   const wornFrames = {
-    'cognac-oval': [86,99,68,[12,'M24 87L34 88M195 111L231 117M35 77L72 81M33 95L70 101M199 98L232 105M198 120L230 126'],[15,'M103 26h1M188 38h1M81 161h1M166 172h1']],
-    'emerald-solitaire': [86,99,68,[19,'M28 125L88 124M209 131L232 134'],[17,'M100 45h1M201 51h1M93 188h1M193 192h1']],
-    'pink-radiant': [86,99,68,[17,'M35 106L95 109M219 126L235 128'],[15,'M115 23h1M222 39h1M90 189h1M191 198h1']],
     'round-studs': [93,138,46,dots([102,197],[55,150],17)],
     'emerald-studs': [93,138,46,dots([102,194],[33,165],16)],
-    'oval-studs': [93,138,46,dots([102,197],[44,159],15)],
+    'oval-studs': [93,138,46,dots([102,197],[44,159],21)],
     'cushion-studs': [93,138,46,dots([88,196],[47,158],16)],
     'round-diamond-pendant': [0,0,508,[10,'M65 105C69 153 126 227 189 277Q243 335 273 358M295 356C338 322 360 281 394 253Q471 173 476 110'],[3.5,'M273 364a11 11 0 1 0 22 0a11 11 0 1 0 -22 0']],
-    'diamond-station-necklace': [0,0,508,[6,'M70 87Q54 149 137 280Q261 404 390 280Q484 132 449 75'],[3,'M132 280h1M144 280h1M188 323h1M200 323h1M258 341h1M271 341h1M329 320h1M341 320h1M384 280h1M396 280h1']],
+    'diamond-station-necklace': [0,0,508,[11,'M76 85 C51 118 92 214 137 280 Q198 340 264 341 Q334 334 390 280 C430 211 478 114 448 75'],[3,[ [137,280],[194,323],[264,341],[335,321],[390,280] ].map(([x,y]) => `M${x-6} ${y}a6 6 0 1 0 12 0a6 6 0 1 0 -12 0`).join(' ')]],
     'pear-diamond-pendant': [100,108,200,[8,'M46 9C33 38 101 103 152 149C219 102 269 53 266 12'],[3,'M153 149v7M143 178h1M162 178h1']],
     'pear-diamond-drops': [102,121,112,[3,'M150 62v9M150 73a7 7 0 1 0 .1 0M150 86v6M127 155h1M170 155h1M139 42h1M159 42h1']],
-    'emerald-diamond-drops': [118,121,112,[12,'M155 42Q161 72 149 105'],[4,'M149 108a7 8 0 1 0 .1 0'],dots([131,169],[129,181],6)],
     'bezel-diamond-bracelet': [0,0,508,[6,'M122 206Q143 200 174 205M195 209L266 228M288 233L362 256M382 263Q418 278 427 294'],[3,'M175 206a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M268 230a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M363 259a9 9 0 1 0 18 0a9 9 0 1 0 -18 0']]
   };
 
@@ -141,33 +139,54 @@
   // and inner walls. Remove stone faces separately so a rail cannot cut across
   // a facet. Each row gives the stone centre, radii and rotation in degrees.
   const settings = {
+    'pink-radiant-wear': {
+      outline: 'M177 314 Q180 296 231 301 L228 318 Q197 314 178 319Z M315 316 Q335 318 331 335 L312 332Z',
+      prongs: [[244,250,7],[318,261,6],[227,359,7],[297,371,7]]
+    },
+    'emerald-solitaire-wear': {
+      outline: 'M173 330 Q171 310 225 313 L224 330 Q192 327 173 331Z M308 318 Q339 318 332 338 L307 334Z',
+      prongs: [[233,265,7],[305,271,7],[228,367,7],[299,370,7]]
+    },
+    'cognac-oval-wear': {
+      outline: 'M174 295 Q174 289 187 287 L188 284 L214 287 L211 308 L184 305 Q174 304 174 295Z M302 301 L326 305 Q329 312 324 326 L299 322Z',
+      steps: [[190,287,211,290,209,305,188,302],[304,304,323,308,321,323,302,319]],
+      prongs: [[234,252,6],[294,261,6],[219,348,6],[278,354,6]]
+    },
+    'emerald-diamond-drops-wear': {
+      side: 508,
+      outline: `M294 243 Q294 230 306 237 C317 246 314 298 304 308
+        L303 311 Q312 319 301 325 L299 328 L296 325 Q286 319 294 310
+        L294 307 Q287 306 286 293 Q292 314 297 290 Q301 259 294 243 Z
+        M296 313 Q291 317 296 322 Z M301 313 Q306 317 301 322 Z`,
+      prongs: [[282,330,4,380],[318,330,4,380]]
+    },
     'yellow-cushion-wear': {
-      outline: 'M179 331 Q179 315 225 315 L223 332 Q199 332 181 336Z M320 325 Q345 327 340 345 L317 342Z',
-      prongs: [[238,272,8],[318,283,7],[228,359,7],[306,368,7]]
+      outline: 'M179 331 Q179 314 225 315 L223 333 Q199 332 180 336Z M320 324 Q345 327 340 346 L317 342Z',
+      prongs: [[238,272,8],[318,283,8],[228,359,8],[306,368,8]]
     },
     'oval-half-eternity-wear': {
-      outline: 'M229 354 Q259 299 328 265 Q345 265 351 294 Q287 331 250 376Z',
+      outline: 'M228 354 Q257 298 328 264 Q345 264 352 294 Q287 331 250 376Z',
       rounds: [[242,357,6,12,-40],[254,344,12,17,-38],[275,323,14,19,-37],
         [300,303,14,19,-38],[323,286,12,18,-40],[339,279,5,14,-37]]
     },
     'pave-huggie-hoops-wear': {
       side: 508,
-      outline: 'M228 318 Q234 304 249 317 Q255 364 239 383 L218 381 L217 369 Q233 376 228 318Z',
+      outline: 'M228 318 Q234 304 249 317 Q255 364 239 383 L224 381 L217 369 Q233 376 228 318Z',
       rounds: [[235,317,3],[243,318,3],[235,325,4],[245,325,4],[236,334,4],[245,334,4],
         [236,344,4],[245,344,4],[235,354,4],[244,354,4],[233,364,4],[242,364,4],
         [230,374,4],[239,374,4]]
     },
     'diamond-cuff-wear': {
       side: 508,
-      outline: `M116 222 Q117 177 212 196 A13 13 0 1 1 210 206 Q126 192 116 222Z
-        M325 227 A13 13 0 1 0 322 236 Q421 278 405 300 Q443 273 325 227Z`,
+      outline: `M114 222 Q114 175 212 196 A13 13 0 1 1 210 206 Q126 192 116 222Z
+        M325 227 A13 13 0 1 0 322 237 Q421 278 405 300 Q446 273 325 227Z`,
       rounds: [[223,201,9],[312,227,9]]
     },
     'marquise-diamond-ring-wear': {
       side: 508,
       outline: `M194 266 Q201 256 242 238 L246 246 L195 274Z
         M277 222 Q316 206 322 213 L323 223 Q302 225 280 230Z`,
-      prongs: [[245,189,4],[276,276,4],[240,216,2],[282,254,2]]
+      prongs: [[245,189,4],[276,276,4],[240,216,2],[282,254,2],[264,200,2]]
     },
     'round-studs': {
       repeat: 275,
@@ -200,11 +219,11 @@
       rounds: [[254,442,16],[216,438,15],[183,427,14],[154,412,13],[129,392,12],
         [106,372,11],[89,351,10],[76,327,10],[64,303,9],[56,279,9],[51,256,8],
         [48,232,8],[49,211,8],[51,190,7],[56,170,7],[63,151,7],[70,134,6],
-        [80,118,6],[91,103,6],[101,90,6],[116,77,5],[129,66,5],[144,57,5],
+        [80,118,6],[91,103,6],[101,90,6],[116,77,5],[129,66,5],[144,57,5],[159,49,5],[174,43,5],[188,39,5],[202,34,4],[214,31,4],[227,30,4],
         [292,438,15],[324,425,14],[353,411,13],[377,391,12],[399,370,11],
         [415,349,10],[429,326,10],[440,304,9],[449,282,9],[455,260,8],[458,239,8],
         [458,219,8],[455,198,7],[451,179,7],[445,161,7],[437,143,6],[429,126,6],
-        [420,111,6],[410,97,6],[397,84,5],[384,73,5],[370,61,5],[354,53,5]]
+        [420,111,6],[410,97,6],[397,84,5],[384,73,5],[370,61,5],[354,53,5],[339,46,5],[325,41,5],[312,37,4],[299,33,4],[287,31,4],[277,30,4]]
     },
     'diamond-riviere-necklace-wear': {
       side: 508,
@@ -212,10 +231,10 @@
         L454 105 C520 139 377 357 253 346 C140 335 -18 149 46 107Z`,
       rounds: [[246,331,10],[272,333,10],[296,329,10],[320,321,9],[338,313,8],
         [354,302,8],[369,291,7],[380,280,7],[392,269,6],[402,257,6],[412,245,6],
-        [422,234,5],[430,222,5],[437,211,5],[444,199,5],[450,187,4],[455,175,4],
+        [422,234,5],[430,222,5],[437,211,5],[444,199,5],[450,187,4],[455,175,4],[459,164,4],[461,154,4],[462,144,4],[462,134,3],[461,125,3],[458,117,3],
         [223,324,9],[203,316,8],[186,306,8],[170,296,7],[156,285,7],[142,274,6],
         [130,265,6],[116,255,5],[104,245,5],[93,234,5],[85,225,5],[76,215,5],
-        [69,204,4],[62,195,4],[55,184,4],[50,174,4]]
+        [69,204,4],[62,195,4],[55,184,4],[50,174,4],[46,164,4],[42,154,4],[39,145,3],[37,136,3],[38,127,3],[41,118,3]]
     },
     'oval-diamond-hoops-wear': {
       side: 508,
@@ -246,8 +265,8 @@
     },
 
     'emerald-tennis': {
-      outline: `M48 294 C53 255 155 226 274 221 L279 208 Q286 204 300 208 L336 210
-        Q343 195 353 204 Q361 216 343 220 L351 222 C470 227 560 252 572 289
+      outline: `M48 294 C53 253 155 223 274 221 L279 208 Q286 204 300 208 L336 209
+        Q343 195 353 204 Q361 216 343 220 L351 222 C470 224 560 250 572 289
         L572 348 C554 401 433 429 310 429 C186 429 65 401 49 348 Z
         M86 312 C104 285 185 265 274 262 L275 269 H297 L299 265 H348 L350 262
         C442 265 514 285 535 312 C500 345 403 363 310 363 C208 363 117 343 86 312 Z
@@ -274,8 +293,8 @@
         [443,361,6,412],[488,354,5,403],[526,343,5,383],[551,331,4,365]]
     },
     'classic-tennis': {
-      outline: `M48 301 C54 258 166 229 283 224 L292 211 L340 214 Q348 196 356 210
-        Q356 219 345 223 C462 227 567 259 574 302 L572 342
+      outline: `M48 301 C54 256 166 226 283 224 L292 211 L340 214 Q348 196 356 210
+        Q356 219 345 223 C462 225 567 256 574 302 L572 342
         C556 389 433 414 310 414 C187 414 65 389 49 342 Z
         M77 311 C98 280 196 263 289 262 L290 266 H349 L352 261
         C445 263 520 283 544 312 C515 349 409 372 310 372 C204 372 105 350 77 311Z`,
@@ -290,11 +309,11 @@
         [480,264,9,11],[502,271,8,11],[522,281,7,11],[537,292,6,10]]
     },
     'alternating-tennis': {
-      outline: `M46 295 C51 254 163 224 282 221 L288 210 L337 209 Q346 194 353 207
+      outline: `M46 295 C51 250 163 221 282 221 L288 210 L337 209 Q346 194 353 207
         Q354 218 344 220 C470 222 565 254 573 292 L571 337
         C553 390 433 417 311 417 C181 417 58 391 47 337 Z
         M80 307 C104 277 199 259 281 259 L282 265 H349 L351 258
-        C446 261 520 281 538 309 C505 345 407 370 310 370 C207 370 116 345 80 307Z`,
+        C446 261 520 281 538 309 C504 340 405 369 310 369 C205 369 116 340 80 307Z`,
       steps: [[67,325,94,340,94,375,67,357],[141,357,197,366,192,405,141,396],
         [264,374,335,374,335,413,264,413],[411,369,468,361,470,399,414,408],
         [521,345,549,326,550,357,523,376],[85,268,104,259,104,282,85,292],
@@ -360,7 +379,7 @@
     },
     'baguette-eternity-band': {
       side: 508,
-      outline: `M47 215 C47 145 456 145 457 215 L456 259 C450 332 52 332 48 260 Z
+      outline: `M47 215 C47 143 456 143 457 215 L456 259 C450 332 52 332 48 260 Z
         M112 232 C172 201 334 201 396 231 Q256 266 112 232Z`,
       steps: [[51,231,84,246,84,281,51,263],[89,248,137,257,137,295,89,283],
         [142,258,205,264,205,303,142,296],[210,264,286,264,286,303,210,303],
@@ -369,8 +388,8 @@
     },
     'oval-diamond-hoops': {
       side: 508,
-      outline: `M155 74 L178 79 Q189 64 201 80 C244 165 240 443 165 443
-        C76 443 90 84 143 74Z M164 91 L175 92 L180 108 C216 183 208 406 162 419
+      outline: `M155 74 L178 79 Q189 64 201 80 C244 158 245 443 165 443
+        C76 443 90 84 143 74Z M164 91 L175 92 L180 108 C214 183 209 406 162 419
         C114 395 119 141 164 91Z`,
       repeat: 173,
       rounds: [[148,81,8,5],[141,94,9,7],[135,111,9,7],[129,130,9,8],
@@ -412,6 +431,19 @@
     ctx.restore();
   }
 
+  // A soft fringe for warm pixels at the band edge. Fall off before the
+  // cast shadow so the background never acquires a hard, coloured outline.
+  function edgeWeight(mask, index, width) {
+    let distance = 16;
+    for (let dy = -3; dy <= 3; dy++) {
+      const row = index + dy * width * 4;
+      for (let dx = -3; dx <= 3; dx++) {
+        if (mask[row + dx * 4 + 3] >= 128) distance = Math.min(distance, dx*dx + dy*dy);
+      }
+    }
+    return clamp((4 - Math.sqrt(distance)) / 2.5);
+  }
+
   const pending = new WeakMap();
   const previews = new Map();
 
@@ -444,13 +476,15 @@
         ctx.clearRect(0, 0, 200, 200);
         if (product.id === 'cognac-oval') {
           ctx.lineWidth = 3;
-          ctx.stroke(new Path2D('M44 90v10M67 82v20M134 83v19M156 91v9'));
+          ctx.stroke(new Path2D('M44 90v10M68 82v21M134 83v20M156 91v9'));
         }
       }
       ctx.save();
       ctx.scale(200 / width, 200 / width);
       ctx.fillStyle = 'red';
-      ctx.fill(new Path2D(path), 'evenodd');
+      // Shanks and prongs are solid, overlapping parts. Fill each independently:
+      // even-odd or opposite winding would punch a hole at the joint.
+      for (const part of path.match(/M[^M]+/g)) ctx.fill(new Path2D(part));
       ctx.restore();
     }
     const mask = ctx.getImageData(0, 0, side, side).data;
@@ -459,13 +493,14 @@
     const rgb = frame.data;
     const original = rgb.slice();
     const fineLinks = (!worn && product.id === 'pear-diamond-pendant') || worn && ['round-diamond-pendant','pear-diamond-pendant','diamond-station-necklace','bezel-diamond-bracelet'].includes(product.id);
+    const ringEdges = !!silhouette && warm && product.color !== 'Colorless';
     const gold = !worn && yellow && product.color === 'Colorless';
     const { tone, neutral } = finishes[product.metal];
     const sourceFinish = finishes[product.original.metal];
     const relative = neutral && sourceFinish.neutral;
     const offsets = relative ? tone.map((v, c) => v - sourceFinish.tone[c]) : tone;
     for (let i = 0; i < rgb.length; i += 4) {
-      if (!mask[i + 3] && !gold) continue;
+      if (!mask[i + 3] && !gold && !ringEdges) continue;
       const r = rgb[i], g = rgb[i+1], b = rgb[i+2];
       const light = .27*r + .63*g + .1*b;
       const chroma = r - b;
@@ -475,17 +510,39 @@
       let coverage;
       if (setting) {
         // Suppress skin visible between the small prongs on wrist photos.
-        if (worn && !warm) coverage = clamp((43 - (r - g)) / 18);
-        else if (setting.fine) coverage = clamp((contrast - 3) / 10);
+        if (worn && !warm && product.category !== 'rings') coverage = clamp((43 - (r - g)) / 18);
+        else if (setting.fine) coverage = clamp((contrast - 4) / 15);
+        else if (!worn && (product.category === 'tennis-bracelets' || product.category === 'eternity-bands')
+          && product.id !== 'baguette-eternity-band' && light > 202 && light < 237 && chroma > 8) {
+          // Exclude the flat beige backdrop in the gaps between scalloped links.
+          coverage = Math.max(clamp(contrast / 6), clamp(Math.abs(light - 220) / 18));
+        }
         else coverage = 1;
       } else if (fineLinks) {
         coverage = clamp((contrast-4)/13);
+        if (worn && yellow) {
+          // A yellow link has more green relative to red than the surrounding skin.
+          const link = clamp((g - b - .78 * (r - g) + 1) / 11);
+          coverage = Math.max(link * clamp(contrast / 5), coverage * clamp((74 - (r - g)) / 24));
+        }
       } else if (mask[i] === 255) {
         coverage = worn && !warm && product.category !== 'rings' ? clamp((contrast-3)/12 + (45-chroma)/32) : 1;
       } else {
         coverage = warm ? clamp((chroma-13)/20) : clamp((208-light)/30 + contrast/36);
       }
-      const alpha = Math.max(mask[i+3]/255 * coverage, gold ? clamp((chroma-18)/15) : 0);
+      let alpha = Math.max(mask[i+3]/255 * coverage, gold ? clamp((chroma-16)/10) : 0);
+      if (ringEdges && alpha < 1 && chroma > 15) {
+        // Recover mixed metal/background pixels along the band, staying
+        // outside the coloured centre stone and its reflected facets.
+        const x = (i / 4) % side, y = Math.floor(i / 4 / side);
+        const outside = yellow ? x < 191 || x > 424
+          : product.id === 'pink-radiant' ? x < 201 || x > 411 : x < 217 || x > 409;
+        const top = yellow && y >= 165 && y <= 195 && (x <= 202 || x >= 414);
+        if (top || (outside && y >= 248 && y <= 415)) {
+          const fade = top ? 1 : clamp((409 - y) / 16);
+          alpha = Math.max(alpha, fade * edgeWeight(mask, i, side) * clamp((chroma - 15) / 9));
+        }
+      }
       // Preserve the actual reflected light when the source already shows a
       // white metal. On gold, retain just a trace of the room or skin colour.
       const level = light / 255;
