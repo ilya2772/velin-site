@@ -7,6 +7,21 @@
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
   const price = (product, withCode = false) => formatMoney(product.price, withCode);
   const productById = new Map(products.map(product => [product.id, product]));
+  // A tab remembers each piece independently. Filters and bag lines remain explicit.
+  const preferred = new Map();
+  for (const { id } of products) {
+    try {
+      const metal = sessionStorage.getItem('velin.finish.' + id);
+      if (metalOptions.includes(metal)) preferred.set(id, metal);
+    } catch { break; }
+  }
+  const preferredVariant = (product, override) => variant(product, override || preferred.get(product.id));
+  function rememberMetal({ id, metal }) {
+    if (preferred.get(id) === metal) return;
+    preferred.set(id, metal);
+    try { sessionStorage.setItem('velin.finish.' + id, metal); } catch { /* In-memory only. */ }
+  }
+
   const colorOf = product => product.grade || product.color;
   const grade = product => [t(colorOf(product)), product.clarity].join(' · ');
 
@@ -35,7 +50,7 @@
   function pieceURL(product) {
     const base = productById.get(product.id);
     const query = new URLSearchParams();
-    if (product.metal !== base.metal) query.set('metal', product.metal);
+    if (product.metal !== base.metal || preferred.has(product.id)) query.set('metal', product.metal);
     if (colorOf(product) !== colorOf(base)) query.set('color', colorOf(product));
     if (product.clarity !== base.clarity) query.set('clarity', product.clarity);
     return `#/piece/${encodeURIComponent(product.id)}${query.size ? '?' + query : ''}`;
@@ -133,7 +148,10 @@
       const item = items[index];
       if (!item || !item.original) return;
       if (image.dataset.finish === item.metal) return;
-      const paint = () => { if (image.isConnected) showMetal(image, item, false, resolution); };
+      const paint = () => {
+        const card = image.closest('[data-piece]');
+        if (image.isConnected && (!card || card.dataset.finish === item.metal)) showMetal(image, item, false, resolution);
+      };
       if (image.complete && image.naturalWidth) paint();
       else image.addEventListener('load', paint, { once: true });
     });
@@ -141,6 +159,7 @@
 
   function renderCards(items, shelf = 'catalog') {
     const source = shelf === 'arrivals' || shelf === 'selected' ? 'data-home-src' : 'src';
+    if (shelf !== 'catalog') items = items.map(product => preferredVariant(product));
     return items.map(product => {
       const { name, alt, origin, weight, metal } = productText(product);
       const cardId = escapeHTML(`${shelf}-${product.id}`);
@@ -171,11 +190,14 @@
   function prepareCardImages(container) {
     for (const alternate of container.querySelectorAll('.card-alternate')) {
       const link = alternate.closest('a');
+      const card = link.closest('[data-piece]');
+      const current = () => variant(productById.get(card.dataset.piece), card.dataset.finish);
+      if (card.isConnected) previewList(card, [current()], '.card-image img:first-child', 420);
       function loadAlternate() {
         if (!alternate.dataset.src) return;
-        const card = link.closest('[data-piece]');
-        const chosen = variant(productById.get(card.dataset.piece), card.dataset.finish);
+
         alternate.addEventListener('load', async () => {
+          const chosen = current();
           if (chosen.original) await showMetal(alternate, chosen, true, 420);
           alternate.classList.add('is-ready');
         }, { once: true });
@@ -225,7 +247,7 @@
   }
 
   function filterProducts(parameters) {
-    return products.map(product => variant(product, parameters.get('metal'))).filter(product => filterFields.every(({ key }) => {
+    return products.map(product => preferredVariant(product, parameters.get('metal'))).filter(product => filterFields.every(({ key }) => {
       const value = parameters.get(key);
       return !value || value === product[key] || key === 'cut' && product.cut.split(' & ').includes(value);
     }) && (parameters.get('colored') !== '1' || product.color !== 'Colorless') &&
@@ -433,7 +455,7 @@
       (grid.querySelector(`[data-compare="${CSS.escape(id)}"]`) ??
         compareNames.querySelector('button') ?? title).focus({ preventScroll: true });
     });
-    compareOpen.addEventListener('click', () => showComparison([...comparison].map(id => variant(productById.get(id), parameters.get('metal')))));
+    compareOpen.addEventListener('click', () => showComparison([...comparison].map(id => preferredVariant(productById.get(id), parameters.get('metal')))));
 
     function refresh(updateURL) {
       if (updateURL) entrance?.stop();
@@ -473,13 +495,13 @@
       empty.querySelector('[data-clear-metal]').hidden = !noMetal;
       if (!cardByProduct || lastMetal !== metal) {
         const cards = document.createElement('template');
-        cards.innerHTML = renderCards(products.map(product => variant(product, metal)));
+        cards.innerHTML = renderCards(products.map(product => preferredVariant(product, metal)));
         cardByProduct = new Map(products.map(({ id }, index) => [id, cards.content.children[index]]));
         prepareCardImages(cards.content);
         lastMetal = metal;
       }
       grid.replaceChildren(...items.map(product => cardByProduct.get(product.id)));
-      if (metal) previewList(grid, items, '.card-image img:first-child', 420);
+      previewList(grid, items, '.card-image img:first-child', 420);
       syncHearts(grid);
       syncComparison();
 
@@ -606,7 +628,7 @@
     }
 
     const category = categories.find(item => item.id === product.category);
-    let selected = configuredPiece(product, parameters.get('metal'), parameters.get('color'), parameters.get('clarity'));
+    let selected = configuredPiece(product, parameters.get('metal') || preferred.get(id), parameters.get('color'), parameters.get('clarity'));
     const display = productText(product);
     const length = lengthRange(product);
     const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
@@ -693,6 +715,7 @@
     });
     bindOptions(outlet.querySelector('.piece-layout'), selected, (chosen, repaint) => {
       selected = chosen;
+      rememberMetal(chosen);
       if (repaint) for (const image of views) {
         const worn = image.dataset.galleryView === 'on-body';
         image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On body' : 'Studio')].join(' · ')
@@ -986,6 +1009,23 @@
     });
   }
 
+  function updateCards(product) {
+    const { name, alt, metal } = productText(product);
+    for (const card of document.querySelectorAll('[data-piece="' + product.id + '"]')) {
+      card.dataset.finish = product.metal;
+      card.querySelector('a').href = pieceURL(product);
+      card.querySelector('.card-price').textContent = price(product);
+      const spec = card.querySelector('.card-spec');
+      spec.children[2]?.remove();
+      if (product.original) spec.appendChild(document.createElement('span')).textContent = metal;
+      const image = card.querySelector('.card-image img');
+      image.alt = product.original ? name + ' · ' + metal : alt;
+      showMetal(image, product, false, 420);
+      const alternate = card.querySelector('.card-alternate');
+      if (alternate.hasAttribute('src')) showMetal(alternate, product, true, 420);
+    }
+  }
+
   function quickAdd(product) {
     if (!product) return;
     let selected = product;
@@ -1005,6 +1045,11 @@
       </form>`);
     const form = dialog.querySelector('form');
     bindOptions(dialog, product, (chosen, repaint) => {
+      if (selected.metal !== chosen.metal) {
+        rememberMetal(chosen);
+        const filter = new URLSearchParams(location.hash.split('?')[1]).get('metal');
+        if (!filter) updateCards(preferredVariant(productById.get(chosen.id)));
+      }
       selected = chosen;
       if (repaint) showMetal(dialog.querySelector('.quick-piece img'), chosen, false, 192);
     });
@@ -1116,7 +1161,7 @@
     function suggest() {
       const query = input.value.trim();
       const finish = searchMetal(query);
-      const results = query ? products.map(product => variant(product, finish)).filter(product => matchesSearch(product, query)) : [];
+      const results = query ? products.map(product => preferredVariant(product, finish)).filter(product => matchesSearch(product, query)) : [];
       status.textContent = !query ? t('Browse by collection') : results.length ? countLabel('matches', results.length) : t('No pieces found. Try a different name, cut or metal.');
       suggestions.innerHTML = query ? results.slice(0, 5).map(product => {
         const { name, weight, metal } = productText(product);
@@ -1130,7 +1175,7 @@
         </a></li>`;
       }).join('')
         : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a></li>`).join('');
-      if (finish) previewList(suggestions, results, '.search-piece img');
+      previewList(suggestions, results, '.search-piece img');
     }
 
     dialog.querySelector('form').addEventListener('submit', event => {
