@@ -2,16 +2,22 @@
   'use strict';
 
   // Price differences are sample USD setting costs, independent of the stone price.
-  // Channels are midtone offsets for the interactive preview in reflected light.
+  // Visual reference: https://4cs.gia.edu/en-us/blog/white-gold-vs-silver/
+  // White gold is shown rhodium-plated. Keep the four polished whites close
+  // together. The same midtone offsets drive the photo and neutral swatch.
+  function polished(cost, tone) {
+    return { cost, tone, neutral: true, swatch: 'rgb(' + tone.map(v => 201 + v).join(', ') + ')' };
+  }
+
   const finishes = {
     '18k Yellow Gold': { cost: 550,  tone: [49, 5, -70], swatch: '#d9ac51' },
-    '18k White Gold':  { cost: 650,  tone: [13, 9, 3], swatch: '#e1dcd4' },
+    '18k White Gold':  polished(650, [3, 3, 3]),
     '18k Rose Gold':   { cost: 600,  tone: [48, -9, -34], swatch: '#cf9175' },
     '14k Yellow Gold': { cost: 550,  tone: [41, 5, -52], swatch: '#d9b873' },
-    '14k White Gold':  { cost: 650,  tone: [8, 7, 5], swatch: '#deddd9' },
+    '14k White Gold':  polished(650, [3, 3, 3]),
     '14k Rose Gold':   { cost: 600,  tone: [45, -14, -25], swatch: '#ce897e' },
-    'Platinum':        { cost: 1050, tone: [-14, -11, -7], swatch: '#909496' },
-    'Silver':          { cost: 0,    tone: [12, 19, 28], swatch: '#c4ccd5' },
+    'Platinum':        polished(1050, [-3, -3, -3]),
+    'Silver':          polished(0, [6, 7, 8]),
   };
   const options = Object.keys(finishes);
   const factors = { 'diamond-studs': .5, 'hoops-drops': .8, 'tennis-bracelets': 2.4, bracelets: 1.6 };
@@ -53,8 +59,8 @@
     'yellow-cushion': [622, `
       M191 272 C119 281 67 299 67 336 C67 392 171 418 307 418
       C442 418 546 392 546 336 C546 299 493 281 425 273 L425 310
-      Q492 315 514 340 Q499 364 415 378 L410 391
-      Q306 418 205 391 L198 379 Q117 366 100 341 Q116 317 191 310 Z
+      Q492 314 512 338 Q494 361 415 376 L410 391
+      Q306 418 205 391 L198 379 Q117 364 101 339 Q117 317 191 310 Z
       M204 197 Q187 182 205 170 Q225 161 232 202 Z
       M412 197 Q430 182 412 170 Q392 161 385 202 Z
       M232 358 Q194 367 199 387 Q204 404 223 395 Z
@@ -100,7 +106,6 @@
   // metal edges and prongs, leaving the stone faces and skin outside them.
   const wornFrames = {
     'cognac-oval': [86,99,68,[12,'M24 87L34 88M195 111L231 117M35 77L72 81M33 95L70 101M199 98L232 105M198 120L230 126'],[15,'M103 26h1M188 38h1M81 161h1M166 172h1']],
-    'yellow-cushion': [86,99,68,[19,'M36 133Q56 127 87 129M226 144L247 147'],[16,'M109 56h1M221 69h1M95 177h1M205 189h1']],
     'emerald-solitaire': [86,99,68,[19,'M28 125L88 124M209 131L232 134'],[17,'M100 45h1M201 51h1M93 188h1M193 192h1']],
     'pink-radiant': [86,99,68,[17,'M35 106L95 109M219 126L235 128'],[15,'M115 23h1M222 39h1M90 189h1M191 198h1']],
     'round-studs': [93,138,46,dots([102,197],[55,150],17)],
@@ -136,6 +141,10 @@
   // and inner walls. Remove stone faces separately so a rail cannot cut across
   // a facet. Each row gives the stone centre, radii and rotation in degrees.
   const settings = {
+    'yellow-cushion-wear': {
+      outline: 'M179 331 Q179 315 225 315 L223 332 Q199 332 181 336Z M320 325 Q345 327 340 345 L317 342Z',
+      prongs: [[238,272,8],[318,283,7],[228,359,7],[306,368,7]]
+    },
     'oval-half-eternity-wear': {
       outline: 'M229 354 Q259 299 328 265 Q345 265 351 294 Q287 331 250 376Z',
       rounds: [[242,357,6,12,-40],[254,344,12,17,-38],[275,323,14,19,-37],
@@ -451,7 +460,10 @@
     const original = rgb.slice();
     const fineLinks = (!worn && product.id === 'pear-diamond-pendant') || worn && ['round-diamond-pendant','pear-diamond-pendant','diamond-station-necklace','bezel-diamond-bracelet'].includes(product.id);
     const gold = !worn && yellow && product.color === 'Colorless';
-    const tone = finishes[product.metal].tone;
+    const { tone, neutral } = finishes[product.metal];
+    const sourceFinish = finishes[product.original.metal];
+    const relative = neutral && sourceFinish.neutral;
+    const offsets = relative ? tone.map((v, c) => v - sourceFinish.tone[c]) : tone;
     for (let i = 0; i < rgb.length; i += 4) {
       if (!mask[i + 3] && !gold) continue;
       const r = rgb[i], g = rgb[i+1], b = rgb[i+2];
@@ -474,9 +486,15 @@
         coverage = warm ? clamp((chroma-13)/20) : clamp((208-light)/30 + contrast/36);
       }
       const alpha = Math.max(mask[i+3]/255 * coverage, gold ? clamp((chroma-18)/15) : 0);
-      const reflectance = clamp((255-light)/50) * clamp(light/90);
+      // Preserve the actual reflected light when the source already shows a
+      // white metal. On gold, retain just a trace of the room or skin colour.
+      const level = light / 255;
+      const response = neutral ? 4 * level * (1 - level) : clamp((255-light)/50) * clamp(light/90);
+      const tint = neutral && !relative ? (worn ? .09 : .04) : 0;
       for (let c = 0; c < 3; c++) {
-        rgb[i+c] += alpha * (light + tone[c] * reflectance - rgb[i+c]);
+        const channel = rgb[i+c];
+        const base = relative ? channel : light + tint * (channel - light);
+        rgb[i+c] += alpha * (base + offsets[c] * response - channel);
       }
     }
     ctx.putImageData(frame, 0, 0);
