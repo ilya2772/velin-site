@@ -106,7 +106,7 @@
     const base = productById.get(initial.id);
     const color = container.querySelector('select[name=color]');
     const clarity = container.querySelector('select[name=clarity]');
-    let previousMetal = base.metal;
+    let previousMetal = window.VelinMetal.softShadow(base) ? null : base.metal;
     const select = container.querySelector('select[name=metal]');
     const swatches = container.querySelectorAll('button[data-metal]');
     function update() {
@@ -146,7 +146,7 @@
   function previewList(container, items, selector, resolution = 160) {
     container.querySelectorAll(selector).forEach((image, index) => {
       const item = items[index];
-      if (!item || !item.original) return;
+      if (!item || (!item.original && !window.VelinMetal.softShadow(item))) return;
       if (image.dataset.finish === item.metal) return;
       const paint = () => {
         const card = image.closest('[data-piece]');

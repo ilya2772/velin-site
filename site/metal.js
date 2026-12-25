@@ -36,20 +36,10 @@
   const dots = (xs, ys, width) => [width, xs.flatMap(x => ys.map(y => `M${x} ${y}h.1`)).join(' ')];
   // Studio paths on a 200-unit grid.
   const guides = {
-    'cognac-oval': [[11,"M43 96C14 100 19 127 72 129M158 96C186 101 179 126 129 129"],[5,"M46 96L69 89M45 101L69 103M131 89L156 96M132 103L156 101"],[9,"M76 60h.1 M76 125h.1 M125 60h.1 M125 125h.1"]],
-    'yellow-cushion': [[10,"M60 94C9 96 10 133 100 133S191 95 139 94"],[8,"M68 59h.1 M68 123h.1 M130 59h.1 M130 123h.1"]],
-    'emerald-solitaire': [[11,"M72 94C12 97 12 124 72 128M132 94C187 97 185 122 131 128"],[9,"M76 52h.1 M76 131h.1 M128 52h.1 M128 131h.1"]],
-    'pink-radiant': [[10,"M63 94C16 97 12 123 64 129M134 94C184 96 188 123 134 129"],[9,"M72 50h.1 M72 135h.1 M126 50h.1 M126 135h.1"]],
-    'marquise-diamond-ring': [[10,"M70 80C10 84 7 105 68 101M118 79C185 74 192 97 122 99"],[8,"M95 45h.1 M95 149h.1"],[6,"M70 99h.1 M120 99h.1"]],
-    'oval-half-eternity': [[15,"M40 118C40 171 167 140 162 95"],[4,"M33 112Q96 64 168 91M30 98Q95 37 166 75"]],
-    'oval-studs': [[9,"M37 64h.1 M37 133h.1 M80 64h.1 M80 133h.1 M119 64h.1 M119 133h.1 M162 64h.1 M162 133h.1"]],
     'round-diamond-pendant': [[4,"M87 169C52 123 25 86 26 65C26 -6 173 -6 173 65C173 89 144 127 113 169"],[6,"M87 175a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M87 12h24"]],
     'pear-diamond-pendant': [[7,"M98 146C64 122 28 90 28 60C28 25 58 16 87 13M110 13C142 16 170 27 170 60C170 93 135 121 102 146"],[10,"M87 12h24"],[4,"M100 142v14"],[5,"M88 190h.1 M112 190h.1"]],
     'diamond-station-necklace': [[5,"M99 171C-4 170 -17 13 99 13C215 13 203 170 99 171M88 13h21"],[11,"M43 145h.1 M157 145h.1"],[11,"M69 163h.1 M132 163h.1"],[11,"M100 171h.1"]],
-    'pave-huggie-hoops': [[6,"M65 72Q46 100 62 133M139 72Q120 100 136 133"],[14,"M59 70C94 43 94 169 54 136M132 70C168 43 168 169 128 136"],[4,"M55 64Q25 95 48 140M66 70Q44 95 59 140M128 64Q98 95 121 140M139 70Q117 95 132 140"]],
-    'emerald-diamond-drops': [[14,"M66 113C39 82 66 -16 80 46Q90 100 66 113M134 113C107 82 134 -16 148 46Q158 100 134 113"],[8,"M50 118h.1 M50 164h.1 M81 118h.1 M81 164h.1 M119 118h.1 M119 164h.1 M150 118h.1 M150 164h.1"]],
-    'diamond-cuff': [[9,"M61 117C-8 107 -3 66 99 66S206 107 140 117"],[19,"M65 117h.1 M135 117h.1"]],
-    'bezel-diamond-bracelet': [[4,"M99 143C-16 142 -13 39 99 39S217 142 99 143M88 39h24"],[12,"M41 129h.1 M159 129h.1"],[12,"M100 143h.1"]]
+    'bezel-diamond-bracelet': [[4,"M99 143C-16 142 -13 39 99 39S217 142 99 143M88 39h24 M100 33h5"],[12,"M41 129h.1 M159 129h.1"],[12,"M100 143h.1"]]
   };
 
   const clamp = n => Math.min(1, Math.max(0, n));
@@ -70,8 +60,8 @@
       Q118 368 101 343 Q122 321 202 313 Z
       M412 273 C484 283 551 301 551 340 Q554 394 408 413 L403 403 L412 392 L412 382
       Q497 368 517 343 Q492 320 412 313 Z
-      M209 166 Q202 145 216 138 Q236 128 242 171 Z
-      M406 166 Q415 145 401 138 Q381 128 374 171 Z
+      M209 166 Q201 145 216 137 Q236 127 242 171 Z
+      M407 166 Q416 145 401 137 Q381 127 374 171 Z
       M237 398 Q195 404 203 431 Q214 447 231 436 Z
       M376 398 Q417 405 409 431 Q399 447 382 436 Z`],
     'emerald-solitaire': [622, `
@@ -94,13 +84,6 @@
       M403 200 Q410 176 394 173 Q377 170 371 204 Z
       M226 386 Q228 372 261 365 L250 400 Q225 408 226 386 Z
       M369 368 Q406 369 402 392 Q399 406 378 405 Z`],
-    'marquise-diamond-ring': [508, `
-      M186 189 Q47 205 52 241 Q49 268 179 270 L176 239 L104 235
-      Q135 226 179 225 Z M292 182 Q451 177 451 216 Q452 251 300 269
-      L301 237 Q361 231 399 222 Q367 214 299 216 Z`],
-    'oval-half-eternity': [622, `
-      M103 368 Q128 378 151 360 L149 385 C193 467 464 431 476 286
-      Q504 300 526 290 C509 447 136 565 103 368 Z`],
   };
 
   // Each on-body frame is traced in its own local coordinate space. The first
@@ -113,10 +96,46 @@
     'cushion-studs': [93,138,46,dots([88,196],[47,158],16)],
     'round-diamond-pendant': [0,0,508,[10,'M65 105C69 153 126 227 189 277Q243 335 273 358M295 356C338 322 360 281 394 253Q471 173 476 110'],[3.5,'M273 364a11 11 0 1 0 22 0a11 11 0 1 0 -22 0']],
     'diamond-station-necklace': [0,0,508,[11,'M76 85 C51 118 92 214 137 280 Q198 340 264 341 Q334 334 390 280 C430 211 478 114 448 75'],[3,[ [137,280],[194,323],[264,341],[335,321],[390,280] ].map(([x,y]) => `M${x-6} ${y}a6 6 0 1 0 12 0a6 6 0 1 0 -12 0`).join(' ')]],
-    'pear-diamond-pendant': [100,108,200,[8,'M46 9C33 38 101 103 152 149C219 102 269 53 266 12'],[3,'M153 149v7M143 178h1M162 178h1']],
-    'pear-diamond-drops': [102,121,112,[3,'M150 62v9M150 73a7 7 0 1 0 .1 0M150 86v6M127 155h1M170 155h1M139 42h1M159 42h1']],
+    'pear-diamond-pendant': [0,0,508,
+      [9,'M76 117 C66 154 92 181 131 224 Q194 292 258 350 Q329 289 392 227 C439 177 451 163 450 117'],
+      [4,'M258 348v5M242 397h1M273 396h1']],
+    'pear-diamond-drops': [102,121,112,[3,'M150 62v9M150 73a7 7 0 1 0 .1 0M150 86v6M127 155h1M170 155h1M139 42h1M159 42h1M138 60h1M162 60h1']],
     'bezel-diamond-bracelet': [0,0,508,[6,'M122 206Q143 200 174 205M195 209L266 228M288 233L362 256M382 263Q418 278 427 294'],[3,'M175 206a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M268 230a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M363 259a9 9 0 1 0 18 0a9 9 0 1 0 -18 0']]
   };
+
+  // Centre, outside radius, and clear opening of each bezel in the
+  // 508px source. Keep chain strokes out of both the stones and their shadows.
+  const bezels = {
+    'round-diamond-pendant': [[255,445,39.5,30,443.5]],
+    'round-diamond-pendant-wear': [[284,364,12.5,8.5,363]],
+    'diamond-station-necklace': [[107,366,14.5,10.5],[174,413,15,10.5],
+      [255,433,15.5,11],[335,413,15,10.5],[401,366,14.5,10.5]],
+    'diamond-station-necklace-wear': [[137,280,7.5,5],[194,323,7.5,5],
+      [264,341,7.5,5],[335,321,7.5,5],[390,280,7.5,5]],
+    'bezel-diamond-bracelet': [[104,327,16,10.5,325],[254,361,16,10.5,359],[405,327,16,10.5,325]],
+    'bezel-diamond-bracelet-wear': [[184,206,11,7,205],[277,230,11,7,229],[372,259,10,7,258]]
+  };
+
+  function traceBezels(ctx, circles) {
+    ctx.save();
+    ctx.scale(200/508,200/508);
+    for (const [x,y,outer,inner,stoneY = y] of circles) {
+      // The blue channel identifies solid settings in the fine-link mask.
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'black';
+      ctx.beginPath();
+      ctx.arc(x,y,outer+.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'blue';
+      ctx.beginPath();
+      ctx.arc(x,y,outer,0,Math.PI*2);
+      ctx.moveTo(x + inner,stoneY);
+      ctx.arc(x,stoneY,inner,0,Math.PI*2);
+      ctx.fill('evenodd');
+    }
+    ctx.restore();
+  }
 
   function traceOnBody(ctx, id) {
     const [x,y,width,...paths] = wornFrames[id];
@@ -139,6 +158,62 @@
   // and inner walls. Remove stone faces separately so a rail cannot cut across
   // a facet. Each row gives the stone centre, radii and rotation in degrees.
   const settings = {
+    // Limit the colour key to the actual mount. Reflections on the table
+    // and in the diamond can have exactly the same hue as yellow gold.
+    'marquise-diamond-ring': {
+      side: 508,
+      outline: `M187 187 Q54 198 51 236 C49 263 97 268 179 271 L177 240
+        Q116 241 100 236 Q144 224 179 224Z
+        M292 180 Q451 176 451 216 C452 249 407 256 300 270 L300 237
+        Q368 231 399 221 Q366 214 299 216Z`,
+      mounts: [[241,112,13,15],[241,375,12,15],[176,249,15,11],[300,248,16,11]]
+    },
+    'oval-half-eternity': {
+      outline: `M87 310 Q95 258 135 255 Q154 215 198 214 Q230 170 271 181
+        Q309 155 350 165 Q396 149 424 167 Q531 182 526 290
+        C520 446 109 584 103 368Z
+        M149 384 L155 364 Q166 354 168 340 Q202 333 219 306
+        Q271 306 291 281 Q344 288 365 271 Q395 280 426 271 L476 292
+        C463 405 198 477 149 384Z`,
+      rounds: [[122,316,26,52,-9],[170,275,32,55,-12],[238,241,38,57,-12],
+        [314,218,40,56,-12],[391,211,34,56,-15],[458,219,28,53,-16],[506,241,16,47,-15]],
+      mounts: [[91,309,6,10],[106,364,6,7],[129,260,8,7],[148,322,8,7],
+        [190,221,9,10],[208,285,8,8],[264,191,9,10],[282,261,8,9],
+        [348,176,10,10],[365,245,8,10],[423,177,9,10],[435,243,9,10],
+        [480,195,8,9],[492,255,7,9],[525,281,6,9]]
+    },
+    'oval-studs': {
+      repeat: 256,
+      outline: `M130 210 Q100 213 102 195 Q104 179 118 184 Q130 186 130 210Z
+        M232 210 Q260 213 262 195 Q261 180 246 184 Q232 186 232 210Z
+        M129 397 Q98 397 102 416 Q105 431 119 424 Q129 420 129 397Z
+        M233 397 Q264 397 261 416 Q258 431 244 424 Q233 420 233 397Z`
+    },
+    'pave-huggie-hoops': {
+      side: 508, repeat: 189,
+      outline: `M152 155 Q105 156 92 238 Q79 323 127 366 Q149 380 188 373
+        C246 350 248 152 193 160 L174 168 Q168 154 152 155Z
+        M174 192 C142 231 140 315 167 330 Q198 284 175 194Z`,
+      rounds: [[143,167,8,6],[129,173,7,6],[119,191,9,8],[110,217,9,10],[104,245,9,10],
+        [103,276,10,11],[106,304,10,10],[115,329,10,8],[125,349,8,6],
+        [157,166,9,7],[146,184,10,9],[136,208,11,10],[130,238,12,12],[128,269,12,12],
+        [130,299,11,11],[136,327,10,9],[145,348,9,7]]
+    },
+    'emerald-diamond-drops': {
+      side: 508, repeat: 172,
+      outline: `M129 175 C129 108 155 42 188 63 L196 70 Q226 55 228 162
+        Q226 241 189 259 Q200 283 185 292 H151 Q139 283 149 251 Q129 224 129 175Z
+        M184 86 Q151 158 171 224 L182 224 Q209 174 184 86Z
+        M158 267 Q152 285 169 286 Q185 285 178 267 Q168 280 158 267Z`,
+      mounts: [[127,299,10,10],[207,299,10,10],[127,414,10,11],[207,414,10,11]]
+    },
+    'diamond-cuff': {
+      side: 508,
+      outline: `M143 301 C-68 264 32 148 253 154 C474 148 575 264 366 301
+        L366 281 C532 250 462 176 253 176 C46 176 -23 250 143 281Z`,
+      mounts: [[166,296,26,27],[342,296,26,27]],
+      gems: [[166,297,18],[342,297,18]]
+    },
     'pink-radiant-wear': {
       outline: 'M177 314 Q180 296 231 301 L228 318 Q197 314 178 319Z M315 316 Q335 318 331 335 L312 332Z',
       prongs: [[244,250,7],[318,261,6],[227,359,7],[297,371,7]]
@@ -165,13 +240,13 @@
       prongs: [[238,272,8],[318,283,8],[228,359,8],[306,368,8]]
     },
     'oval-half-eternity-wear': {
-      outline: 'M228 354 Q257 298 328 264 Q345 264 352 294 Q287 331 250 376Z',
+      outline: 'M228 354 Q257 300 328 264 Q343 264 350 293 Q287 327 250 375Z',
       rounds: [[242,357,6,12,-40],[254,344,12,17,-38],[275,323,14,19,-37],
         [300,303,14,19,-38],[323,286,12,18,-40],[339,279,5,14,-37]]
     },
     'pave-huggie-hoops-wear': {
       side: 508,
-      outline: 'M228 318 Q234 304 249 317 Q255 364 239 383 L224 381 L217 369 Q233 376 228 318Z',
+      outline: 'M228 318 Q234 304 249 317 Q255 364 239 384 L225 382 L217 369 Q233 376 228 318Z',
       rounds: [[235,317,3],[243,318,3],[235,325,4],[245,325,4],[236,334,4],[245,334,4],
         [236,344,4],[245,344,4],[235,354,4],[244,354,4],[233,364,4],[242,364,4],
         [230,374,4],[239,374,4]]
@@ -245,7 +320,7 @@
         [226,351,4],[229,361,4],[233,371,4]]
     },
     'emerald-eternity-wear': {
-      outline: 'M210 358 Q240 317 305 290 L323 320 Q265 343 231 385Z',
+      outline: 'M210 358 Q240 317 305 290 L323 320 Q265 340 231 384Z',
       steps: [[215,357,223,348,237,369,229,378],[225,346,237,336,251,357,239,367],
         [239,335,253,325,267,346,253,356],[256,323,270,314,283,335,269,345],
         [273,312,287,304,299,327,286,333],[290,302,304,295,318,317,302,325]]
@@ -263,7 +338,6 @@
         [247,224,256,209,269,218,259,232],[262,234,272,220,282,227,272,242],
         [275,244,284,229,292,236,283,251],[285,253,294,238,301,243,291,258]]
     },
-
     'emerald-tennis': {
       outline: `M48 294 C53 253 155 223 274 221 L279 208 Q286 204 300 208 L336 209
         Q343 195 353 204 Q361 216 343 220 L351 222 C470 224 560 250 572 289
@@ -313,7 +387,7 @@
         Q354 218 344 220 C470 222 565 254 573 292 L571 337
         C553 390 433 417 311 417 C181 417 58 391 47 337 Z
         M80 307 C104 277 199 259 281 259 L282 265 H349 L351 258
-        C446 261 520 281 538 309 C504 340 405 369 310 369 C205 369 116 340 80 307Z`,
+        C446 261 520 281 538 309 C502 348 405 370 310 369 C205 370 116 348 80 307Z`,
       steps: [[67,325,94,340,94,375,67,357],[141,357,197,366,192,405,141,396],
         [264,374,335,374,335,413,264,413],[411,369,468,361,470,399,414,408],
         [521,345,549,326,550,357,523,376],[85,268,104,259,104,282,85,292],
@@ -337,7 +411,7 @@
     },
     'classic-tennis-wear': {
       outline: `M162 230 Q164 200 188 190 C257 194 438 362 448 434 Q448 474 402 487
-        Q430 445 401 398 C340 322 199 202 162 230Z`,
+        Q430 445 401 398 C382 364 343 324 315 301 C264 257 190 205 162 230Z`,
       rounds: [[180,206,7,9],[201,206,11,11],[223,216,13,12],[248,230,14,13],
         [275,247,14,14],[300,266,15,14],[325,286,15,15],[349,309,15,15],
         [371,332,15,15],[394,356,14,15],[413,381,12,14],[427,405,11,13],[435,433,9,13]]
@@ -379,8 +453,8 @@
     },
     'baguette-eternity-band': {
       side: 508,
-      outline: `M47 215 C47 143 456 143 457 215 L456 259 C450 332 52 332 48 260 Z
-        M112 232 C172 201 334 201 396 231 Q256 266 112 232Z`,
+      outline: `M47 215 C47 144 456 144 457 215 L456 259 C450 332 52 332 48 260 Z
+        M112 232 C175 201 334 201 396 231 Q256 266 112 232Z`,
       steps: [[51,231,84,246,84,281,51,263],[89,248,137,257,137,295,89,283],
         [142,258,205,264,205,303,142,296],[210,264,286,264,286,303,210,303],
         [291,264,355,258,355,296,291,303],[360,257,410,247,410,284,360,295],
@@ -423,10 +497,14 @@
       for (const stone of rounds) oval(...stone);
       for (const coords of steps) ctx.fill(new Path2D('M' + coords.join(' ') + 'Z'));
       ctx.globalCompositeOperation = 'source-over';
+      for (const mount of setting.mounts || []) oval(...mount);
       for (const [x, y, radius, bottom, offset = 0] of prongs) {
         oval(x + (shift ? offset : 0), y, radius);
         if (bottom) oval(x, bottom, radius);
       }
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const gem of setting.gems || []) oval(...gem);
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
   }
@@ -444,6 +522,42 @@
     return clamp((4 - Math.sqrt(distance)) / 2.5);
   }
 
+  function softShadow(product, worn = false) {
+    return !worn && product.id === 'marquise-diamond-ring';
+  }
+
+  // This photograph includes a warm, ring-shaped reflection on the table.
+  // Lift only the backdrop, keeping the small contact shadow below the tip.
+  // Use the same lighting pass for the original metal and every new finish.
+  function softenMarquiseShadow(ctx) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const table = new Path2D(`M0 204 H49 C46 263 95 270 177 272 Q186 331 230 373
+      Q229 389 241 390 Q253 389 253 373 Q293 333 301 270
+      C407 257 453 249 452 204 H508 V508 H0Z`);
+    ctx.clip(table);
+    const fade = ctx.createLinearGradient(0, 204, 0, 451);
+    for (const [t,a] of [[0,0],[.26,.84],[.58,.85],[.82,.74],[1,0]]) {
+      fade.addColorStop(t, 'rgba(238,232,226,' + a + ')');
+    }
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 204, 508, 247);
+    ctx.translate(241,389);
+    ctx.scale(1,.24);
+    const contact = ctx.createRadialGradient(0,0,0,0,0,38);
+    contact.addColorStop(0,'rgba(63,47,37,.21)');
+    contact.addColorStop(1,'rgba(63,47,37,0)');
+    ctx.fillStyle = contact;
+    ctx.fillRect(-38,-38,76,76);
+    ctx.restore();
+    // Neutralise the reflected arcs inside the band as well.
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle = 'rgba(238,232,226,.65)';
+    ctx.fill(new Path2D('M103 236 Q148 225 178 225 L176 239 Q128 240 103 236Z M300 217 Q366 215 396 221 Q368 229 302 236Z'));
+    ctx.restore();
+  }
+
   const pending = new WeakMap();
   const previews = new Map();
 
@@ -458,26 +572,24 @@
     ctx.scale(side / 200, side / 200);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const yellow = product.original?.metal.endsWith('Yellow Gold');
+    const sourceMetal = (product.original ?? product).metal;
+    const yellow = sourceMetal.endsWith('Yellow Gold');
     const warm = yellow || product.original?.metal.endsWith('Rose Gold');
-    const setting = settings[product.id + (worn ? '-wear' : '')];
+    const view = product.id + (worn ? '-wear' : '');
+    const setting = settings[view];
+    const silhouette = !worn && bands[product.id];
     if (setting) traceSetting(ctx, setting);
     else if (worn) traceOnBody(ctx, product.id);
-    else for (const [width, path] of guides[product.id]) {
+    else if (!silhouette) for (const [width, path] of guides[product.id]) {
       // Allow the colour key to follow narrow gold links beyond the line centre.
       ctx.lineWidth = width + (!worn && yellow && product.color === 'Colorless' ? 8 : 0);
       ctx.stroke(new Path2D(path));
     }
-    const silhouette = !worn && bands[product.id];
     if (silhouette) {
       const [width, path] = silhouette;
-      // Replace the rough solitaire strokes to avoid tinting the centre stone.
-      if (product.category === 'rings' && product.id !== 'marquise-diamond-ring') {
-        ctx.clearRect(0, 0, 200, 200);
-        if (product.id === 'cognac-oval') {
-          ctx.lineWidth = 3;
-          ctx.stroke(new Path2D('M44 90v10M68 82v21M134 83v20M156 91v9'));
-        }
+      if (product.id === 'cognac-oval') {
+        ctx.lineWidth = 3;
+        ctx.stroke(new Path2D('M44 90v10M68 82v21M134 83v20M156 91v9'));
       }
       ctx.save();
       ctx.scale(200 / width, 200 / width);
@@ -487,20 +599,23 @@
       for (const part of path.match(/M[^M]+/g)) ctx.fill(new Path2D(part));
       ctx.restore();
     }
+    if (bezels[view]) traceBezels(ctx, bezels[view]);
     const mask = ctx.getImageData(0, 0, side, side).data;
     ctx.drawImage(source, 0, 0, 200, 200);
+    if (softShadow(product, worn)) softenMarquiseShadow(ctx);
     const frame = ctx.getImageData(0, 0, side, side);
     const rgb = frame.data;
     const original = rgb.slice();
-    const fineLinks = (!worn && product.id === 'pear-diamond-pendant') || worn && ['round-diamond-pendant','pear-diamond-pendant','diamond-station-necklace','bezel-diamond-bracelet'].includes(product.id);
+    const fineLinks = !!bezels[view] || product.id === 'pear-diamond-pendant';
     const ringEdges = !!silhouette && warm && product.color !== 'Colorless';
-    const gold = !worn && yellow && product.color === 'Colorless';
+    const studioGold = !worn && yellow && product.color === 'Colorless';
+    const goldEdges = studioGold && !!setting;
     const { tone, neutral } = finishes[product.metal];
-    const sourceFinish = finishes[product.original.metal];
+    const sourceFinish = finishes[sourceMetal];
     const relative = neutral && sourceFinish.neutral;
     const offsets = relative ? tone.map((v, c) => v - sourceFinish.tone[c]) : tone;
-    for (let i = 0; i < rgb.length; i += 4) {
-      if (!mask[i + 3] && !gold && !ringEdges) continue;
+    for (let i = 0; product.original && i < rgb.length; i += 4) {
+      if (!mask[i + 3] && !ringEdges && !goldEdges) continue;
       const r = rgb[i], g = rgb[i+1], b = rgb[i+2];
       const light = .27*r + .63*g + .1*b;
       const chroma = r - b;
@@ -508,10 +623,23 @@
       const contrast = Math.max(Math.abs(g - original[i-7]), Math.abs(g - original[i+9]),
         Math.abs(g - original[i-8*side+1]), Math.abs(g - original[i+8*side+1])) || 0;
       let coverage;
-      if (setting) {
+      if (mask[i+2] === 255) {
+        coverage = 1;
+      } else if (studioGold) {
+        // Fade only mixed edge pixels, and keep smooth beige shadows off links.
+        coverage = clamp((chroma - 13) / 13);
+        if (fineLinks) {
+          const detail = g - (original[i-7] + original[i+9] + original[i-8*side+1] + original[i+8*side+1])/4;
+          coverage *= clamp((Math.abs(detail)-1)/6) * clamp((chroma-16)/12);
+        }
+      } else if (setting) {
         // Suppress skin visible between the small prongs on wrist photos.
         if (worn && !warm && product.category !== 'rings') coverage = clamp((43 - (r - g)) / 18);
-        else if (setting.fine) coverage = clamp((contrast - 4) / 15);
+        else if (setting.fine) {
+          // Smooth table beneath the small rivière links.
+          coverage = clamp((contrast - 5) / 15) * clamp((14 - (r - g)) / 9);
+          if (i / 4 / side < 39 && (i / 4) % side > 235 && (i / 4) % side < 271) coverage = 1;
+        }
         else if (!worn && (product.category === 'tennis-bracelets' || product.category === 'eternity-bands')
           && product.id !== 'baguette-eternity-band' && light > 202 && light < 237 && chroma > 8) {
           // Exclude the flat beige backdrop in the gaps between scalloped links.
@@ -519,25 +647,36 @@
         }
         else coverage = 1;
       } else if (fineLinks) {
-        coverage = clamp((contrast-4)/13);
-        if (worn && yellow) {
-          // A yellow link has more green relative to red than the surrounding skin.
-          const link = clamp((g - b - .78 * (r - g) + 1) / 11);
-          coverage = Math.max(link * clamp(contrast / 5), coverage * clamp((74 - (r - g)) / 24));
-        }
+        // A chain link is a local ridge or groove. Looking on both sides
+        // rejects skin which merely happens to be next to a bright link.
+        if (worn) {
+          let ridge = 0;
+          for (const step of [2, 3, 2 * side, 3 * side, 2 * side - 2, 2 * side + 2]) {
+            const a = g - original[i+1-step*4];
+            const b = g - original[i+1+step*4];
+            ridge = Math.max(ridge, Math.min(a,b), Math.min(-a,-b) * (yellow ? .3 : 1));
+          }
+          coverage = clamp((ridge - 3) / 12);
+          if (!yellow) coverage *= clamp((61 - (r - g)) / 17);
+        } else coverage = clamp((contrast-4)/13);
       } else if (mask[i] === 255) {
         coverage = worn && !warm && product.category !== 'rings' ? clamp((contrast-3)/12 + (45-chroma)/32) : 1;
       } else {
         coverage = warm ? clamp((chroma-13)/20) : clamp((208-light)/30 + contrast/36);
       }
-      let alpha = Math.max(mask[i+3]/255 * coverage, gold ? clamp((chroma-16)/10) : 0);
+      let alpha = mask[i+3]/255 * coverage;
+      if (goldEdges && alpha < 1 && chroma > 20 && g - b > (r - g) * .75) {
+        const edge = edgeWeight(mask, i, side);
+        alpha = Math.max(alpha, edge * clamp((chroma - 20) / 13));
+      }
       if (ringEdges && alpha < 1 && chroma > 15) {
         // Recover mixed metal/background pixels along the band, staying
         // outside the coloured centre stone and its reflected facets.
         const x = (i / 4) % side, y = Math.floor(i / 4 / side);
         const outside = yellow ? x < 191 || x > 424
           : product.id === 'pink-radiant' ? x < 201 || x > 411 : x < 217 || x > 409;
-        const top = yellow && y >= 165 && y <= 195 && (x <= 202 || x >= 414);
+        const top = yellow ? y >= 165 && y <= 195 && (x <= 202 || x >= 414)
+          : product.id === 'pink-radiant' && y >= 135 && y <= 164 && (x <= 212 || x >= 404);
         if (top || (outside && y >= 248 && y <= 415)) {
           const fade = top ? 1 : clamp((409 - y) / 16);
           alpha = Math.max(alpha, fade * edgeWeight(mask, i, side) * clamp((chroma - 15) / 9));
@@ -547,11 +686,14 @@
       // white metal. On gold, retain just a trace of the room or skin colour.
       const level = light / 255;
       const response = neutral ? 4 * level * (1 - level) : clamp((255-light)/50) * clamp(light/90);
+      // A reflected gold edge should never be more saturated than the
+      // source, especially where a fine chain meets its shadow.
+      const strength = studioGold && !neutral ? Math.min(response, chroma / 59) : response;
       const tint = neutral && !relative ? (worn ? .09 : .04) : 0;
       for (let c = 0; c < 3; c++) {
         const channel = rgb[i+c];
         const base = relative ? channel : light + tint * (channel - light);
-        rgb[i+c] += alpha * (base + offsets[c] * response - channel);
+        rgb[i+c] += alpha * (base + offsets[c] * strength - channel);
       }
     }
     ctx.putImageData(frame, 0, 0);
@@ -589,7 +731,7 @@
     let url;
     try {
       const original = worn ? product.alternate : product.image;
-      if (product.original) url = await preview(product, worn, resolution);
+      if (product.original || softShadow(product, worn)) url = await preview(product, worn, resolution);
       const next = new Image();
       next.src = url || original;
       await next.decode();
@@ -618,5 +760,5 @@
     }
   }
 
-  window.VelinMetal = { options, finishes, settingCost, variant, show };
+  window.VelinMetal = { options, finishes, settingCost, variant, show, softShadow };
 })();
