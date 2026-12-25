@@ -12,12 +12,12 @@
 
   // Demo relative prices. Only the diamond portion changes with the two grades.
   const colorPrices = {
-    Colorless: { D: 110, E: 104, F: 100, G: 94, H: 88 },
+    Colorless: { D: 110, E: 104, F: 100 },
     Cognac: { 'Light Cognac': 90, Cognac: 100, 'Deep Cognac': 115 },
     'Fancy Yellow': { 'Light Yellow': 85, 'Fancy Yellow': 100, 'Intense Yellow': 120 },
     Pink: { 'Light Pink': 85, Pink: 100, 'Intense Pink': 120 }
   };
-  const clarityPrices = { IF: 120, VVS1: 110, VVS2: 104, VS1: 100, VS2: 93, SI1: 85 };
+  const clarityPrices = { VVS1: 110, VVS2: 104, VS1: 100, VS2: 93 };
 
   function configuredPiece(base, metal, color, clarity) {
     const colors = colorPrices[base.color];
