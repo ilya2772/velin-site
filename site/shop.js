@@ -74,10 +74,10 @@
     const action = favourites.has(product.id) ? 'Remove from favourites' : 'Save to favourites';
     return `${t(action)} · ${productText(product).name}`;
   }
-  const comparison = new Set();
 
   // Each entry in a family is a complete, priced SKU with its own photo.
   const tennis = window.VelinTennis;
+  const stones = window.VelinStoneView;
   const families = new Map();
   for (const product of products) {
     if (!product.family) continue;
@@ -329,12 +329,31 @@
     let expanded = false;
     const priceElement = container.querySelector('.piece-price');
     let visual;
-    function drawPhoto() {
+    function drawPhoto(example) {
       const p = current;
       const display = productText(p);
       const img = container.querySelector('[data-stock-photo]');
-      img.src = visual.image;
+      if (img.getAttribute('src') !== visual.image) img.src = visual.image;
+      stones.mount(img, example, quick);
       img.alt = [display.name, display.metal].join(' · ');
+      const sizeNote = container.querySelector('[data-stone-note]');
+      if (sizeNote) {
+        const layout = stones.layout(example);
+        let note = '';
+        if (example.ct !== dimensions.ct) {
+          note = local('Closest example', 'Ближайший вариант') + ' · ' + exactCaratLabel(example.ct);
+        } else if (layout?.estimated) {
+          note = local('Approximate scale based on total weight', 'Примерный масштаб по общему весу');
+        } else if (layout && example.diameter) {
+          const label = layout.kind === 'pair'
+            ? local('Each diamond', 'Каждый бриллиант') : local('Stone size', 'Размер камней');
+          const mm = example.diameter.split(' mm')[0].replaceAll('.',local('.',','));
+          note = label + ' · ' + mm + local(' mm', ' мм');
+        }
+        sizeNote.hidden = !note;
+        sizeNote.textContent = note;
+        if (note) img.alt += ' · ' + note;
+      }
       if (caption) {
         const sample = visual.reference;
         const base = isCustom() ? local('Base reference', 'Базовый артикул') : local('Ref.', 'Арт.');
@@ -371,17 +390,25 @@
     function show(p, requested = {}) {
       current = p;
       dimensions = {measure: requested.measure ?? p.measure, ct: requested.ct ?? p.ct};
-      visual = tennis.view(p, dimensions.ct === p.ct ? p : dimensions);
+      const example = dimensions.ct === p.ct || tennis.gold(p) ? p :
+        closestOffer(offersFor(p, materialKey(p)), dimensions.ct);
+      visual = tennis.view(example, dimensions.ct === p.ct ? p : dimensions);
       if (!isCustom()) remembered.set(materialKey(p), p);
       const selected = selectedProduct();
       const display = productText(selected);
-      drawPhoto();
+      drawPhoto(example);
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.textContent = isCustom() ? local('Price on request', 'Цена по запросу') : price(p);
       mainButton.textContent = isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
       choices.innerHTML = stockControls(p, dimensions, expanded);
+      if (choices.isConnected) {
+        for (const tile of choices.querySelectorAll('[data-weight-sku]')) {
+          const offer = productById.get('jw-' + tile.dataset.weightSku);
+          stones.mount(tile.querySelector('img'), offer, true);
+        }
+      }
       choices.querySelector('.tennis-total').append(priceElement);
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
@@ -574,7 +601,6 @@
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
             <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
-            ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
@@ -586,36 +612,15 @@
         ${favouriteButton(product)}
         <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}"
             aria-label="${escapeHTML(t('Add to Bag'))} · ${escapeHTML(name)}">${t('Add to Bag')}</button>
-        ${shelf === 'catalog' ? `
-          <button type="button" class="link-line card-compare" data-compare="${escapeHTML(product.id)}"
-            aria-label="${escapeHTML(t('Compare {name}', { name }))}" aria-pressed="false">${t('Compare')}</button>` : ''}
       </article>`;
     }).join('');
   }
 
   function prepareCardImages(container) {
-    for (const alternate of container.querySelectorAll('.card-alternate')) {
-      const link = alternate.closest('a');
-      const card = link.closest('[data-piece]');
-      const current = () => variant(productById.get(card.dataset.piece), card.dataset.finish);
-      if (card.isConnected) previewList(card, [current()], '.card-image img:first-child', 420);
-      function loadAlternate() {
-        if (!alternate.dataset.src) return;
-
-        alternate.addEventListener('load', async () => {
-          const chosen = current();
-          if (chosen.original) await showMetal(alternate, chosen, true, 420);
-          alternate.classList.add('is-ready');
-        }, { once: true });
-        alternate.src = alternate.dataset.src;
-        delete alternate.dataset.src;
-      }
-      link.addEventListener('pointerenter', event => {
-        if (event.pointerType !== 'touch') loadAlternate();
-      });
-      link.addEventListener('focus', () => {
-        if (link.matches(':focus-visible')) loadAlternate();
-      });
+    for (const card of container.querySelectorAll('[data-piece]:not(.stock-card)')) {
+      if (!card.isConnected) continue;
+      const item = variant(productById.get(card.dataset.piece), card.dataset.finish);
+      previewList(card, [item], '.card-image img:first-child', 420);
     }
   }
 
@@ -680,10 +685,10 @@
   ];
 
   const catalogueIntroductions = {
-    all: 'Explore the collection by silhouette, from a solitaire on a fine chain to a line of diamonds at the wrist. Compare the cuts side by side, then open a piece to see its setting and how it looks when worn.',
+    all: 'Explore the collection by silhouette, from a solitaire on a fine chain to a line of diamonds at the wrist. Open a piece for a closer look at its setting.',
     arrivals: 'A marquise solitaire, a rivière of round diamonds and fine gold hoops with pavé at the front. Look for the different ways the new pieces hold and reflect the light.',
     colored: 'Cognac, fancy yellow and pink diamonds each read differently against their setting. Look at where the colour is strongest across the face of the stone and how the surrounding metal frames it.',
-    natural: 'Explore natural diamonds across the collection. Open a piece to compare its outline, carat weight and setting in the studio and worn views.',
+    natural: 'Explore natural diamonds across the collection. Open a piece to see its cut, carat weight and setting.',
     lab: 'Explore lab-grown diamonds in settings from fine chains to platinum solitaires. Use the cut and metal filters to bring similar pieces together for comparison.'
   };
 
@@ -768,7 +773,7 @@
         <div class="catalog-intro">
           <h1 tabindex="-1"></h1>
           <p></p>
-          <p class="catalog-brief" hidden>${t('Compare cuts and see each piece worn.')}</p>
+          <p class="catalog-brief" hidden>${t('Explore diamond cuts and settings.')}</p>
           ${demoNotice()}
           <div class="catalog-mode">
             <nav aria-label="${local('Catalogue view', 'Вид каталога')}">
@@ -813,13 +818,6 @@
           <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
         </div>
         <p class="sort-currency-note" hidden>${local('Prices are sorted without currency conversion.', 'Цены отсортированы без пересчёта валют.')}</p>
-        <div class="comparison-bar" hidden>
-          <div class="comparison-picked">
-            <p data-compare-status role="status"></p>
-            <div class="comparison-names"></div>
-          </div>
-          <button type="button" class="solid-button" data-compare-open disabled>${t('Compare pieces')}</button>
-        </div>
         <div class="product-grid catalog-grid"></div>
         <div class="catalog-empty" hidden>
           <h2>${t('No pieces found')}</h2>
@@ -906,46 +904,6 @@
     let entrance;
     let lastMetal;
     let cardByProduct;
-    const comparisonBar = section.querySelector('.comparison-bar');
-    const compareStatus = comparisonBar.querySelector('[data-compare-status]');
-    const compareNames = comparisonBar.querySelector('.comparison-names');
-    const compareOpen = comparisonBar.querySelector('[data-compare-open]');
-
-    function syncComparison() {
-      const full = comparison.size === 2;
-      for (const card of grid.querySelectorAll('[data-compare]')) {
-        const selected = comparison.has(card.dataset.compare);
-        card.disabled = full && !selected;
-        card.setAttribute('aria-pressed', String(selected));
-        card.textContent = t(selected ? 'Selected for comparison' : 'Compare');
-      }
-      comparisonBar.hidden = !comparison.size;
-      compareOpen.disabled = !full;
-      compareStatus.textContent = t(full ? 'Two pieces selected' : 'Choose one more piece to compare');
-      compareNames.innerHTML = [...comparison].map(id => {
-        const { name } = productText(productById.get(id));
-        return `<button type="button" class="comparison-chip" data-compare-remove="${escapeHTML(id)}"
-          aria-label="${escapeHTML(t('Remove {name}', { name }))}">${escapeHTML(name)} <span aria-hidden="true">×</span></button>`;
-      }).join('');
-    }
-
-    grid.addEventListener('click', event => {
-      const button = event.target.closest('[data-compare]');
-      if (!button) return;
-      const id = button.dataset.compare;
-      if (!comparison.delete(id) && comparison.size < 2) comparison.add(id);
-      syncComparison();
-    });
-    compareNames.addEventListener('click', event => {
-      const button = event.target.closest('[data-compare-remove]');
-      if (!button) return;
-      const id = button.dataset.compareRemove;
-      comparison.delete(id);
-      syncComparison();
-      (grid.querySelector(`[data-compare="${CSS.escape(id)}"]`) ??
-        compareNames.querySelector('button') ?? title).focus({ preventScroll: true });
-    });
-    compareOpen.addEventListener('click', () => showComparison([...comparison].map(id => preferredVariant(productById.get(id), parameters.get('metal')))));
 
     function refresh(updateURL) {
       if (updateURL) entrance?.stop();
@@ -1025,12 +983,10 @@
         const cards = document.createElement('template');
         cards.innerHTML = renderCards(missing, 'catalog', allReferences);
         missing.forEach(({id}, i) => cardByProduct.set(id, cards.content.children[i]));
-        prepareCardImages(cards.content);
       }
       grid.replaceChildren(...items.map(product => cardByProduct.get(product.id)));
       previewList(grid, items, '.card-image img:first-child', 420);
       syncHearts(grid);
-      syncComparison();
 
       if (updateURL) {
         resultsFade?.cancel();
@@ -1167,14 +1123,10 @@
           <div class="piece-gallery">
             <div class="piece-stage" data-view="studio">
               <img class="piece-photo piece-image" ${product.family ? 'data-stock-photo' : ''} data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
-              ${product.family ? '' : `<img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">`}
               ${favouriteButton(product)}
               ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
-            ${product.family ? '' : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
-              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
-              <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
-            </div>`}
+            ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
             ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
           </div>
           <div class="piece-content">
@@ -1209,33 +1161,7 @@
       </section>`;
 
     if (product.family) return bindStock(outlet, product, false, parameters);
-    const gallery = outlet.querySelector('.piece-gallery');
-    const stage = gallery.querySelector('.piece-stage');
-    const views = [...stage.querySelectorAll('[data-gallery-view]')];
-    const viewButtons = gallery.querySelectorAll('button[data-view]');
-    let pendingView = 0;
-
-    for (const button of viewButtons) {
-      button.addEventListener('click', async () => {
-        const request = ++pendingView;
-        const view = button.dataset.view;
-        if (stage.dataset.view === view) return;
-        const target = views.find(image => image.dataset.galleryView === view);
-        if (typeof target.decode === 'function') {
-          try { await target.decode(); } catch { return; }
-        }
-        if (request !== pendingView || !gallery.isConnected) return;
-
-        stage.dataset.view = view;
-        for (const view of viewButtons) view.setAttribute('aria-pressed', String(view === button));
-        for (const image of views) {
-          image.classList.toggle('piece-image', image === target);
-          if (image === target) image.removeAttribute('aria-hidden');
-          else image.setAttribute('aria-hidden', 'true');
-        }
-      });
-    }
-
+    const image = outlet.querySelector('.piece-image');
     const form = outlet.querySelector('.piece-form');
     outlet.querySelector('.ask-advisor').addEventListener('click', () => {
       openAdvisor(selected, form.elements.namedItem('size')?.value);
@@ -1251,12 +1177,9 @@
     bindOptions(outlet.querySelector('.piece-layout'), selected, (chosen, repaint) => {
       selected = chosen;
       rememberMetal(chosen);
-      if (repaint) for (const image of views) {
-        const worn = image.dataset.galleryView === 'on-body';
-        image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On body' : 'Studio')].join(' · ')
-          : worn ? display.alternateAlt : display.alt;
-        showMetal(image, chosen, worn);
-        showMetal(viewButtons[worn ? 1 : 0].querySelector('img'), chosen, worn);
+      if (repaint) {
+        image.alt = chosen.original ? [display.name, t(chosen.metal)].join(' · ') : display.alt;
+        showMetal(image, chosen, false);
       }
       updateURL();
     });
@@ -1558,8 +1481,6 @@
       const image = card.querySelector('.card-image img');
       image.alt = product.original ? name + ' · ' + metal : alt;
       showMetal(image, product, false, 420);
-      const alternate = card.querySelector('.card-alternate');
-      if (alternate.hasAttribute('src')) showMetal(alternate, product, true, 420);
     }
   }
 
@@ -1569,11 +1490,12 @@
     const { name, image } = productText(product);
     const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.family ? 'Add to Bag' : product.sizePrompt || 'Choose metal'), `
       <div class="quick-piece">
-        <img data-stock-photo src="${escapeHTML(image)}" alt="" width="96" height="96">
+        <span class="quick-photo"><img data-stock-photo src="${escapeHTML(image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(name)}</p><p class="piece-weight">${escapeHTML(productText(product).metal)}</p>
           <p class="piece-price" aria-live="polite">${price(product, true)}</p></div>
       </div>
       ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
+      ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
       <form class="piece-form">
         ${product.family ? '<div class="stock-choices"></div>' : demoControls(product)}
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
@@ -1643,35 +1565,6 @@
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     dialog.showModal();
     return dialog;
-  }
-
-  function showComparison(items) {
-    const pieces = items.map(product => ({ product, display: productText(product) }));
-    const rows = [
-      ['Price', ({ product }) => price(product, true)],
-      ['Cut', ({ display }) => display.cut],
-      ['Diamond Origin', ({ display }) => display.origin],
-      ['Carat weight', ({ display }) => display.weight],
-      ['Color & clarity', ({ product }) => product.family ? '—' : grade(product)],
-      ['Metal', ({ display }) => display.metal],
-      ['Size', ({ product }) => measurement(product) || lengthRange(product) || (product.sizes.length
-        ? `${t(product.sizeLabel)} ${formatSize(product.sizes[0])}–${formatSize(product.sizes.at(-1))}`
-        : t('One size'))]
-    ];
-    const dialog = openDialog('piece-comparison', 'comparison-dialog', t('Compare pieces'), `
-      <table class="comparison-table">
-        <thead><tr><td></td>${pieces.map(({ product, display }) => `
-          <th scope="col"><a href="${pieceURL(product)}">
-            <img src="${escapeHTML(product.image)}" alt="" width="128" height="128" decoding="async">
-            ${escapeHTML(display.name)}
-          </a></th>`).join('')}</tr></thead>
-        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${t(label)}</th>
-          ${pieces.map(piece => `<td>${escapeHTML(value(piece) || '—')}</td>`).join('')}</tr>`).join('')}</tbody>
-      </table>
-      ${items.some(p => !p.family) ? demoNotice() : ''}
-    `);
-    previewList(dialog, items, 'thead img');
-    dialog.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
   }
 
   function openSearch() {

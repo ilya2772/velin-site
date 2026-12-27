@@ -1023,7 +1023,7 @@
           <h2 id="brand-story-title">${wordmark}</h2>
           <p class="brand-story-lede">${escapeHTML(t('We start with the diamond.'))}</p>
           <p>${escapeHTML(t('Our collection brings together natural and lab-grown diamonds in gold and platinum. The stone sets the proportions. Tapered baguettes frame a cognac oval in rose gold, while a slender platinum band leaves the clean outline of an emerald-cut solitaire in view.'))}</p>
-          <p>${escapeHTML(t('We show each piece in the studio and as it’s worn, so you can see the details up close and judge the scale on the hand, wrist, ear or neckline.'))}</p>
+          <p>${escapeHTML(t('Studio views show how the diamonds sit in their settings. Select a carat weight to see the proportions of the piece.'))}</p>
           <div class="brand-story-actions">
             <a class="link-line" href="${aboutURL}">${escapeHTML(t('More about {brand}', { brand }))}</a>
             <a class="link-line" href="#/shop">${escapeHTML(t('Explore the collection'))}</a>
@@ -1087,7 +1087,7 @@
         <div class="jewellery-guide-questions">
           <details open>
             <summary>${t('How can I judge the size of a piece?')}</summary>
-            <p>${t('Switch from Studio to On body on the product page. The studio view shows the setting up close. The worn view gives you a sense of the diamond’s scale on a hand, wrist, ear or neckline.')}</p>
+            <p>${t('Choose a carat weight to see the piece at that size. The image shows approximate proportions. Check the stone measurements in millimetres for the exact dimensions.')}</p>
           </details>
           <details>
             <summary>${t('What’s the difference between full and half-eternity bands?')}</summary>
@@ -1599,7 +1599,7 @@
           'Both are part of the collection, and the origin of each diamond is listed alongside its cut, carat weight and metal. You can compare pieces by origin or start with a shape you like and look at the different settings around it. The studio views make it easier to see the details that distinguish one piece from another.'
         ]],
         ['at-human-scale', 'Jewellery at human scale', [
-          'Every piece has a studio photograph and a worn view. Look closely at the prongs and the shape of the band, then see how the ring sits on a finger. Compare two chain lengths against a neckline, or look at how a close-fitting hoop and a short drop frame the ear. We want you to be able to picture the piece on yourself before you choose it.'
+          'A diamond’s carat weight tells you its mass. Its cut and dimensions determine how much of the stone you see from above. For a pair of studs, check the size of each diamond alongside the total weight.'
         ]]
       ],
       spreads: {
@@ -1638,7 +1638,7 @@
       introduction: 'The setting shapes how a stone is held, how much light reaches it, and how the finished piece feels to wear.',
       sections: [
         ['setting', 'The Setting', 'Slim prongs leave more of a diamond visible. A low basket keeps a stone closer to the hand, while a taller setting leaves the underside more open. On a tennis bracelet, each stone has its own setting and the links allow the bracelet to move with the wrist.'],
-        ['metals', 'Precious Metals', 'Platinum and white gold frame colorless stones in cool tones. Yellow gold adds warmth around the stone. Rose gold brings out the warm tones of cognac and pink diamonds. Look at the worn view to see how the metal reads against skin and clothing.'],
+        ['metals', 'Precious Metals', 'Platinum and white gold frame colorless stones in cool tones. Yellow gold adds warmth around the stone. Rose gold brings out the warm tones of cognac and pink diamonds.'],
         ['care', 'Care & Storage', 'Keep chains, rings and bracelets in separate compartments so the pieces stay apart. Fasten a fine necklace before putting it away to help prevent tangles. If a stone shifts or a clasp stops closing securely, set the piece aside for a jeweller to inspect.']
       ],
       action: ['Explore Rings', categoryURL('rings')]

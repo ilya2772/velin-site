@@ -29,7 +29,7 @@
     return {image: imageFor(p, reference.diameter), reference};
   }
 
-  // Every shelf, comparison, quick view and bag uses this same frame.
+  // Every shelf, quick view and bag uses this same frame.
   for (const p of references) p.image = imageFor(p, p.diameter);
   window.VelinTennis = { classic, gold, view };
 })();
