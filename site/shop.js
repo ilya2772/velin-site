@@ -262,7 +262,7 @@
     </div>`;
   }
 
-  function weightControls(p, dimensions, material) {
+  function weightControls(p, dimensions, material, expanded) {
     const {measure, ct} = dimensions;
     const custom = customOrder(p, dimensions);
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
@@ -273,7 +273,11 @@
       groups.get(offer.ct).push(offer);
     }
     const matches = groups.get(ct) || [];
-    const weights = [...groups.keys()].sort((a,b) => a-b).map(weight => {
+    const available = [...groups.keys()].sort((a,b) => a-b);
+    const visible = expanded ? available : available.slice(0, 4);
+    // Keep the selected weight on screen even when it falls beyond the first four.
+    if (!expanded && matches.length && !visible.includes(ct)) visible[visible.length - 1] = ct;
+    const weights = visible.map(weight => {
       const items = groups.get(weight);
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${weight === ct}">
@@ -293,6 +297,8 @@
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${weightHeading(weightTitle)}
       <div class="tennis-weights" role="group" aria-label="${weightTitle}" style="--columns:${Math.min(4,Math.max(2,weights.length))}">${weights.join('')}</div>
+      ${available.length > 4 ? `<button type="button" class="tennis-link" data-more-weights aria-expanded="${expanded}">
+        ${expanded ? local('Show less', 'Свернуть') : local('All weights', 'Все варианты веса') + ' (' + available.length + ')'}</button>` : ''}
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
         <div><span>${[size, caratLabel(ct)].filter(Boolean).join(' · ')}</span>
         <small>${subtitle}</small></div>
@@ -302,11 +308,11 @@
     </div>`;
   }
 
-  function stockControls(p, dimensions) {
+  function stockControls(p, dimensions, expanded) {
     const family = families.get(p.family);
     const material = offersFor(p, materialKey(p));
     const materials = new Map(family.map(o => [materialKey(o), o]));
-    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material);
+    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material, expanded);
   }
 
   function bindStock(container, initial, quick = false, parameters = new URLSearchParams()) {
@@ -319,6 +325,7 @@
     const caption = container.querySelector('[data-tennis-caption]');
     const remembered = new Map();
     let sourceView = false;
+    let expanded = false;
     const priceElement = container.querySelector('.piece-price');
     let visual;
     function drawPhoto() {
@@ -395,7 +402,7 @@
       mainButton.textContent = isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
-      choices.innerHTML = stockControls(p, dimensions);
+      choices.innerHTML = stockControls(p, dimensions, expanded);
       choices.querySelector('.tennis-total').append(priceElement);
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
@@ -413,6 +420,7 @@
     function chooseMetal(value) {
       const options = offersFor(current, value);
       if (!options.length) return;
+      expanded = false;
       const prior = remembered.get(value);
       const manualWeight = dimensions.ct !== current.ct;
       const next = closestOffer(options, dimensions.ct, prior);
@@ -426,6 +434,14 @@
       const button = e.target.closest('button');
       if (!button) return;
       const { choice, length, weightSku, tennisSku } = button.dataset;
+      if (button.hasAttribute('data-more-weights')) {
+        expanded = !expanded;
+        show(current, dimensions);
+        const toggle = choices.querySelector('[data-more-weights]');
+        toggle.focus({preventScroll:true});
+        if (!expanded) toggle.scrollIntoView({block:'nearest'});
+        return;
+      }
       if (button.hasAttribute('data-standard')) {
         return show(current, {measure:standardSize(current, dimensions.measure) ? dimensions.measure : current.measure});
       }
