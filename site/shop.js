@@ -254,8 +254,7 @@
   function weightSample(o) {
     // Only the classic gold bracelet has per-diameter 3D renders.
     const classic = tennis.gold(o);
-    const image = classic ? o.image : o.sourceImage || o.image;
-    return `<span class="${classic ? 'tennis-sample' : 'piece-sample'}"><img alt="" src="${escapeHTML(image)}"></span>`;
+    return `<span class="${classic ? 'tennis-sample' : 'piece-sample'}"><img alt="" src="${escapeHTML(o.image)}"></span>`;
   }
 
   function weightHeading(title) {
@@ -325,11 +324,8 @@
     let current = initial;
     const form = container.querySelector('.piece-form');
     const choices = container.querySelector('.stock-choices');
-    const gallery = container.querySelector('[data-stock-views]');
-    const classic = tennis.classic(initial);
     const caption = container.querySelector('[data-tennis-caption]');
     const remembered = new Map();
-    let sourceView = false;
     let expanded = false;
     const priceElement = container.querySelector('.piece-price');
     let visual;
@@ -337,27 +333,21 @@
       const p = current;
       const display = productText(p);
       const img = container.querySelector('[data-stock-photo]');
-      const original = p.sourceImage && sourceView;
-      const model = p.sourceImage && !original;
-      const modelTitle = classic ? local('3D model', '3D-модель') : local('AI visualisation', 'ИИ-визуализация');
-      const kind = model ? modelTitle : local('Supplier photo', 'Фото поставщика');
-      img.src = original ? p.sourceImage : visual.image;
-      img.alt = [display.name, display.metal, kind].join(' · ');
-      img.classList.toggle('stock-large', !!model || !!p.tone);
-      img.classList.toggle('stock-source', !model && !p.tone);
+      img.src = visual.image;
+      img.alt = [display.name, display.metal].join(' · ');
       if (caption) {
         const sample = visual.reference;
         const base = isCustom() ? local('Base reference', 'Базовый артикул') : local('Ref.', 'Арт.');
         const identifier = base + ' ' + p.sku;
         const diameter = sample && 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
         let headline, detail;
-        if (model) {
+        if (sample) {
           headline = isCustom()
             ? local('Sample', 'Образец') + ' ' + diameter + ' · ' + local('Ref. ', 'Арт. ') + sample.sku
             : local('Stone diameter', 'Диаметр камня') + ' ' + diameter;
           detail = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');
         } else {
-          headline = kind + ' · ' + identifier;
+          headline = identifier;
           detail = isCustom() ? local('This photo shows the base piece, before custom changes.',
             'На фото базовое изделие без индивидуальных изменений.') : '';
           if (p.tone) detail += local(' The silver setting has not been verified against the gold model.',
@@ -367,22 +357,7 @@
         caption.querySelector('span').textContent = detail.trim();
         img.alt += ' · ' + headline;
       }
-      if (gallery) {
-        gallery.hidden = !p.sourceImage;
-        gallery.querySelectorAll('button').forEach(button => {
-          const source = button.dataset.stockView === 'source';
-          button.setAttribute('aria-pressed', String(source === sourceView));
-          if (!source) button.querySelector('span').textContent = modelTitle;
-          if (p.sourceImage) button.querySelector('img').src = source ? p.sourceImage : visual.image;
-        });
-      }
     }
-    gallery?.addEventListener('click', event => {
-      const button = event.target.closest('button[data-stock-view]');
-      if (!button) return;
-      sourceView = button.dataset.stockView === 'source';
-      drawPhoto();
-    });
     const mainButton = form.querySelector('button[type=submit]');
     const checkout = form.querySelector('.checkout-shortcut');
     const advisor = container.querySelector('.ask-advisor');
@@ -400,7 +375,6 @@
       if (!isCustom()) remembered.set(materialKey(p), p);
       const selected = selectedProduct();
       const display = productText(selected);
-      if (!p.sourceImage) sourceView = false;
       drawPhoto();
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.textContent = isCustom() ? local('Price on request', 'Цена по запросу') : price(p);
@@ -599,7 +573,7 @@
         <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img class="${product.sourceImage || product.tone ? 'stock-large' : ''}" ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
             ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
@@ -1197,10 +1171,7 @@
               ${favouriteButton(product)}
               ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
-            ${product.family ? `<div class="gallery-controls stock-views" data-stock-views hidden role="group" aria-label="${t('Product views')}">
-              <button type="button" data-stock-view="model"><img alt=""><span>${local('AI visualisation', 'ИИ-визуализация')}</span></button>
-              <button type="button" data-stock-view="source"><img alt=""><span>${local('Supplier photo', 'Фото поставщика')}</span></button>
-            </div>` : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
+            ${product.family ? '' : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
               <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
               <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
             </div>`}

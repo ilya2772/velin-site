@@ -1061,7 +1061,7 @@ select {
 }
 input[type=search] { appearance: none; }
 
-/* Keep the supplier photos uncropped, including narrow bracelet images. */
+/* Keep the product photos uncropped, including narrow bracelet images. */
 .stock-card .card-image, .stock-layout .piece-stage {
   display: grid;
   place-items: center;
@@ -1069,10 +1069,10 @@ input[type=search] { appearance: none; }
 }
 .stock-card .card-image img, .stock-layout .piece-photo {
   object-fit: contain;
-  width: 82%;
-  height: 82%;
+  width: 100%;
+  height: 100%;
 }
-.stock-layout .piece-photo { margin: auto; max-width: 440px; max-height: 440px; }
+.stock-layout .piece-photo { margin: auto; max-width: none; max-height: none; }
 .stock-layout .piece-summary h1 { font-size: clamp(1.9rem, 3.2vw, 3.4rem); }
 .stock-layout .piece-price { font-variant-numeric: tabular-nums; }
 .piece-layout .piece-details { display: flex; flex-direction: column; }
@@ -1092,25 +1092,7 @@ input[type=search] { appearance: none; }
 .stock-layout .piece-specs dd { overflow-wrap: anywhere; }
 .piece-layout .piece-weight { color: var(--muted); font-size: .94rem; }
 .stock-card .card-caption h3 { overflow-wrap: anywhere; }
-.stock-layout .piece-photo.stock-large, .stock-card .card-image img.stock-large {
-  width: 100%; height: 100%; max-height: none; max-width: none;
-}
-.stock-layout .piece-photo.stock-source {
-  max-width: 290px; max-height: 290px;
-}
-.stock-views[hidden] { display: none; }
-.stock-views button {
-  display: inline-flex; align-items: center; gap: .55rem;
-  padding: .2rem .15rem .4rem; width: auto; font-size: .79rem;
-}
-.stock-views img { width: 2.8rem; height: 2.8rem; object-fit: contain; }
-.stock-views button span { margin-top: 0; }
 .stock-range { font-size: .8rem; line-height: 1.5; color: var(--muted); margin-top: -.25rem; }
-@media (max-width: 760px) {
-  .stock-views { gap: .65rem; }
-  .stock-views button { font-size: .72rem; gap: .3rem; padding: 0 0 .25rem; }
-  .stock-views img { width: 1.9rem; height: 1.9rem; }
-}
 
 /* Customer measurements do not imply a catalogue price. */
 .stock-layout [hidden], .quick-add-dialog [hidden] { display: none; }
