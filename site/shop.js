@@ -87,11 +87,12 @@
   function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
   const numberText = n => String(n).replace('.', local('.', ','));
   const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
-  const onePerModel = items => {
+  const onePerModel = (items, lowestPrice = false) => {
     const models = new Map();
     for (const item of items) {
       const key = item.family || item.id;
-      if (!models.has(key)) models.set(key, item);
+      const current = models.get(key);
+      if (!current || (lowestPrice && item.price < current.price)) models.set(key, item);
     }
     return [...models.values()];
   };
@@ -820,8 +821,20 @@
         <div class="collection-filters"></div>
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
+          <label class="catalog-sort">
+            <span>${local('Sort by', 'Сортировка')}</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+              <path d="M5.5 17V3L2 6.5M5.5 3 9 6.5M14.5 3v14L11 13.5M14.5 17l3.5-3.5"/>
+            </svg>
+            <select name="sort" aria-label="${local('Sort by', 'Сортировка')}">
+              <option value="">${local('Default', 'По умолчанию')}</option>
+              <option value="price-asc">${local('Price: low to high', 'Сначала дешевле')}</option>
+              <option value="price-desc">${local('Price: high to low', 'Сначала дороже')}</option>
+            </select>
+          </label>
           <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
         </div>
+        <p class="sort-currency-note" hidden>${local('Prices are sorted without currency conversion.', 'Цены отсортированы без пересчёта валют.')}</p>
         <div class="comparison-bar" hidden>
           <div class="comparison-picked">
             <p data-compare-status role="status"></p>
@@ -887,6 +900,18 @@
     const title = section.querySelector('h1');
     const intro = section.querySelector('.catalog-intro p');
     const count = section.querySelector('.results-count');
+    const sort = section.querySelector('select[name="sort"]');
+    const currencyNote = section.querySelector('.sort-currency-note');
+    sort.value = parameters.get('sort') || '';
+    if (!sort.value) {
+      sort.value = '';
+      parameters.delete('sort');
+    }
+    sort.addEventListener('change', () => {
+      if (sort.value) parameters.set('sort', sort.value);
+      else parameters.delete('sort');
+      refresh(true);
+    });
     const grid = section.querySelector('.catalog-grid');
     const empty = section.querySelector('.catalog-empty');
     const reset = section.querySelector('.filter-reset');
@@ -947,8 +972,14 @@
     function refresh(updateURL) {
       if (updateURL) entrance?.stop();
       const offers = filterProducts(parameters);
-      const models = onePerModel(offers);
+      // Even in descending order, each model opens at its lowest matching price.
+      const models = onePerModel(offers, Boolean(sort.value));
       const items = allReferences ? offers.slice().sort((a,b) => a.position - b.position) : models;
+      if (sort.value) {
+        const direction = sort.value === 'price-asc' ? 1 : -1;
+        items.sort((a, b) => direction * (a.price - b.price));
+      }
+      currencyNote.hidden = !sort.value || !items.some(p => p.currency !== items[0].currency);
       const skuCount = offers.filter(o => o.family).length;
       mode.hidden = !stockOnly && !skuCount;
       const viewParams = new URLSearchParams(parameters);
@@ -1055,7 +1086,7 @@
 
     function resetFilters(clearSearch) {
       for (const key of [...parameters.keys()]) {
-        if (key !== 'stock' && key !== 'view' && (clearSearch || key !== 'q')) parameters.delete(key);
+        if (key !== 'stock' && key !== 'view' && key !== 'sort' && (clearSearch || key !== 'q')) parameters.delete(key);
       }
       refresh(true);
       if (filterToggle.getClientRects().length && filterToggle.getAttribute('aria-expanded') === 'false') {
