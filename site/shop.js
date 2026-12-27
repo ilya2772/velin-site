@@ -5,8 +5,7 @@
   const { t, getLocale, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
-  const price = (product, withCode = false) => requestOnly(product)
-    ? local('Price on request', 'Цена по запросу') : formatMoney(product.price, withCode, product.currency);
+  const price = (product, withCode = false) => formatMoney(product.price, withCode, product.currency);
   const productById = new Map(products.map(product => [product.id, product]));
   // A tab remembers each piece independently. Filters and bag lines remain explicit.
   const preferred = new Map();
@@ -130,12 +129,33 @@
   const braceletCategory = p => ['bracelets', 'tennis-bracelets'].includes(p.category);
   const hasLength = p => ringCategory(p) || braceletCategory(p) || p.category === 'necklaces-pendants';
   const sizeGrid = p => ringCategory(p) ? ringSizes : braceletCategory(p) ? braceletSizes : null;
-  const requestOnly = p => braceletCategory(p) && p.measure && p.measure !== '?' && !braceletSizes.includes(p.measure);
-  const keepSize = (p, dimensions) => dimensions.measure !== p.measure || (sizeGrid(p) && dimensions.measure !== '?');
+  function standardSize(p, measure) {
+    if (!hasLength(p)) return !measure;
+    return measure === '?' || sizeGrid(p)?.includes(measure) ||
+      families.get(p.family).some(o => o.measure === measure);
+  }
 
-  function necklaceLengths(p, selected) {
+  function withMeasure(p, measure) {
+    if (measure === p.measure) return p;
+    // The supplier's US equivalent and gross weight describe the original size.
+    return {...p, measure, usSize:null, gross:null};
+  }
+
+  function customOrder(p, dimensions) {
+    return dimensions.ct !== p.ct || !standardSize(p, dimensions.measure);
+  }
+
+  function offersFor(p, key) {
+    return families.get(p.family).filter(o => materialKey(o) === key).sort((a,b) => a.price - b.price);
+  }
+
+  function closestOffer(options, ct, prior) {
+    if (prior?.ct === ct) return prior;
+    return options.reduce((a,b) => Math.abs(a.ct - ct) <= Math.abs(b.ct - ct) ? a : b);
+  }
+
+  function necklaceLengths(p) {
     const sizes = new Set(families.get(p.family).map(item => item.measure));
-    if (selected) sizes.add(selected);
     sizes.delete('?');
     return [...sizes].sort((a,b) => Number(a) - Number(b));
   }
@@ -175,17 +195,20 @@
     field.select();
   }
 
-  function quoteURL(p, dimensions) {
+  function selectionURL(p, dimensions) {
     const params = new URLSearchParams();
     if (dimensions.measure && dimensions.measure !== p.measure) params.set('size', dimensions.measure);
-    if (dimensions.ct !== p.ct) params.set('ct', dimensions.ct);
+    if (dimensions.ct !== p.ct) {
+      params.set('ct', dimensions.ct);
+      params.set('custom', '1');
+    }
     return pieceURL(p) + (params.size ? '?' + params : '');
   }
 
   function sizePicker(p, selected) {
     const ring = ringCategory(p);
     const title = ring ? t('Diameter, mm') : local('Length, cm', 'Длина, см');
-    const sizes = sizeGrid(p) || necklaceLengths(p, selected);
+    const sizes = sizeGrid(p) || necklaceLengths(p);
     const options = sizes.map(n => p.family
       ? `<button type="button" data-length="${n}" aria-pressed="${selected === n}">${numberText(n)}</button>`
       : `<label><input class="sr-only" type="radio" name="size" value="${n}" required${selected === n ? ' checked' : ''}>${numberText(n)}</label>`);
@@ -239,72 +262,51 @@
     </div>`;
   }
 
-  function weightControls(p, dimensions, material, expanded) {
+  function weightControls(p, dimensions, material) {
     const {measure, ct} = dimensions;
-    const listed = p.measure === measure && p.ct === ct;
-    const classic = tennis.classic(p);
+    const custom = customOrder(p, dimensions);
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
-    // Keep exact weights outside the classic range, including sub-carat stones.
-    const bandFor = weight => classic ? Math.round(weight) : weight;
-    const atSize = material.filter(o => o.measure === measure);
-    // Keep alternative weights accessible for a custom fit. An exact match
-    // takes priority, and only that combination may use the catalogue price.
-    const options = classic && atSize.length ? atSize : material;
+    // Prices belong to SKUs. A different fit never selects a different SKU.
     const groups = new Map();
-    for (const o of options) {
-      const band = bandFor(o.ct);
-      if (!groups.has(band)) groups.set(band, []);
-      groups.get(band).push(o);
+    for (const offer of material) {
+      if (!groups.has(offer.ct)) groups.set(offer.ct, []);
+      groups.get(offer.ct).push(offer);
     }
-    const bands = [...groups.keys()].sort((a,b) => a-b);
-    const active = bandFor(ct);
-    const visible = expanded ? bands : bands.slice(0,4);
-    if (!expanded && bands.indexOf(active) >= 4) visible[3] = active;
-    function offersAt(band) {
-      const items = groups.get(band) || [];
-      const exact = items.filter(o => o.measure === measure);
-      return exact.length ? exact : items;
-    }
-    const matches = offersAt(active);
-    const weights = visible.map(band => {
-      const items = offersAt(band);
-      const offer = items.find(o => o.ct === ct && o === p) || items.find(o => o.ct === ct) || items[0];
-      const approx = items.some(o => o.ct !== band);
-      return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${offer.ct === ct}">
-        ${weightSample(offer)}<span>${approx ? '≈ ' : ''}${caratLabel(band)}</span></button>`;
-    }).join('');
-    const referenceTitle = classic ? local('Pieces around', 'Изделия весом около') : local('References at', 'Артикулы с весом');
+    const matches = groups.get(ct) || [];
+    const weights = [...groups.keys()].sort((a,b) => a-b).map(weight => {
+      const items = groups.get(weight);
+      const offer = items.includes(p) ? p : items[0];
+      return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${weight === ct}">
+        ${weightSample(offer)}<span>${caratLabel(weight)}</span>
+        <span class="weight-price">${price(offer)}</span></button>`;
+    });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
-      <summary>${referenceTitle} ${caratLabel(active)} (${matches.length})</summary>
-      ${matches.map(o => `<button type="button" data-tennis-sku="${o.sku}" aria-pressed="${listed && p === o}">
+      <summary>${local('References at', 'Артикулы с весом')} ${caratLabel(ct)} (${matches.length})</summary>
+      ${matches.map(o => `<button type="button" data-tennis-sku="${o.sku}" aria-pressed="${p === o}">
         <span>${local('Ref.', 'Арт.')} ${o.sku}</span><span>${caratLabel(o.ct)}</span>
-        <span>${o.measure === measure ? price(o) : local('On request', 'По запросу')}</span></button>`).join('')}
+        <span>${price(o)}</span></button>`).join('')}
     </details>` : '';
-    const subtitle = listed ? local('Ref. ', 'Арт. ') + p.sku
-      : local('Made to order', 'Индивидуальный заказ');
-    const size = measure === '?' ? (ringCategory(p) ? local('Size on request', 'Размер по запросу') : local('Length on request', 'Длина по запросу'))
-      : measurement({...p, measure, usSize: measure === p.measure ? p.usSize : null});
-    const base = [local('Base piece', 'Базовый вариант'), p.measure !== '?' && measurement(p), caratLabel(p.ct), price(p)];
+    const subtitle = custom ? local('Made to order', 'Индивидуальный заказ') : local('Ref. ', 'Арт. ') + p.sku;
+    const size = measure === '?' ? '' : measurement(withMeasure(p, measure));
+    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.ct), price(p)];
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${weightHeading(weightTitle)}
-      <div class="tennis-weights" role="group" aria-label="${weightTitle}" style="--columns:${Math.min(4,Math.max(2,visible.length))}">${weights}</div>
-      ${bands.length > 4 ? `<button type="button" class="tennis-link" data-more-weights aria-expanded="${expanded}">
-        ${expanded ? local('Show less', 'Свернуть') : local('All weights', 'Все варианты веса') + ' (' + bands.length + ')'}</button>` : ''}
+      <div class="tennis-weights" role="group" aria-label="${weightTitle}" style="--columns:${Math.min(4,Math.max(2,weights.length))}">${weights.join('')}</div>
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
         <div><span>${[size, caratLabel(ct)].filter(Boolean).join(' · ')}</span>
         <small>${subtitle}</small></div>
       </div>
       ${references}
-      ${!listed ? `<button type="button" class="tennis-link" data-standard>${base.filter(Boolean).join(' · ')}</button>` : ''}
+      ${custom ? `<button type="button" class="tennis-link" data-standard>${base.join(' · ')}</button>` : ''}
     </div>`;
   }
 
-  function stockControls(p, dimensions, expanded) {
+  function stockControls(p, dimensions) {
     const family = families.get(p.family);
-    const material = family.filter(o => materialKey(o) === materialKey(p));
+    const material = offersFor(p, materialKey(p));
     const materials = new Map(family.map(o => [materialKey(o), o]));
-    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material, expanded);
+    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material);
   }
 
   function bindStock(container, initial, quick = false, parameters = new URLSearchParams()) {
@@ -317,7 +319,6 @@
     const caption = container.querySelector('[data-tennis-caption]');
     const remembered = new Map();
     let sourceView = false;
-    let expanded = false;
     const priceElement = container.querySelector('.piece-price');
     let visual;
     function drawPhoto() {
@@ -373,16 +374,17 @@
     const mainButton = form.querySelector('button[type=submit]');
     const checkout = form.querySelector('.checkout-shortcut');
     const advisor = container.querySelector('.ask-advisor');
-    const isCustom = () => requestOnly(current) || dimensions.measure !== current.measure || dimensions.ct !== current.ct;
+    const isCustom = () => customOrder(current, dimensions);
     function selectedProduct() {
-      if (!isCustom()) return current;
-      return {...current, ...dimensions, usSize: dimensions.measure === current.measure ? current.usSize : null, weight: dimensions.ct + ' ct total',
-        price: null, gross: null, diameter: '', quote: true, image: visual.image};
+      const selected = withMeasure(current, dimensions.measure);
+      if (!isCustom()) return selected;
+      return {...selected, ct:dimensions.ct, weight:dimensions.ct + ' ct total',
+        price:null, gross:null, diameter:'', quote:true, image:visual.image};
     }
     function show(p, requested = {}) {
       current = p;
       dimensions = {measure: requested.measure ?? p.measure, ct: requested.ct ?? p.ct};
-      visual = tennis.view(p, dimensions);
+      visual = tennis.view(p, dimensions.ct === p.ct ? p : dimensions);
       if (!isCustom()) remembered.set(materialKey(p), p);
       const selected = selectedProduct();
       const display = productText(selected);
@@ -393,55 +395,40 @@
       mainButton.textContent = isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
-      choices.innerHTML = stockControls(p, dimensions, expanded);
+      choices.innerHTML = stockControls(p, dimensions);
       choices.querySelector('.tennis-total').append(priceElement);
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
         container.querySelector('.favourite-button').outerHTML = favouriteButton(p);
-        const url = quoteURL(p, dimensions);
+        const url = selectionURL(p, dimensions);
         if (location.hash !== url) {
           try { history.replaceState(history.state, '', url); } catch { /* The selected SKU remains in the form. */ }
         }
       }
     }
-    function setDimensions(next, base = current) {
-      const match = o => materialKey(o) === materialKey(base) && o.measure === next.measure && o.ct === next.ct;
-      const offer = match(base) ? base : families.get(base.family).find(match);
-      show(offer || base, next);
-    }
-    function chooseLength(measure) {
-      if (measure === dimensions.measure) return;
-      expanded = false;
-      const matches = families.get(current.family).filter(o =>
-        materialKey(o) === materialKey(current) && o.measure === measure);
-      // A catalogue band follows the new length. An explicitly requested weight stays exact.
-      const band = Math.round(dimensions.ct);
-      const candidate = dimensions.ct === current.ct && matches.find(o => Math.round(o.ct) === band);
-      if (candidate) show(matches.find(o => o.ct === dimensions.ct) || candidate);
-      else setDimensions({...dimensions, measure});
+    function setWeight(ct) {
+      const offer = ct === current.ct ? current : offersFor(current, materialKey(current)).find(o => o.ct === ct);
+      show(offer || current, {...dimensions, ct});
     }
     function chooseMetal(value) {
-      const options = families.get(current.family).filter(o => materialKey(o) === value);
-      const distance = o => (o.measure === dimensions.measure ? 0 : 100) + Math.abs(o.ct - dimensions.ct);
-      options.sort((a,b) => distance(a) - distance(b));
+      const options = offersFor(current, value);
       if (!options.length) return;
-      expanded = false;
       const prior = remembered.get(value);
-      const base = prior && prior.ct === dimensions.ct && prior.measure === dimensions.measure ? prior : options[0];
-      if (classic || isCustom() || keepSize(current, dimensions)) setDimensions(dimensions, base);
-      else show(base);
+      const manualWeight = dimensions.ct !== current.ct;
+      const next = closestOffer(options, dimensions.ct, prior);
+      show(next, {measure:dimensions.measure === '?' ? next.measure : dimensions.measure, ct:manualWeight ? dimensions.ct : next.ct});
     }
-    function applySize(size) {
-      expanded = false;
-      if (classic) chooseLength(size);
-      else setDimensions({...dimensions, measure:size});
+    function applySize(measure) {
+      show(current, {...dimensions, measure});
       choices.querySelector('[data-length][aria-pressed=true]')?.focus({preventScroll:true});
     }
     choices.addEventListener('click', e => {
       const button = e.target.closest('button');
       if (!button) return;
       const { choice, length, weightSku, tennisSku } = button.dataset;
-      if (button.hasAttribute('data-standard')) return show(current);
+      if (button.hasAttribute('data-standard')) {
+        return show(current, {measure:standardSize(current, dimensions.measure) ? dimensions.measure : current.measure});
+      }
       if (choice) {
         if (choice === materialKey(current)) return;
         chooseMetal(choice);
@@ -451,17 +438,14 @@
       } else if (button.classList.contains('size-guide-link')) return openRingGuide(dimensions.measure, applySize);
       else if (length) return applySize(length);
       else if (button.hasAttribute('data-own-weight')) {
-        return askDimension('carats', dimensions.ct, input => setDimensions({...dimensions, ct:Number(input)}));
+        return askDimension('carats', dimensions.ct, input => setWeight(Number(input)));
       } else if (weightSku || tennisSku) {
         const offer = families.get(current.family).find(o => o.sku === (weightSku || tennisSku));
-        setDimensions({measure:dimensions.measure, ct:offer.ct}, offer);
+        show(offer, {measure:dimensions.measure});
         if (tennisSku) choices.querySelector('.tennis-references').open = true;
-      } else if (button.hasAttribute('data-more-weights')) {
-        expanded = !expanded;
-        show(current, dimensions);
       } else return;
       const selector = choice ? '[data-choice][aria-pressed=true]'
-        : weightSku ? '[data-weight-sku][aria-pressed=true]' : tennisSku ? `[data-tennis-sku="${tennisSku}"]` : '[data-more-weights]';
+        : weightSku ? '[data-weight-sku][aria-pressed=true]' : `[data-tennis-sku="${tennisSku}"]`;
       choices.querySelector(selector)?.focus({preventScroll:true});
     });
     advisor?.addEventListener('click', () => openAdvisor(selectedProduct()));
@@ -471,7 +455,7 @@
         openAdvisor(selectedProduct());
         return;
       }
-      addToBag(current, 'One size');
+      addToBag(current, dimensions.measure || 'One size');
       if (quick) container.close();
       openBag(event.submitter?.value === 'checkout');
     });
@@ -481,7 +465,11 @@
     if (ringCategory(initial) && requestedSize && Number(requestedSize) < 14) {
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
-    setDimensions({measure:requestedSize || initial.measure, ct:Number(numericChoice(parameters.get('ct'))) || initial.ct});
+    const ct = Number(numericChoice(parameters.get('ct'))) || initial.ct;
+    const offer = closestOffer(offersFor(initial, materialKey(initial)), ct, initial);
+    // Old links could carry a weight left over from a different metal.
+    const manual = offer.ct !== ct && (parameters.get('custom') === '1' || !families.get(initial.family).some(o => o.ct === ct));
+    show(manual ? initial : offer, {measure:requestedSize || initial.measure, ct:manual ? ct : offer.ct});
   }
 
 
@@ -500,7 +488,8 @@
       <div class="tennis-picker">
         ${sizeControl(p, size)}
         ${weightHeading(t('Carat weight'))}
-        <div class="fixed-weight">${weightSample(p)}<span data-weight>${escapeHTML(productText(p).weight)}</span></div>
+        <div class="fixed-weight">${weightSample(p)}<div><span data-weight>${escapeHTML(productText(p).weight)}</span>
+          <span class="weight-price"></span></div></div>
         ${gradeOptions(t('Diamond color'), 'color', colorPrices[p.color], colorOf(p))}
         ${gradeOptions(t('Clarity'), 'clarity', clarityPrices, p.clarity)}
         <div class="tennis-total" aria-live="polite" aria-atomic="true">
@@ -535,6 +524,7 @@
       form.querySelector('[data-summary]').textContent = [dimension, weight].filter(Boolean).join(' · ');
       form.querySelector('[data-diamond-grade]').textContent = grade(chosen);
       for (const button of swatches) button.setAttribute('aria-pressed', String(button.dataset.metal === chosen.metal));
+      form.querySelector('.weight-price').textContent = price(chosen, true);
       form.querySelector('.piece-price').textContent = price(chosen, true);
       if (repaint) {
         container.querySelector('.preview-warning').hidden = true;
@@ -1407,7 +1397,7 @@
     const display = productText(product);
     const base = productById.get(product.id);
     const ring = ringCategory(product);
-    const target = customSize && product.family ? quoteURL(base, { ct: product.ct }) : product.quote ? quoteURL(base, product) : pieceURL(product);
+    const target = product.family ? selectionURL(base, customSize ? {ct:product.ct} : product) : pieceURL(product);
     const link = new URL(target, location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
     const specs = [!customWeight && display.weight, grade(product), display.metal, !customSize && measurement(product)].filter(Boolean);
     if (size) specs.push(sizeGrid(product) ? measurement({...product, measure:size}) : `${t(product.sizeLabel)} ${formatSize(size)}`);
@@ -1807,6 +1797,7 @@
   });
 
   function validSize(product, size) {
+    if (product.family && hasLength(product)) return size === 'One size' || (typeof size === 'string' && standardSize(product, size));
     return product.sizes.length ? product.sizes.includes(size) : size === 'One size';
   }
 
@@ -1818,7 +1809,10 @@
   }
 
   function bagSize(product, size) {
-    if (product.family) return product.measure === '?' ? '' : measurement(product);
+    if (product.family) {
+      const measure = size === 'One size' ? product.measure : size;
+      return measure === '?' ? '' : measurement(withMeasure(product, measure));
+    }
     if (legacySize(product, size)) return ringCategory(product) ? 'US ' + formatSize(size) : formatSize(size);
     return sizeGrid(product) ? measurement({...product, measure:size}) : formatSize(size);
   }
@@ -1835,7 +1829,8 @@
         }).map(line => {
           // Bags from earlier versions have no grades. Keep their catalogue defaults.
           const piece = configuredPiece(productById.get(line.id), line.metal, line.color, line.clarity);
-          return { id: line.id, size: line.size, quantity: line.quantity, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
+          const size = piece.family && line.size === 'One size' && piece.measure ? piece.measure : line.size;
+          return { id: line.id, size, quantity: line.quantity, metal: piece.metal, color: colorOf(piece), clarity: piece.clarity };
         });
       }
     } catch (error) {
@@ -1992,7 +1987,7 @@
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
         return { id: piece.id, name: piece.name, origin: piece.origin || "—", weight: piece.weight, currency: piece.currency || "USD",
-          metal: piece.family ? productText(piece).metal : piece.metal, grade: grade(piece), size: bagSize(piece, item.size),
+          metal: piece.family ? productText(piece).metal : piece.metal, grade: grade(piece), size: bagSize(piece, item.size) || '—',
           quantity: item.quantity, price: piece.price };
       });
       const totals = new Map();
@@ -2005,10 +2000,12 @@
           const product = pieces[index];
           const { name, metal } = productText(product);
           const size = bagSize(product, item.size);
+          const url = product.family && item.size !== 'One size'
+            ? selectionURL(product, {measure:item.size, ct:product.ct}) : pieceURL(product);
           return `<li class="bag-item">
             <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
-              ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${pieceURL(product)}">${escapeHTML(name)}</a>`}
+              ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${escapeHTML(url)}">${escapeHTML(name)}</a>`}
               <p>${escapeHTML(productText(product).weight)}</p>
               <p>${escapeHTML(metal)} · ${escapeHTML(grade(product))}</p>
               <p>${escapeHTML(size)}${checkout ? `${size ? ' · ' : ''}${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
