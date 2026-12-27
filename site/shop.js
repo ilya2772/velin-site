@@ -5,7 +5,7 @@
   const { t, getLocale, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
-  const price = (product, withCode = false) => formatMoney(product.price, withCode);
+  const price = (product, withCode = false) => formatMoney(product.price, withCode, product.currency);
   const productById = new Map(products.map(product => [product.id, product]));
   // A tab remembers each piece independently. Filters and bag lines remain explicit.
   const preferred = new Map();
@@ -23,7 +23,7 @@
   }
 
   const colorOf = product => product.grade || product.color;
-  const grade = product => [t(colorOf(product)), product.clarity].join(' · ');
+  const grade = product => product.family ? product.sku : [t(colorOf(product)), product.clarity].join(' · ');
 
   // Demo relative prices. Only the diamond portion changes with the two grades.
   const colorPrices = {
@@ -35,6 +35,7 @@
   const clarityPrices = { VVS1: 110, VVS2: 104, VS1: 100, VS2: 93 };
 
   function configuredPiece(base, metal, color, clarity) {
+    if (base.family) return base;
     const colors = colorPrices[base.color];
     if (!Object.hasOwn(colors, color)) color = colorOf(base);
     if (!Object.hasOwn(clarityPrices, clarity)) clarity = base.clarity;
@@ -46,7 +47,7 @@
 
   }
 
-  const demoNotice = () => `<p class="demo-specs">${t('Demo prices and diamond grades')}</p>`;
+  const demoNotice = () => `<p class="demo-specs">${local('USD prices and grades are illustrative.', 'Цены в долларах и соответствующие характеристики приведены для примера.')}</p>`;
   function pieceURL(product) {
     const base = productById.get(product.id);
     const query = new URLSearchParams();
@@ -74,6 +75,378 @@
     return `${t(action)} · ${productText(product).name}`;
   }
   const comparison = new Set();
+
+  // Each entry in a family is a complete, priced SKU with its own photo.
+  const tennis = window.VelinTennis;
+  const families = new Map();
+  for (const product of products) {
+    if (!product.family) continue;
+    if (!families.has(product.family)) families.set(product.family, []);
+    families.get(product.family).push(product);
+  }
+  function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
+  const numberText = n => String(n).replace('.', local('.', ','));
+  const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
+  const onePerModel = items => {
+    const models = new Map();
+    for (const item of items) {
+      const key = item.family || item.id;
+      if (!models.has(key)) models.set(key, item);
+    }
+    return [...models.values()];
+  };
+
+  function measurement(p) {
+    if (!p.measure) return '';
+    if (p.measure === '?') return local('On request', 'Уточнить');
+    return p.category === 'rings' || p.category === 'eternity-bands'
+      ? 'US ' + numberText(p.measure)
+      : numberText(p.measure) + local(' cm', ' см');
+  }
+
+  function stockSpec(p) {
+    const display = productText(p);
+    const isRing = ['rings', 'eternity-bands'].includes(p.category);
+    const dimensions = p.diameter && numberText(p.diameter)
+      .replaceAll(/(\d)\.(?=\d)/g, '$1' + local('.', ','))
+      .replace(' mm', local(' mm', ' мм')).replace(' ct', local(' ct', ' кар.'))
+      .replace(/ pcs?$/, local(' pcs', ' шт.'));
+    const values = [
+      [t('Metal'), display.metal],
+      [t('Cut'), display.cut],
+      [isRing ? t('Ring size (US)') : t('Length'), measurement(p)],
+      [local('Stone size', 'Размер камней'), dimensions && dimensions + (p.tone ? '' : local(' mm', ' мм'))],
+      [local('Total weight', 'Вес изделия'), p.gross && numberText(p.gross) + local(' g', ' г')],
+      [p.quote ? local('Base reference', 'Базовый артикул') : local('Reference', 'Артикул'), p.sku]
+    ];
+    return values.filter(([, value]) => value).map(([label, value]) =>
+      `<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('');
+  }
+
+  const ringCategory = p => ['rings', 'eternity-bands'].includes(p.category);
+  const braceletCategory = p => ['bracelets', 'tennis-bracelets'].includes(p.category);
+  const braceletCarats = Array.from({length: 25}, (_, i) => i + 1);
+  const hasLength = p => ringCategory(p) || braceletCategory(p) || p.category === 'necklaces-pendants';
+  function sizeList(p, material, selected) {
+    if (!hasLength(p)) return [];
+    const [start, end, step] = ringCategory(p) ? [3, 13, .25] :
+      braceletCategory(p) ? [13, 23, .5] : [30, 80, 1];
+    const sizes = new Set(material.map(item => item.measure).filter(Boolean));
+    if (selected) sizes.add(selected);
+    for (let size = start; size <= end; size += step) sizes.add(String(size));
+    return [...sizes].sort((a, b) => a === '?' ? 1 : b === '?' ? -1 : Number(a) - Number(b));
+  }
+
+  function numericChoice(value) {
+    const input = String(value ?? '').trim().replace(',', '.');
+    return /^\d{1,4}(?:\.\d{1,4})?$/.test(input) && Number(input) > 0 ? String(Number(input)) : '';
+  }
+
+  function askDimension(p, target, previous, apply) {
+    const weight = target === 'carats';
+    const title = weight ? local('Custom carat weight', 'Свой вес камней') : ringCategory(p)
+      ? local('Custom ring size', 'Свой размер кольца') : local('Custom length', 'Своя длина');
+    const unit = weight ? local('Total carats', 'Общий вес, кар.') : ringCategory(p)
+      ? t('Ring size (US)') : local('Length in cm', 'Длина в см');
+    const dialog = openDialog('custom-dimension', 'dimension-dialog', title, `
+      <form class="piece-form">
+        <label class="size-control"><span>${unit}</span>
+          <input required inputmode="decimal" autocomplete="off" name="dimension"
+            value="${previous && previous !== '?' ? numberText(previous) : ''}" maxlength="9">
+        </label>
+        <p class="stock-range">${local('We will confirm the price for a custom order.', 'Для индивидуального заказа уточним стоимость.')}</p>
+        <button class="solid-button" type="submit">${local('Apply', 'Применить')}</button>
+      </form>`);
+    const field = dialog.querySelector('input');
+    field.addEventListener('input', () => field.setCustomValidity(''));
+    dialog.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      const value = numericChoice(field.value);
+      if (!value) {
+        field.setCustomValidity(local('Enter a positive number.', 'Введите число больше нуля.'));
+        field.reportValidity();
+        return;
+      }
+      dialog.close();
+      apply(value);
+    });
+    field.focus();
+    field.select();
+  }
+
+  function quoteURL(p, dimensions) {
+    const params = new URLSearchParams();
+    if (dimensions.measure && dimensions.measure !== p.measure) params.set('size', dimensions.measure);
+    if (dimensions.ct !== p.ct) params.set('ct', dimensions.ct);
+    return pieceURL(p) + (params.size ? '?' + params : '');
+  }
+
+  function stockControls(p, dimensions) {
+    const family = families.get(p.family);
+    const material = family.filter(o => materialKey(o) === materialKey(p));
+    const combinations = new Map();
+    for (const offer of material) {
+      const key = [offer.measure, offer.ct, offer.cut, offer.diameter].join('|');
+      if (!combinations.has(key)) combinations.set(key, []);
+      combinations.get(key).push(offer);
+    }
+    const sets = [...combinations.values()];
+    const siblings = sets.find(set => set.includes(p));
+    const main = sets.map(set => set === siblings ? p : set[0]).sort((a,b) => a.ct - b.ct);
+    const multipleLengths = new Set(material.map(o => o.measure)).size > 1;
+    const ring = ringCategory(p);
+    const allSizes = ring ? local('Carat weight · all sizes', 'Вес камней · все размеры')
+      : local('Carat weight · all lengths', 'Вес камней · все длины');
+    function select(key, title, list, selected, label, custom = '', wholeCarats = false) {
+      if (!list.size || (list.size < 2 && !custom)) return '';
+      let options = [...list].map(([value, o]) =>
+        `<option value="${escapeHTML(value)}"${value === selected ? ' selected' : ''}>${escapeHTML(label(o))}</option>`).join('');
+      if (wholeCarats) {
+        const presets = braceletCarats.map(ct => {
+          return `<option value="ct-${ct}"${selected === 'ct-' + ct ? ' selected' : ''}>${ct}${local(' ct', ' кар.')}</option>`;
+        });
+        options = `<optgroup label="${local('Whole carats · keep length', 'Целые караты · сохранить длину')}">${presets.join('')}</optgroup>
+          <optgroup label="${local('Exact weights', 'Точный вес')}">${options}</optgroup>`;
+      }
+      return `<label class="size-control"><span>${title}</span><select name="${key}">${options}
+        ${custom ? `<option value="custom">${custom}</option>` : ''}</select></label>`;
+    }
+    const materials = new Map(family.map(o => [materialKey(o), o]));
+    const metals = select('metal', t('Metal'), materials, materialKey(p), o => productText(o).metal);
+    const colors = { Yellow: '#d9ac51', White: '#d4d4d4', Rose: '#cf9175' };
+    function swatch([key,o]) {
+      const title = escapeHTML(productText(o).metal);
+      return `<button type="button" data-choice="${key}" aria-label="${title}" title="${title}" aria-pressed="${key === materialKey(p)}" style="--metal:${colors[o.tone] || finishes[o.metal].swatch}"></button>`;
+    }
+    const classic = tennis.classic(p);
+    const groups = [
+      ['14k', local('14k gold', 'Золото 585')],
+      ['18k', local('18k', '750')],
+      ['Silver', local('Silver', 'Серебро')]
+    ];
+    const swatches = classic ? `<div class="metal-swatches tennis-metals">${groups.map(([prefix,title]) =>
+      `<div role="group" aria-label="${title}"><span>${title}</span>${[...materials].filter(([key]) => key.startsWith(prefix)).map(swatch).join('')}</div>`
+    ).join('')}</div>` : metals ? `<div class="metal-swatches" role="group" aria-label="${t('Choose metal')}">${[...materials].map(swatch).join('')}</div>` : '';
+    const measure = select('measure', t(ring ? 'Ring size (US)' : 'Length'),
+      new Map(sizeList(p, material, dimensions.measure).map(n => [n,n])), dimensions.measure, value => {
+        const label = measurement({...p, measure: value});
+        const known = material.some(o => o.ct === dimensions.ct && o.measure === value);
+        return label + (known ? '' : local(' · custom', ' · на заказ'));
+      }, ring ? local('Other size…', 'Свой размер…') : local('Other length…', 'Своя длина…'));
+    const option = o => numberText(o.ct) + local(' ct', ' кар.') + ' · ' + price(o);
+    const pinnedSize = dimensions.measure !== p.measure && !(classic && dimensions.measure === '?');
+    let weights = new Map(main.map(o => [o.sku,o]));
+    if (pinnedSize) {
+      // Keep the requested size when changing weight. Prefer an exact listed combination.
+      const byWeight = new Map();
+      for (const offer of main) {
+        if (!byWeight.has(offer.ct) || offer.measure === dimensions.measure || offer === p) {
+          byWeight.set(offer.ct, offer);
+        }
+      }
+      weights = new Map([...byWeight.values()].map(o => [o.sku, o]));
+    }
+    const customWeight = p.ct !== dimensions.ct;
+    const bracelet = braceletCategory(p);
+    const preset = bracelet && braceletCarats.includes(dimensions.ct);
+    if (customWeight && !preset) weights.set('chosen', null);
+    const selectedWeight = !customWeight ? p.sku : preset ? 'ct-' + dimensions.ct : 'chosen';
+    const carats = select('carats', multipleLengths && !pinnedSize && !bracelet ? allSizes : t('Carat weight'), weights, selectedWeight, o => {
+      if (!o) return numberText(dimensions.ct) + local(' ct · custom', ' кар. · на заказ');
+      if (pinnedSize) return o.measure === dimensions.measure ? option(o)
+        : numberText(o.ct) + local(' ct · custom', ' кар. · на заказ');
+      const size = multipleLengths ? measurement(o) : '';
+      const duplicate = main.some(v => v !== o && o.measure === v.measure && option(v) === option(o));
+      return [numberText(o.ct) + local(' ct', ' кар.'), size, price(o), duplicate && o.sku].filter(Boolean).join(' · ');
+    }, local('Other carat weight…', 'Свой вес камней…'), bracelet);
+    const range = bracelet
+      ? `<p class="stock-range">${local('Whole carats (1–25 ct) keep your chosen length. Exact catalogue weights are listed below them.',
+          'Выбор целого веса (1–25 кар.) сохраняет длину браслета. Ниже в списке — точные значения из каталога.')}</p>`
+      : multipleLengths && main.length > 1
+      ? `<p class="stock-range">${numberText(main[0].ct)}–${numberText(main.at(-1).ct)} ${local('ct', 'кар.')} · ${ring
+        ? local('Listed weights include a ring size.', 'Для каждого веса указан размер кольца.')
+        : local('Listed weights include a length.', 'Для каждого веса указана длина.')}</p>` : '';
+    const references = select('reference', local('Reference', 'Артикул'), new Map(siblings.map(o => [o.sku,o])), p.sku,
+      o => o.sku + ' · ' + option(o));
+    const custom = dimensions.measure !== p.measure || customWeight;
+    const alternative = classic ? local('Choose base piece', 'Выбрать базовый вариант') : local('Return to', 'Вернуть');
+    const listed = classic && custom && pinnedSize ? `<details class="stock-similar">
+        <summary>${local('Catalogue options', 'Варианты из каталога')} (${material.length})</summary>
+        <label class="size-control"><span>${local('Choose weight and length', 'Выбрать вес и длину')}</span>
+          <select name="listed"><option value="" selected disabled>${local('Choose reference', 'Выберите артикул')}</option>
+          ${[...material].sort((a,b) => a.ct - b.ct).map(o =>
+            `<option value="${o.sku}">${[o.sku,measurement(o),option(o)].join(' · ')}</option>`).join('')}</select>
+        </label>
+      </details>` : '';
+    const note = custom ? `<div class="quote-note">
+        <p>${local('Made to order. We will confirm feasibility and price.', 'Индивидуальный заказ. Уточним возможность изготовления и цену.')}</p>
+        <button type="button" class="link-line" data-standard>${alternative} ${[measurement(p),option(p)].filter(Boolean).join(' · ')}</button>
+      </div>` : range;
+    return `${metals ? `<div class="metal-picker">${metals}${swatches}</div>` : ''}
+      <div class="stock-options">${carats}${measure}</div>${note}${listed}
+      ${!custom && references ? `<details class="stock-similar"${siblings[0] !== p ? ' open' : ''}><summary>${local('Matching references', 'Артикулы с этим весом')} (${siblings.length})</summary>${references}</details>` : ''}`;
+  }
+
+
+  function bindStock(container, initial, quick = false, parameters = new URLSearchParams()) {
+    let dimensions;
+    let current = initial;
+    const form = container.querySelector('.piece-form');
+    const choices = container.querySelector('.stock-choices');
+    const gallery = container.querySelector('[data-stock-views]');
+    const classic = tennis.classic(initial);
+    const caption = container.querySelector('[data-tennis-caption]');
+    const remembered = new Map();
+    let sourceView = false;
+    let visual;
+    function drawPhoto() {
+      const p = current;
+      const display = productText(p);
+      const img = container.querySelector('[data-stock-photo]');
+      const original = p.sourceImage && sourceView;
+      const model = p.sourceImage && !original;
+      const modelTitle = classic ? local('3D model', '3D-модель') : local('AI visualisation', 'ИИ-визуализация');
+      const kind = model ? modelTitle : local('Supplier photo', 'Фото поставщика');
+      img.src = original ? p.sourceImage : visual.image;
+      img.alt = [display.name, display.metal, kind].join(' · ');
+      img.classList.toggle('stock-large', !!model || !!p.tone);
+      img.classList.toggle('stock-source', !model && !p.tone);
+      if (caption) {
+        const sample = visual.reference;
+        const base = isCustom() ? local('Base reference', 'Базовый артикул') : local('Ref.', 'Арт.');
+        const identifier = base + ' ' + p.sku;
+        const diameter = sample && 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
+        let headline, detail;
+        if (model) {
+          headline = isCustom()
+            ? local('Sample', 'Образец') + ' ' + diameter + ' · ' + local('Ref. ', 'Арт. ') + sample.sku
+            : local('Stone diameter', 'Диаметр камня') + ' ' + diameter;
+          detail = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');
+        } else {
+          headline = kind + ' · ' + identifier;
+          detail = isCustom() ? local('This photo shows the base piece, before custom changes.',
+            'На фото базовое изделие без индивидуальных изменений.') : '';
+          if (p.tone) detail += local(' The silver setting has not been verified against the gold model.',
+            ' Соответствие закрепки серебряного браслета золотой модели не подтверждено.');
+        }
+        caption.querySelector('strong').textContent = headline;
+        caption.querySelector('span').textContent = detail.trim();
+        img.alt += ' · ' + headline;
+      }
+      if (gallery) {
+        gallery.hidden = !p.sourceImage;
+        gallery.querySelectorAll('button').forEach(button => {
+          const source = button.dataset.stockView === 'source';
+          button.setAttribute('aria-pressed', String(source === sourceView));
+          if (!source) button.querySelector('span').textContent = modelTitle;
+          if (p.sourceImage) button.querySelector('img').src = source ? p.sourceImage : visual.image;
+        });
+      }
+    }
+    gallery?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-stock-view]');
+      if (!button) return;
+      sourceView = button.dataset.stockView === 'source';
+      drawPhoto();
+    });
+    const mainButton = form.querySelector('button[type=submit]');
+    const checkout = form.querySelector('.checkout-shortcut');
+    const advisor = container.querySelector('.ask-advisor');
+    const isCustom = () => dimensions.measure !== current.measure || dimensions.ct !== current.ct;
+    function selectedProduct() {
+      if (!isCustom()) return current;
+      return {...current, ...dimensions, weight: dimensions.ct + ' ct total',
+        price: null, gross: null, diameter: '', quote: true, image: visual.image};
+    }
+    function show(p, requested = {}) {
+      current = p;
+      dimensions = {measure: requested.measure ?? p.measure, ct: requested.ct ?? p.ct};
+      visual = tennis.view(p, dimensions);
+      if (classic && !isCustom()) remembered.set(materialKey(p), p);
+      const selected = selectedProduct();
+      const display = productText(selected);
+      if (!p.sourceImage) sourceView = false;
+      drawPhoto();
+      container.querySelector('.piece-weight').textContent =
+        [display.metal, display.weight, selected.measure !== '?' && measurement(selected), quick && p.sku].filter(Boolean).join(' · ');
+      container.querySelector('.piece-price').textContent = isCustom() ? local('Price on request', 'Цена по запросу') : price(p);
+      mainButton.textContent = isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
+      if (checkout) checkout.hidden = isCustom();
+      if (advisor) advisor.hidden = isCustom();
+      choices.innerHTML = stockControls(p, dimensions);
+      if (!quick) {
+        container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
+        container.querySelector('.favourite-button').outerHTML = favouriteButton(p);
+        const url = quoteURL(p, dimensions);
+        if (location.hash !== url) {
+          try { history.replaceState(history.state, '', url); } catch { /* The selected SKU remains in the form. */ }
+        }
+      }
+    }
+    function setDimensions(next, base = current) {
+      const match = o => materialKey(o) === materialKey(base) && o.measure === next.measure && o.ct === next.ct;
+      const offer = match(base) ? base : families.get(base.family).find(match);
+      show(offer || base, next);
+    }
+    function choose(key, value) {
+      const family = families.get(current.family);
+      if (value === 'custom') {
+        const control = choices.querySelector(`[name="${key}"]`);
+        control.value = control.querySelector('option[selected]').value;
+        askDimension(current, key, key === 'measure' ? dimensions.measure : dimensions.ct, input => {
+          if (key === 'measure') setDimensions({...dimensions, measure:input});
+          else setDimensions({...dimensions, ct:Number(input)});
+        });
+        return;
+      }
+      if (key === 'measure') {
+        setDimensions({...dimensions, measure:value});
+      } else if (key === 'carats' && value.startsWith('ct-')) {
+        setDimensions({...dimensions, ct:Number(value.slice(3))});
+      } else if (key === 'metal') {
+        const choicesForMetal = family.filter(o => materialKey(o) === value);
+        const distance = o => (o.measure === dimensions.measure ? 0 : 100) + Math.abs(o.ct - dimensions.ct);
+        choicesForMetal.sort((a,b) => distance(a) - distance(b));
+        if (!choicesForMetal.length) return;
+        if (classic) {
+          // A different metal must not substitute a different size or stone weight.
+          const prior = remembered.get(value);
+          const base = prior && prior.ct === dimensions.ct && prior.measure === dimensions.measure
+            ? prior : choicesForMetal[0];
+          setDimensions(dimensions, base);
+        } else if (isCustom()) setDimensions(dimensions, choicesForMetal[0]);
+        else show(choicesForMetal[0]);
+      } else {
+        const offer = family.find(o => o.sku === value);
+        if (!offer) return;
+        if (key === 'carats' && dimensions.measure !== current.measure && !(classic && dimensions.measure === '?')) {
+          setDimensions({...dimensions, ct:offer.ct}, offer);
+        } else show(offer);
+      }
+      choices.querySelector(`[name="${key}"]`)?.focus({preventScroll:true});
+    }
+    choices.addEventListener('change', e => choose(e.target.name, e.target.value));
+    choices.addEventListener('click', e => {
+      if (e.target.closest('[data-standard]')) return show(current);
+      const button = e.target.closest('[data-choice]');
+      if (button && button.dataset.choice !== materialKey(current)) choose('metal', button.dataset.choice);
+    });
+    advisor?.addEventListener('click', () => openAdvisor(selectedProduct()));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (isCustom()) {
+        openAdvisor(selectedProduct());
+        return;
+      }
+      addToBag(current, 'One size');
+      if (quick) container.close();
+      openBag(event.submitter?.value === 'checkout');
+    });
+    const requestedSize = classic && parameters.get('size') === '?' ? '?' :
+      hasLength(initial) && numericChoice(parameters.get('size'));
+    setDimensions({measure:requestedSize || initial.measure, ct:Number(numericChoice(parameters.get('ct'))) || initial.ct});
+  }
+
 
   function diamondControls(product) {
     const options = (values, current) => Object.keys(values).map(value =>
@@ -157,23 +530,30 @@
     });
   }
 
-  function renderCards(items, shelf = 'catalog') {
+  function renderCards(items, shelf = 'catalog', allReferences = false) {
     const source = shelf === 'arrivals' || shelf === 'selected' ? 'data-home-src' : 'src';
     if (shelf !== 'catalog') items = items.map(product => preferredVariant(product));
     return items.map(product => {
       const { name, alt, origin, weight, metal } = productText(product);
+      const group = families.get(product.family);
+      const available = group?.length;
+      const dimension = measurement(product);
+      const label = product.family && allReferences
+        ? [weight, product.measure !== '?' && dimension].filter(Boolean).join(' · ')
+        : weight + (available > 1 ? ' · ' + local('References', 'Артикулы') + ' (' + available + ')' : '');
       const cardId = escapeHTML(`${shelf}-${product.id}`);
       return `
-      <article class="product-card" data-piece="${product.id}" data-finish="${product.metal}">
+      <article class="product-card${group ? ' stock-card' : ''}" data-piece="${product.id}" data-finish="${product.metal}">
         <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
-            <img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">
+            <img class="${product.sourceImage || product.tone ? 'stock-large' : ''}" ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
-            <p class="card-spec" id="piece-spec-${cardId}"><span>${escapeHTML(origin)} · ${escapeHTML(grade(product))}</span><span>${escapeHTML(weight)}</span>${product.original ? `<span>${escapeHTML(metal)}</span>` : ''}</p>
+            <p class="card-spec" id="piece-spec-${cardId}">${group ? `<span>${escapeHTML(metal)}</span><span>${escapeHTML(label)}</span>${allReferences ? `<span class="card-sku">${local('Ref.', 'Арт.')} ${product.sku}</span>` : ''}` :
+              `<span>${escapeHTML(origin)} · ${escapeHTML(grade(product))}</span><span>${escapeHTML(weight)}</span>${product.original ? `<span>${escapeHTML(metal)}</span>` : ''}`}</p>
             <p class="card-price" id="piece-price-${cardId}">${price(product)}</p>
           </div>
         </a>
@@ -220,12 +600,13 @@
   }
 
   function matchesSearch(product, query) {
-    const fields = ['name', 'origin', 'weight', 'cut', 'color', 'grade', 'clarity', 'metal', 'description'];
+    if (!query.trim()) return true;
+    if (/^(?:S\d{3}|\d{8})$/i.test(query.trim())) return product.sku === query.trim().toUpperCase();
+    const fields = ['sku', 'itemType', 'name', 'origin', 'weight', 'cut', 'color', 'grade', 'clarity', 'metal', 'description'];
     const translated = productText(product, 'ru');
     const category = categories.find(item => item.id === product.category)?.label ?? '';
     const haystack = indexText([...fields.map(key => product[key]), ...fields.map(key => translated[key]),
-      category, t(category, {}, 'ru')].join(' '));
-    if (!query.trim()) return true;
+      category, t(category, {}, 'ru'), itemTypes[product.itemType], measurement(product)].join(' '));
     const terms = indexText(query);
     if (terms.some(term => /^[def]$/.test(term) && term !== product.grade?.toLowerCase())) return false;
     const clarity = query.match(/\bv{1,2}s\s*[12]\b/i)?.[0];
@@ -239,19 +620,26 @@
     const words = indexText(query || '');
     if (words.some(word => word === 'silver' || word.startsWith('серебр'))) return 'Silver';
     if (words.some(word => word === 'platinum' || word.startsWith('платин'))) return 'Platinum';
-    if (!words.some(word => word === 'gold' || word.startsWith('золот'))) return null;
+    if (!words.includes('18') || !words.some(word => word === 'gold' || word.startsWith('золот'))) return null;
     if (words.some(word => word === 'rose' || word.startsWith('розов'))) return '18k Rose Gold';
     if (words.some(word => word === 'white' || word.startsWith('бел'))) return '18k White Gold';
     if (words.some(word => word === 'yellow' || word.startsWith('желт'))) return '18k Yellow Gold';
     return null;
   }
 
+  const itemTypes = {
+    Rings: 'Кольца', Studs: 'Пусеты', Earrings: 'Серьги', Necklaces: 'Колье',
+    Pendants: 'Подвески', Bracelets: 'Браслеты'
+  };
+  const typeName = type => local(type, itemTypes[type]);
   function filterProducts(parameters) {
     return products.map(product => preferredVariant(product, parameters.get('metal'))).filter(product => filterFields.every(({ key }) => {
       const value = parameters.get(key);
+      if (key === 'category' && value?.startsWith('type-')) return product.itemType === value.slice(5);
       return !value || value === product[key] || key === 'cut' && product.cut.split(' & ').includes(value);
-    }) && (parameters.get('colored') !== '1' || product.color !== 'Colorless') &&
+    }) && (parameters.get('colored') !== '1' || (!product.family && product.color !== 'Colorless')) &&
       (parameters.get('new') !== '1' || product.newArrival === true) &&
+      (parameters.get('stock') !== '1' || product.family) &&
       matchesSearch(product, parameters.get('q') ?? ''));
   }
 
@@ -260,7 +648,7 @@
     ...[
       ['origin', 'Diamond Origin'], ['cut', 'Cut'], ['color', 'Color']
     ].map(([key, label]) => ({
-      key, label, values: Array.from(new Set(products.map(product => product[key]))).map(value => ({ value, label: value }))
+      key, label, values: Array.from(new Set(products.map(product => product[key]).filter(value => value && value !== 'Check'))).map(value => ({ value, label: value }))
     })),
     { key: 'metal', label: 'Metal', values: metalOptions.map(value => ({ value, label: value })) }
   ];
@@ -344,6 +732,8 @@
 
   function renderCatalog(outlet, initialParameters, { stagger = false } = {}) {
     const parameters = new URLSearchParams(initialParameters);
+    const stockOnly = parameters.get('stock') === '1';
+    const allReferences = stockOnly && parameters.get('view') === 'items';
     const inferredMetal = searchMetal(parameters.get('q'));
     if (inferredMetal && !parameters.has('metal')) parameters.set('metal', inferredMetal);
     outlet.innerHTML = `
@@ -354,6 +744,17 @@
           <p></p>
           <p class="catalog-brief" hidden>${t('Compare cuts and see each piece worn.')}</p>
           ${demoNotice()}
+          <div class="catalog-mode">
+            <nav aria-label="${local('Catalogue view', 'Вид каталога')}">
+              <a data-models href="#/shop?stock=1"></a>
+              <a data-skus href="#/shop?stock=1&view=items"></a>
+            </nav>
+            ${stockOnly ? `<form class="sku-search" role="search">
+              <input aria-label="${local('Find by name or reference', 'Найти по названию или артикулу')}" type="search" autocomplete="off"
+                placeholder="${local('Name or reference', 'Название или артикул')}" value="${escapeHTML(parameters.get('q') ?? '')}">
+              <button type="submit" class="link-line">${local('Find','Найти')}</button>
+            </form>` : ''}
+          </div>
         </div>
         <button type="button" class="filter-toggle" aria-expanded="false" aria-controls="catalog-filters">
           <span>${t('Filters')}</span><span class="filter-toggle-count" hidden></span>
@@ -392,6 +793,45 @@
 
     const section = outlet.querySelector('.catalog');
     const filters = section.querySelector('.catalog-filters');
+    const mode = section.querySelector('.catalog-mode');
+    const modelLink = mode.querySelector('[data-models]');
+    const itemLink = mode.querySelector('[data-skus]');
+    const searchBar = section.querySelector('.sku-search');
+    if (stockOnly) {
+      searchBar.addEventListener('submit', event => {
+        event.preventDefault();
+        const value = searchBar.querySelector('input').value.trim();
+        if (value) parameters.set('q',value);
+        else parameters.delete('q');
+        if (/^(?:S\d{3}|\d{8})$/i.test(value)) {
+          for (const {key} of filterFields) parameters.delete(key);
+        }
+        refresh(true);
+      });
+      const types = filters.elements.namedItem('category');
+      const listed = document.createElement('optgroup');
+      listed.label = local('Item type', 'Тип изделия');
+      for (const key of Object.keys(itemTypes)) {
+        const total = products.filter(p => p.itemType === key).length;
+        listed.append(new Option(typeName(key) + ' (' + total + ')', 'type-' + key));
+      }
+      const collectionsGroup = document.createElement('optgroup');
+      collectionsGroup.label = local('Collection', 'Коллекция');
+      collectionsGroup.append(...[...types.options].slice(1));
+      types.append(listed, collectionsGroup);
+      filters.classList.add('stock-filters');
+      filters.elements.namedItem('color').parentElement.hidden = true;
+      parameters.delete('color');
+      const origins = filters.elements.namedItem('origin');
+      for (const option of [...origins.options]) {
+        if (option.value && !products.some(p => p.family && p.origin === option.value)) option.remove();
+      }
+      const metals = filters.elements.namedItem('metal');
+      for (const option of [...metals.options]) {
+        if (option.value && !products.some(p => p.family && p.metal === option.value)) option.remove();
+        if (option.value === 'Silver') option.textContent = local('Silver', 'Серебро');
+      }
+    }
     const filterToggle = section.querySelector('.filter-toggle');
     const filterCount = filterToggle.querySelector('.filter-toggle-count');
     filterToggle.addEventListener('click', () => {
@@ -459,8 +899,25 @@
 
     function refresh(updateURL) {
       if (updateURL) entrance?.stop();
-      const items = filterProducts(parameters);
+      const offers = filterProducts(parameters);
+      const models = onePerModel(offers);
+      const items = allReferences ? offers.slice().sort((a,b) => a.position - b.position) : models;
+      const skuCount = offers.filter(o => o.family).length;
+      mode.hidden = !stockOnly && !skuCount;
+      const viewParams = new URLSearchParams(parameters);
+      viewParams.set('stock','1');
+      viewParams.delete('view');
+      modelLink.href = '#/shop?' + viewParams;
+      viewParams.set('view','items');
+      itemLink.href = '#/shop?' + viewParams;
+      modelLink.textContent = local('Models', 'Модели') + ' (' + models.length + ')';
+      itemLink.textContent = local('References', 'Артикулы') + ' (' + skuCount + ')';
+      modelLink.hidden = !stockOnly;
+      modelLink.setAttribute('aria-current', allReferences ? 'false' : 'page');
+      itemLink.setAttribute('aria-current', allReferences ? 'page' : 'false');
+      if (searchBar) searchBar.querySelector('input').value = parameters.get('q') ?? '';
       const category = categories.find(item => item.id === parameters.get('category'));
+      section.querySelector('.demo-specs').hidden = !items.some(p => !p.family);
       const query = parameters.get('q');
       const colored = parameters.get('colored') === '1';
       const newArrivals = parameters.get('new') === '1';
@@ -477,12 +934,22 @@
       const activeFilters = campaigns.length + filterFields.filter(({ key }) => parameters.get(key)).length;
       filterCount.textContent = String(activeFilters);
       filterCount.hidden = !activeFilters;
-      title.textContent = query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
+      const type = parameters.get('category')?.replace(/^type-/, '');
+      const typeTitle = stockOnly && Object.hasOwn(itemTypes, type) ? typeName(type) : '';
+      title.textContent = typeTitle && !query ? typeTitle : query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
       const overview = newArrivals ? catalogueIntroductions.arrivals : colored ? catalogueIntroductions.colored :
         origin === 'Natural Diamond' ? catalogueIntroductions.natural : origin === 'Lab-Grown Diamond' ? catalogueIntroductions.lab : catalogueIntroductions.all;
-      intro.textContent = query ? '' : t(category?.description ?? overview);
+      intro.textContent = query ? '' : stockOnly || (!newArrivals && !colored && !origin && items.some(p => p.family))
+        ? local('Choose a metal, size and carat weight on the piece page to see the matching price.',
+          'Выберите металл, размер и вес камней в карточке украшения, чтобы увидеть цену варианта.')
+        : t(category?.description ?? overview);
+      if (stockOnly && !query) {
+        intro.textContent = allReferences
+          ? local('Each card shows one reference with its weight, size and price.', 'У каждого артикула своя карточка с весом, размером и ценой.')
+          : local('Open a model to choose metal, weight and size, or browse individual references.', 'Выберите металл, вес и размер в карточке модели или откройте все артикулы.');
+      }
       intro.hidden = !intro.textContent;
-      section.querySelector('.catalog-brief').hidden = !!query || !!category || overview !== catalogueIntroductions.all;
+      section.querySelector('.catalog-brief').hidden = !!query || !!category || items.some(p => p.family) || overview !== catalogueIntroductions.all;
       count.textContent = countLabel('pieces', items.length);
       reset.hidden = !activeFilters && !query;
       reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
@@ -494,11 +961,15 @@
         : t('Try a different search or clear the filters.');
       empty.querySelector('[data-clear-metal]').hidden = !noMetal;
       if (!cardByProduct || lastMetal !== metal) {
-        const cards = document.createElement('template');
-        cards.innerHTML = renderCards(products.map(product => preferredVariant(product, metal)));
-        cardByProduct = new Map(products.map(({ id }, index) => [id, cards.content.children[index]]));
-        prepareCardImages(cards.content);
+        cardByProduct = new Map();
         lastMetal = metal;
+      }
+      const missing = items.filter(p => !cardByProduct.has(p.id));
+      if (missing.length) {
+        const cards = document.createElement('template');
+        cards.innerHTML = renderCards(missing, 'catalog', allReferences);
+        missing.forEach(({id}, i) => cardByProduct.set(id, cards.content.children[i]));
+        prepareCardImages(cards.content);
       }
       grid.replaceChildren(...items.map(product => cardByProduct.get(product.id)));
       previewList(grid, items, '.card-image img:first-child', 420);
@@ -537,7 +1008,7 @@
 
     function resetFilters(clearSearch) {
       for (const key of [...parameters.keys()]) {
-        if (clearSearch || key !== 'q') parameters.delete(key);
+        if (key !== 'stock' && key !== 'view' && (clearSearch || key !== 'q')) parameters.delete(key);
       }
       refresh(true);
       if (filterToggle.getClientRects().length && filterToggle.getAttribute('aria-expanded') === 'false') {
@@ -631,22 +1102,26 @@
     let selected = configuredPiece(product, parameters.get('metal') || preferred.get(id), parameters.get('color'), parameters.get('clarity'));
     const display = productText(product);
     const length = lengthRange(product);
-    const scale = length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
+    const scale = product.family ? '' : length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
 
     outlet.innerHTML = `
       <section class="shop-page piece-page">
-        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a><span class="piece-crumb" aria-hidden="true">/</span><span class="piece-crumb" aria-current="page">${escapeHTML(display.name)}</span></nav>
-        <div class="piece-layout">
+        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><a href="${categoryURL(category.id)}${product.family ? '&stock=1' : ''}">${escapeHTML(t(category.label))}</a><span class="piece-crumb" aria-hidden="true">/</span><span class="piece-crumb" aria-current="page">${escapeHTML(display.name)}</span></nav>
+        <div class="piece-layout${product.family ? ' stock-layout' : ''}">
           <div class="piece-gallery">
             <div class="piece-stage" data-view="studio">
-              <img class="piece-photo piece-image" data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
-              <img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">
+              <img class="piece-photo piece-image" ${product.family ? 'data-stock-photo' : ''} data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
+              ${product.family ? '' : `<img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">`}
               ${favouriteButton(product)}
+              ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
-            <div class="gallery-controls" role="group" aria-label="${t('Product views')}">
+            ${product.family ? `<div class="gallery-controls stock-views" data-stock-views hidden role="group" aria-label="${t('Product views')}">
+              <button type="button" data-stock-view="model"><img alt=""><span>${local('AI visualisation', 'ИИ-визуализация')}</span></button>
+              <button type="button" data-stock-view="source"><img alt=""><span>${local('Supplier photo', 'Фото поставщика')}</span></button>
+            </div>` : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
               <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
               <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
-            </div>
+            </div>`}
             ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
           </div>
           <div class="piece-content">
@@ -656,19 +1131,17 @@
               <p class="piece-price" aria-live="polite">${price(selected, true)}</p>
             </div>
             <div class="piece-details">
-              <p class="piece-origin">${escapeHTML(display.origin)}</p>
+              ${product.family ? '<dl class="piece-specs"></dl>' : `<p class="piece-origin">${escapeHTML(display.origin)}</p>
               <p class="piece-description">${escapeHTML(display.description)}</p>
               <dl class="piece-specs">
                 <div><dt>${t('Cut')}</dt><dd>${escapeHTML(display.cut)}</dd></div>
               </dl>
-              ${diamondReports(product, display)}
+              ${diamondReports(product, display)}`}
               <form class="piece-form">
-                ${diamondControls(selected)}
-                ${metalControl(selected)}
-                ${sizeControl(product)}
+                ${product.family ? '<div class="stock-choices"></div>' : diamondControls(selected) + metalControl(selected) + sizeControl(product)}
                 <button class="solid-button" type="submit" value="bag">${t('Add to Bag')}</button>
                 <button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>
-                ${materialNote(product)}
+                ${product.family ? '' : materialNote(product)}
               </form>
               <button type="button" class="ask-advisor" aria-haspopup="dialog">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
@@ -682,6 +1155,7 @@
         </div>
       </section>`;
 
+    if (product.family) return bindStock(outlet, product, false, parameters);
     const gallery = outlet.querySelector('.piece-gallery');
     const stage = gallery.querySelector('.piece-stage');
     const views = [...stage.querySelectorAll('[data-gallery-view]')];
@@ -883,10 +1357,10 @@
 
   function openAdvisor(product, size) {
     const display = productText(product);
-    const link = new URL(pieceURL(product), location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
-    const specs = [display.weight, grade(product), t(product.metal)];
+    const link = new URL(product.quote ? quoteURL(productById.get(product.id), product) : pieceURL(product), location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
+    const specs = [display.weight, grade(product), display.metal, measurement(product)].filter(Boolean);
     if (size) specs.push(`${t(product.sizeLabel)} ${formatSize(size)}`);
-    const draft = [t('Hello! I have a question about this piece.'), display.name, specs.join(' · '), link, ''].join('\n');
+    const draft = [product.quote ? local('Hello! Could you confirm the price for a custom order?', 'Здравствуйте! Подскажите, пожалуйста, стоимость изготовления по моим параметрам.') : t('Hello! I have a question about this piece.'), display.name, specs.join(' · '), link, ''].join('\n');
     const dialog = openDialog('advisor', 'advisor-dialog', t('Ask an advisor'), `
       <div class="quick-piece">
         <img src="${escapeHTML(product.image)}" alt="" width="96" height="96">
@@ -1030,20 +1504,20 @@
     if (!product) return;
     let selected = product;
     const { name, image } = productText(product);
-    const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.sizePrompt || 'Choose metal'), `
+    const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.family ? 'Add to Bag' : product.sizePrompt || 'Choose metal'), `
       <div class="quick-piece">
-        <img src="${escapeHTML(image)}" alt="" width="96" height="96">
-        <div><p>${escapeHTML(name)}</p><p>${escapeHTML(productText(product).weight)}</p><p data-diamond-grade>${escapeHTML(grade(product))}</p>
+        <img data-stock-photo src="${escapeHTML(image)}" alt="" width="96" height="96">
+        <div><p>${escapeHTML(name)}</p><p class="piece-weight">${escapeHTML(productText(product).weight)}</p>${product.family ? '' : `<p data-diamond-grade>${escapeHTML(grade(product))}</p>`}
           <p class="piece-price" aria-live="polite">${price(product, true)}</p></div>
       </div>
+      ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
       <form class="piece-form">
-        ${diamondControls(product)}
-        ${metalControl(product)}
-        ${sizeControl(product)}
+        ${product.family ? '<div class="stock-choices"></div>' : diamondControls(product) + metalControl(product) + sizeControl(product)}
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
-        ${materialNote(product)}
+        ${product.family ? '' : materialNote(product)}
       </form>`);
     const form = dialog.querySelector('form');
+    if (product.family) return bindStock(dialog, product, true);
     bindOptions(dialog, product, (chosen, repaint) => {
       if (selected.metal !== chosen.metal) {
         rememberMetal(chosen);
@@ -1115,9 +1589,9 @@
       ['Cut', ({ display }) => display.cut],
       ['Diamond Origin', ({ display }) => display.origin],
       ['Carat weight', ({ display }) => display.weight],
-      ['Color & clarity', ({ product }) => grade(product)],
+      ['Color & clarity', ({ product }) => product.family ? '—' : grade(product)],
       ['Metal', ({ display }) => display.metal],
-      ['Size', ({ product }) => lengthRange(product) || (product.sizes.length
+      ['Size', ({ product }) => measurement(product) || lengthRange(product) || (product.sizes.length
         ? `${t(product.sizeLabel)} ${formatSize(product.sizes[0])}–${formatSize(product.sizes.at(-1))}`
         : t('One size'))]
     ];
@@ -1129,9 +1603,9 @@
             ${escapeHTML(display.name)}
           </a></th>`).join('')}</tr></thead>
         <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${t(label)}</th>
-          ${pieces.map(piece => `<td>${escapeHTML(value(piece))}</td>`).join('')}</tr>`).join('')}</tbody>
+          ${pieces.map(piece => `<td>${escapeHTML(value(piece) || '—')}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
-      ${demoNotice()}
+      ${items.some(p => !p.family) ? demoNotice() : ''}
     `);
     previewList(dialog, items, 'thead img');
     dialog.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
@@ -1161,7 +1635,8 @@
     function suggest() {
       const query = input.value.trim();
       const finish = searchMetal(query);
-      const results = query ? products.map(product => preferredVariant(product, finish)).filter(product => matchesSearch(product, query)) : [];
+      const results = query ? onePerModel(products.map(product => preferredVariant(product, finish)).filter(product => matchesSearch(product, query))) : [];
+      dialog.querySelector('.demo-specs').hidden = !results.some(p => !p.family);
       status.textContent = !query ? t('Browse by collection') : results.length ? countLabel('matches', results.length) : t('No pieces found. Try a different name, cut or metal.');
       suggestions.innerHTML = query ? results.slice(0, 5).map(product => {
         const { name, weight, metal } = productText(product);
@@ -1174,7 +1649,7 @@
           </span>
         </a></li>`;
       }).join('')
-        : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a></li>`).join('');
+        : categories.map(category => `<li><a href="${categoryURL(category.id)}${product.family ? '&stock=1' : ''}">${escapeHTML(t(category.label))}</a></li>`).join('');
       previewList(suggestions, results, '.search-piece img');
     }
 
@@ -1451,16 +1926,20 @@
       const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity));
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
-        return { id: piece.id, name: piece.name, origin: piece.origin, weight: piece.weight,
-          metal: piece.metal, grade: grade(piece), size: piece.sizeLabel ? piece.sizeLabel + ' ' + item.size : item.size,
+        return { id: piece.id, name: piece.name, origin: piece.origin || "—", weight: piece.weight, currency: piece.currency || "USD",
+          metal: piece.family ? productText(piece).metal : piece.metal, grade: grade(piece), size: measurement(piece) || (piece.sizeLabel ? piece.sizeLabel + ' ' + item.size : item.size),
           quantity: item.quantity, price: piece.price };
       });
-      const subtotal = bag.reduce((total, item, index) => total + pieces[index].price * item.quantity, 0);
+      const totals = new Map();
+      pieces.forEach(({price, currency = 'USD'}, index) => {
+        totals.set(currency, (totals.get(currency) || 0) + price * bag[index].quantity);
+      });
+      const subtotal = [...totals].map(([unit, amount]) => formatMoney(amount, true, unit)).join(' + ');
       contents.innerHTML = `
         <ul class="bag-list">${bag.map((item, index) => {
           const product = pieces[index];
           const { name, metal } = productText(product);
-          const size = product.category === 'rings' || product.category === 'eternity-bands'
+          const size = product.family ? (product.measure === '?' ? '' : measurement(product)) : product.category === 'rings' || product.category === 'eternity-bands'
             ? t('Size {size} US', { size: formatSize(item.size) })
             : formatSize(item.size);
           return `<li class="bag-item">
@@ -1469,7 +1948,7 @@
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${pieceURL(product)}">${escapeHTML(name)}</a>`}
               <p>${escapeHTML(productText(product).weight)}</p>
               <p>${escapeHTML(metal)} · ${escapeHTML(grade(product))}</p>
-              <p>${escapeHTML(size)}${checkout ? ` · ${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
+              <p>${escapeHTML(size)}${checkout ? `${size ? ' · ' : ''}${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
               ${checkout ? '' : `<div class="bag-quantity" role="group" aria-label="${escapeHTML(t('Quantity: {name}', { name }))}">
                 <button type="button" data-action="less" data-line="${index}" aria-label="${t('Decrease quantity')}">−</button>
                 <span>${item.quantity}</span>
@@ -1477,7 +1956,7 @@
               </div>`}
             </div>
             <div class="bag-item-price">
-              <p>${formatMoney(product.price * item.quantity)}</p>
+              <p>${formatMoney(product.price * item.quantity, false, product.currency)}</p>
               ${checkout ? '' : `<button type="button" class="link-line" data-action="remove" data-line="${index}" aria-label="${escapeHTML(t('Remove {name}', { name }))}">${t('Remove')}</button>`}
             </div>
           </li>`;
@@ -1490,9 +1969,9 @@
           <button type="button" class="link-line" data-action="checkout">${t('Edit details')}</button>
         </section>` : ''}
         <div class="bag-footer">
-          ${demoNotice()}
+          ${pieces.some(p => !p.family) ? demoNotice() : ''}
           <div class="bag-subtotal" aria-live="polite">
-            <span>${t(checkout ? 'Items subtotal' : 'Subtotal')}</span><strong>${formatMoney(subtotal, true)}</strong>
+            <span>${t(checkout ? 'Items subtotal' : 'Subtotal')}</span><strong>${subtotal}</strong>
           </div>
           ${checkout ? `<p class="prototype-note">${t('Delivery is not included in this amount.')}</p>
             <section class="checkout-notice">

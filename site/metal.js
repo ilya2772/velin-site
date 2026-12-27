@@ -28,7 +28,7 @@
 
   function variant(product, choice) {
     const base = product.original ?? product;
-    if (!options.includes(choice) || choice === base.metal) return base;
+    if (base.family || !options.includes(choice) || choice === base.metal) return base;
     const adjustment = settingCost(base, choice) - settingCost(base, base.metal);
     return { ...base, original: base, metal: choice, price: base.price + adjustment };
   }

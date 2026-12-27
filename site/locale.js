@@ -2,6 +2,10 @@
   'use strict';
 
   const russian = {
+    "Check": "Уточнить",
+    "Asscher": "Ашер", "Princess": "Принцесса", "Heart": "Сердце",
+    "Emerald & Round": "Изумрудная и круглая", "Pear & Round": "Груша и круглая",
+    "Baguette & Round": "Багет и круглая",
     "Bespoke order": "Индивидуальный заказ",
     "No charge or shipment. Your bag is unchanged.": "Списания и отправки товара нет. Товары остались в корзине.",
     "On success, your order, contact details and address will be sent to the seller via Telegram. Use sample data only.": "После успешной симуляции продавец получит состав заказа, контакты и адрес в Telegram. Используйте только тестовые данные.",
@@ -602,6 +606,8 @@
       code: new Intl.NumberFormat(tag, { ...moneyOptions, currencyDisplay: 'code' })
     }];
   }));
+  const euro = Object.fromEntries(['en','ru'].map(lang => [lang, new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US',
+    { ...moneyOptions, currency: 'EUR', currencyDisplay: 'narrowSymbol' })]));
   const russianPlural = new Intl.PluralRules('ru-RU');
   const countForms = {
     pieces: { en: ['piece', 'pieces'], ru: { one: 'изделие', few: 'изделия', many: 'изделий', other: 'изделия' } },
@@ -631,6 +637,14 @@
   }
 
   function productText(product, language = locale) {
+    if (product.family) {
+      const ru = language === 'ru';
+      const name = ru ? product.ru : product.name;
+      const tone = { White: 'белый', Yellow: 'жёлтый', Rose: 'розовый' }[product.tone];
+      const metal = tone ? (ru ? 'Серебро · ' + tone + ' тон' : 'Silver · ' + product.tone + ' tone') : t(product.metal, {}, language);
+      const cut = product.cut === 'Check' && !ru ? 'On request' : t(product.cut, {}, language);
+      return { ...product, name, alt: name, metal, cut, weight: ru ? String(product.ct).replace('.', ',') + ' кар. всего' : product.weight };
+    }
     if (language !== 'ru') return { ...product, metal: t(product.metal, {}, language) };
     return {
       ...product,
@@ -666,6 +680,6 @@
 
   window.VelinLocale = {
     t, getLocale: () => locale, setLocale, productText, formatSize, countLabel,
-    formatMoney: (amount, withCode = false) => currency[locale][withCode ? 'code' : 'symbol'].format(amount)
+    formatMoney: (amount, withCode = false, unit = 'USD') => unit === 'EUR' ? euro[locale].format(amount) : currency[locale][withCode ? 'code' : 'symbol'].format(amount)
   };
 })();

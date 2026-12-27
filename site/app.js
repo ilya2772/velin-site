@@ -699,7 +699,7 @@
     'emerald-solitaire', 'emerald-eternity', 'emerald-tennis', 'emerald-studs'
   ];
   const selected = picks.map(id => products.find(product => product.id === id)).filter(Boolean);
-  const remaining = products.filter(product => !product.newArrival && !picks.includes(product.id));
+  const remaining = products.filter(product => !product.family && !product.newArrival && !picks.includes(product.id));
   const arrivalPicks = [
     'round-diamond-pendant', 'pave-huggie-hoops', 'marquise-diamond-ring', 'diamond-cuff',
     'pear-diamond-drops', 'diamond-riviere-necklace', 'baguette-eternity-band', 'bezel-diamond-bracelet'
