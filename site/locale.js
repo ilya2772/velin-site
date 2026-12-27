@@ -636,16 +636,42 @@
     return Object.keys(variables).length ? text.replace(/\{(\w+)\}/g, (token, key) => variables[key] ?? token) : text;
   }
 
+  // Keep sub-carat stones separate from the one-carat group.
+  const caratBand = ct => ct < 1 ? 0 : Math.round(ct);
+  function roundedCarats(text) {
+    return text.replace(/\d+(?:[.,]\d+)?(?=\s+(?:ct\b|кар\.))/g, value => {
+      const ct = Number(value.replace(',', '.'));
+      if (ct > 0 && ct < 1) return '< 1';
+      return (Number.isInteger(ct) ? '' : '≈ ') + caratBand(ct);
+    });
+  }
+
+  function exactWeight(product, language = locale) {
+    if (language !== 'ru') return product.weight;
+    return product.weight
+      .replace(/(\d)\.(\d)/g, '$1,$2')
+      .replaceAll(' ct', ' кар.')
+      .replaceAll(' in', ' дюйм.')
+      .replaceAll(' center stone', ' · центральный камень')
+      .replaceAll(' total per pair', ' на пару')
+      .replaceAll(' total at ', ' при длине ')
+      .replaceAll(' total', ' всего')
+      .replaceAll(' each', ' каждый')
+      .replaceAll(' per stone on average', ' в среднем на камень');
+  }
+
   function productText(product, language = locale) {
+    const exact = exactWeight(product, language);
+    const weight = product.quote ? exact : roundedCarats(exact);
     if (product.family) {
       const ru = language === 'ru';
       const name = ru ? product.ru : product.name;
       const tone = { White: 'белый', Yellow: 'жёлтый', Rose: 'розовый' }[product.tone];
       const metal = tone ? (ru ? 'Серебро · ' + tone + ' тон' : 'Silver · ' + product.tone + ' tone') : t(product.metal, {}, language);
       const cut = product.cut === 'Check' && !ru ? 'On request' : t(product.cut, {}, language);
-      return { ...product, name, alt: name, metal, cut, weight: ru ? String(product.ct).replace('.', ',') + ' кар. всего' : product.weight };
+      return { ...product, name, alt: name, metal, cut, weight };
     }
-    if (language !== 'ru') return { ...product, metal: t(product.metal, {}, language) };
+    if (language !== 'ru') return { ...product, weight, metal: t(product.metal, {}, language) };
     return {
       ...product,
       ...russianProducts[product.id],
@@ -653,16 +679,7 @@
       cut: t(product.cut, {}, language),
       color: t(product.color, {}, language),
       metal: t(product.metal, {}, language),
-      weight: product.weight
-        .replace(/(\d)\.(\d)/g, '$1,$2')
-        .replaceAll(' ct', ' кар.')
-        .replaceAll(' in', ' дюйм.')
-        .replaceAll(' center stone', ' · центральный камень')
-        .replaceAll(' total per pair', ' на пару')
-        .replaceAll(' total at ', ' при длине ')
-        .replaceAll(' total', ' всего')
-        .replaceAll(' each', ' каждый')
-        .replaceAll(' per stone on average', ' в среднем на камень')
+      weight
     };
   }
 
@@ -679,7 +696,7 @@
   }
 
   window.VelinLocale = {
-    t, getLocale: () => locale, setLocale, productText, formatSize, countLabel,
+    t, getLocale: () => locale, setLocale, productText, formatSize, countLabel, caratBand, roundedCarats, exactWeight,
     formatMoney: (amount, withCode = false, unit = 'USD') => unit === 'EUR' ? euro[locale].format(amount) : currency[locale][withCode ? 'code' : 'symbol'].format(amount)
   };
 })();

@@ -2,7 +2,7 @@
   'use strict';
 
   const { brand, products, categories, ringSizes, braceletSizes, usDiameters } = window.VelinData;
-  const { t, getLocale, productText, formatSize, formatMoney, countLabel } = window.VelinLocale;
+  const { t, getLocale, productText, formatSize, formatMoney, countLabel, caratBand, roundedCarats, exactWeight } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
   const price = (product, withCode = false) => formatMoney(product.price, withCode, product.currency);
@@ -110,7 +110,7 @@
   function stockSpec(p) {
     const display = productText(p);
     const isRing = ['rings', 'eternity-bands'].includes(p.category);
-    const dimensions = p.diameter && numberText(p.diameter)
+    const dimensions = p.diameter && roundedCarats(numberText(p.diameter))
       .replaceAll(/(\d)\.(?=\d)/g, '$1' + local('.', ','))
       .replace(' mm', local(' mm', ' мм')).replace(' ct', local(' ct', ' кар.'))
       .replace(/ pcs?$/, local(' pcs', ' шт.'));
@@ -226,7 +226,8 @@
     </div>`;
   }
 
-  const caratLabel = ct => numberText(ct) + local(' ct', ' кар.');
+  const exactCaratLabel = ct => numberText(ct) + local(' ct', ' кар.');
+  const caratLabel = ct => roundedCarats(exactCaratLabel(ct));
 
   function metalGroups(product, materials) {
     const groups = [
@@ -267,28 +268,31 @@
     const {measure, ct} = dimensions;
     const custom = customOrder(p, dimensions);
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
-    // Prices belong to SKUs. A different fit never selects a different SKU.
+    // Offers are sorted by price. Show the selected SKU or the cheapest in each band.
     const groups = new Map();
     for (const offer of material) {
-      if (!groups.has(offer.ct)) groups.set(offer.ct, []);
-      groups.get(offer.ct).push(offer);
+      const band = caratBand(offer.ct);
+      if (!groups.has(band)) groups.set(band, []);
+      groups.get(band).push(offer);
     }
-    const matches = groups.get(ct) || [];
+    // A custom weight can round to a stocked band without matching any SKU.
+    const selectedBand = ct === p.ct ? caratBand(ct) : null;
+    const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
     const visible = expanded ? available : available.slice(0, 4);
     // Keep the selected weight on screen even when it falls beyond the first four.
-    if (!expanded && matches.length && !visible.includes(ct)) visible[visible.length - 1] = ct;
-    const weights = visible.map(weight => {
-      const items = groups.get(weight);
+    if (!expanded && matches.length && !visible.includes(selectedBand)) visible[visible.length - 1] = selectedBand;
+    const weights = visible.map(band => {
+      const items = groups.get(band);
       const offer = items.includes(p) ? p : items[0];
-      return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${weight === ct}">
-        ${weightSample(offer)}<span>${caratLabel(weight)}</span>
+      return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${band === selectedBand}">
+        ${weightSample(offer)}<span>${escapeHTML(caratLabel(offer.ct))}</span>
         <span class="weight-price">${price(offer)}</span></button>`;
     });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
-      <summary>${local('References at', 'Артикулы с весом')} ${caratLabel(ct)} (${matches.length})</summary>
+      <summary>${local('References and exact weights', 'Артикулы и точный вес')} (${matches.length})</summary>
       ${matches.map(o => `<button type="button" data-tennis-sku="${o.sku}" aria-pressed="${p === o}">
-        <span>${local('Ref.', 'Арт.')} ${o.sku}</span><span>${caratLabel(o.ct)}</span>
+        <span>${local('Ref.', 'Арт.')} ${o.sku}</span><span>${exactCaratLabel(o.ct)}</span>
         <span>${price(o)}</span></button>`).join('')}
     </details>` : '';
     const subtitle = custom ? local('Made to order', 'Индивидуальный заказ') : local('Ref. ', 'Арт. ') + p.sku;
@@ -301,11 +305,11 @@
       ${available.length > 4 ? `<button type="button" class="tennis-link" data-more-weights aria-expanded="${expanded}">
         ${expanded ? local('Show less', 'Свернуть') : local('All weights', 'Все варианты веса') + ' (' + available.length + ')'}</button>` : ''}
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
-        <div><span>${[size, caratLabel(ct)].filter(Boolean).join(' · ')}</span>
+        <div><span>${escapeHTML([size, ct === p.ct ? caratLabel(ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
         <small>${subtitle}</small></div>
       </div>
       ${references}
-      ${custom ? `<button type="button" class="tennis-link" data-standard>${base.join(' · ')}</button>` : ''}
+      ${custom ? `<button type="button" class="tennis-link" data-standard>${escapeHTML(base.join(' · '))}</button>` : ''}
     </div>`;
   }
 
@@ -1446,7 +1450,7 @@
     const ring = ringCategory(product);
     const target = product.family ? selectionURL(base, customSize ? {ct:product.ct} : product) : pieceURL(product);
     const link = new URL(target, location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
-    const specs = [!customWeight && display.weight, grade(product), display.metal, !customSize && measurement(product)].filter(Boolean);
+    const specs = [!customWeight && exactWeight(product), grade(product), display.metal, !customSize && measurement(product)].filter(Boolean);
     if (size) specs.push(sizeGrid(product) ? measurement({...product, measure:size}) : `${t(product.sizeLabel)} ${formatSize(size)}`);
     const greeting = customWeight ? local('Hello! I would like to request a different carat weight.', 'Здравствуйте! Хочу заказать изделие с другим весом камней.') :
       customSize && ring ? local('Hello! I would like to order this ring in a custom size.', 'Здравствуйте! Хочу заказать это кольцо по индивидуальным меркам.') :
@@ -1466,7 +1470,7 @@
       </div>
       <div class="enquiry-form">
         <label>${customWeight ? local('Preferred weight in carats', 'Желаемый вес в каратах') : customSize ? prompt : t('Your question')}
-          <textarea rows="4" maxlength="600" placeholder="${customWeight ? caratLabel(2.5) : customSize ? example : t('Is this piece in stock?')}"></textarea>
+          <textarea rows="4" maxlength="600" placeholder="${customWeight ? exactCaratLabel(2.5) : customSize ? example : t('Is this piece in stock?')}"></textarea>
         </label>
         <p class="prototype-note">${t('The message includes the piece, selected options and a link.')}</p>
         <a class="solid-button" data-telegram target="_blank" rel="noopener noreferrer">${t('Open Telegram')}</a>
@@ -2053,7 +2057,7 @@
             <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${escapeHTML(url)}">${escapeHTML(name)}</a>`}
-              <p>${escapeHTML(productText(product).weight)}</p>
+              <p>${escapeHTML(checkout ? exactWeight(product) : productText(product).weight)}</p>
               <p>${escapeHTML(metal)} · ${escapeHTML(grade(product))}</p>
               <p>${escapeHTML(size)}${checkout ? `${size ? ' · ' : ''}${escapeHTML(countLabel('units', item.quantity))}` : ''}</p>
               ${checkout ? '' : `<div class="bag-quantity" role="group" aria-label="${escapeHTML(t('Quantity: {name}', { name }))}">

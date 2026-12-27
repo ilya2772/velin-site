@@ -2,6 +2,7 @@
   'use strict';
 
   const t = window.VelinLocale?.t ?? (text => text);
+  const roundedCarats = window.VelinLocale?.roundedCarats ?? (text => text);
 
   const designs = [
     { src: 'images/ring-showcase-cognac-angle.webp', title: 'The Cognac Oval', spec: '5.02 ct oval diamond · 18k rose gold' },
@@ -23,7 +24,7 @@
   }
 
   function labels(key) {
-    return designs.map((design, index) => `<span aria-hidden="${index !== 0}">${t(design[key])}</span>`).join('');
+    return designs.map((design, index) => `<span aria-hidden="${index !== 0}">${roundedCarats(t(design[key]))}</span>`).join('');
   }
 
   function mount(outlet) {
