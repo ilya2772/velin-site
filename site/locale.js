@@ -636,11 +636,9 @@
     return Object.keys(variables).length ? text.replace(/\{(\w+)\}/g, (token, key) => variables[key] ?? token) : text;
   }
 
-  const subCarat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const subCarat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
   function caratBand(ct) {
-    if (ct >= 1) return String(Math.round(ct));
-    const rounded = subCarat.format(ct);
-    return rounded === '1.00' ? '1' : rounded;
+    return ct < 1 ? subCarat.format(ct) : String(Math.round(ct));
   }
   function roundedCarats(text) {
     return text.replace(/\d+(?:[.,]\d+)?(?=\s+(?:ct\b|кар\.))/g, value => {
