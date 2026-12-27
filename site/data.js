@@ -1,10 +1,16 @@
 (() => {
   'use strict';
 
-  const ringSizes = ['4', '4.5', '5', '5.5', '6', '6.5', '7', '7.5', '8', '8.5', '9'];
-  const braceletSizes = ['6 in', '6.5 in', '7 in', '7.5 in', '8 in'];
+  // Approximate inside diameters from the original US size guide, in mm.
+  const usDiameters = {
+    '4': '14.9', '4.5': '15.3', '5': '15.7', '5.5': '16.1', '6': '16.5', '6.5': '16.9',
+    '7': '17.3', '7.5': '17.7', '8': '18.1', '8.5': '18.5', '9': '18.9'
+  };
+  const halfSteps = start => Array.from({length: (20 - start) * 2 + 1}, (_, i) => String(start + i / 2));
+  const ringSizes = halfSteps(15);
+  const braceletSizes = halfSteps(16);
   const necklaceSizes = ['16 in', '18 in'];
-  const ringSizing = { sizes: ringSizes, sizeLabel: 'Ring size (US)', sizePrompt: 'Choose a size' };
+  const ringSizing = { sizes: ringSizes, sizeLabel: 'Diameter, mm', sizePrompt: 'Choose a size' };
   const lengthSizing = { sizeLabel: 'Length', sizePrompt: 'Choose a length' };
   const braceletSizing = { sizes: braceletSizes, ...lengthSizing };
   const oneSize = { sizes: [], sizeLabel: '', sizePrompt: '' };
@@ -222,5 +228,5 @@
     { id: 'hoops-drops', label: 'Hoops & Drops', image: 'images/oval-diamond-hoops.webp', alt: 'Slim oval diamond hoops in white gold', description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
   ];
 
-  window.VelinData = { brand: 'Ice Cult', seasonSnow: true, products, categories };
+  window.VelinData = { brand: 'Ice Cult', seasonSnow: true, products, categories, ringSizes, braceletSizes, usDiameters };
 })();

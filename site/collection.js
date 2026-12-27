@@ -540,6 +540,8 @@
   "three-row-emerald-studs-white": "images/studio-three-row-emerald-studs-white.webp"
 };
   const items = [];
+  // Keep the supplier's US size alongside its diameter without rounding to a preset.
+  const { usDiameters } = window.VelinData;
   for (const [family, {name, ru, category, offers}] of Object.entries(collection)) {
     for (const offer of offers) {
       const tone = offer.metal.split(' ')[1]?.toLowerCase();
@@ -550,6 +552,8 @@
       }
       items.push({
         ...offer, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
+        ...((category === 'rings' || category === 'eternity-bands') && offer.measure !== '?'
+          ? { usSize: offer.measure, measure: usDiameters[offer.measure] || '?' } : {}),
         currency: 'EUR', weight: offer.ct + ' ct total', sizes: [], sizeLabel: '', sizePrompt: '',
         origin: offer.metal === 'Silver' ? '' : 'Lab-Grown Diamond', color: '', clarity: '', description: ''
       });

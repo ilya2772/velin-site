@@ -751,13 +751,6 @@ select {
 .gallery-scale, .material-note { color: var(--muted); font-size: .82rem; line-height: 1.45; }
 .gallery-scale { margin-top: .8rem; }
 
-.size-control.ring-control {
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  row-gap: 0;
-}
-.ring-control select { grid-column: 1 / -1; width: 100%; }
 .size-guide-link {
   min-height: 44px;
   padding: 0;
@@ -1198,4 +1191,77 @@ input[type=search] { appearance: none; }
 @media (max-width: 400px) {
   .tennis-metals {gap: .4rem}
   .tennis-metals button {width: 2.55rem}
+}
+
+/* Classic tennis bracelet */
+.stock-choices:has(.tennis-picker) { gap: .65rem; }
+.stock-layout .piece-form:has(.tennis-picker) { margin-top: .75rem; }
+.tennis-picker, .size-picker { min-width: 0; font-size: .94rem; font-variant-numeric: tabular-nums; }
+.tennis-picker button, .size-picker button { background: transparent; padding: 0; border: 0; min-height: 2.75rem; }
+.tennis-row, .tennis-total, .tennis-references button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+}
+.tennis-link { color: var(--muted); font-size: .83rem; text-decoration: underline; text-underline-offset: .24em; }
+.size-grid, .size-grid > div, .tennis-weights {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(.3rem, .6vw, .5rem);
+}
+.tennis-weights { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+.size-grid > div { grid-auto-flow: column; }
+.tennis-picker .size-grid { margin-bottom: .65rem; }
+.size-grid label { position: relative; display: grid; place-items: center; cursor: pointer; }
+.size-grid label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.size-picker .size-guide-link { color: var(--muted); }
+.size-grid :is(button, label), .tennis-weights button {
+  min-width: 0;
+  border: 1px solid #c9bfb1;
+  transition: color 160ms, background-color 160ms, border-color 160ms;
+}
+.size-grid :is(button, label) { min-height: 3rem; font-size: 1rem; }
+.size-grid :is(button[aria-pressed=true], label:has(:checked)) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.tennis-weights button {
+  display: grid;
+  align-content: center;
+  gap: .4rem;
+  padding-bottom: .55rem;
+  font-size: clamp(.81rem, 1.15vw, .94rem);
+}
+.tennis-weights button:not(:has(img)) { padding-bottom: 0; }
+.tennis-weights button[aria-pressed=true] { background: var(--control-active); border-color: var(--ink); outline: 1px solid var(--ink); outline-offset: -2px; }
+.tennis-sample { position: relative; overflow: hidden; height: 2.75rem; mix-blend-mode: multiply; }
+.tennis-sample img {
+  position: absolute;
+  width: 27rem;
+  max-width: none;
+  height: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -62.5%);
+}
+.tennis-picker .stock-range { margin: 0; }
+.tennis-total { border-top: 1px solid var(--line); margin-top: 1.3rem; padding-top: 1.15rem; font-size: 1.03rem; }
+[data-more-weights] + .tennis-total { margin-top: .25rem; }
+.tennis-total .piece-price { margin: 0; font: 400 1.5rem/1.3 var(--serif); }
+.tennis-total small { display: block; color: var(--muted); margin-top: .24rem; font-size: .81rem; }
+.tennis-references summary { min-height: 2.75rem; padding: .8rem 0 .45rem; }
+.tennis-references button { width: 100%; padding-inline: .3rem; border-bottom: 1px solid var(--line); color: var(--ink); }
+.tennis-references button[aria-pressed=true] { background: var(--control-active); font-weight: 600; }
+@media (hover: hover) {
+  .tennis-link:hover { color: var(--ink); }
+  .tennis-picker button:hover, .size-grid :is(button, label):hover { border-color: var(--ink); }
+}
+@media (max-width: 1000px) {
+  .size-grid :is(button, label) { min-height: 2.75rem; font-size: .94rem; }
+  .tennis-sample { height: 2.4rem; }
+  .tennis-sample img { width: 24rem; }
+  .tennis-total { font-size: .94rem; }
+  .tennis-total .piece-price { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tennis-picker button { transition: none; }
 }
