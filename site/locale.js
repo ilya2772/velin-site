@@ -636,13 +636,12 @@
     return Object.keys(variables).length ? text.replace(/\{(\w+)\}/g, (token, key) => variables[key] ?? token) : text;
   }
 
-  // Keep sub-carat stones separate from the one-carat group.
-  const caratBand = ct => ct < 1 ? 0 : Math.round(ct);
+  // Each distinct weight below one carat has its own option.
+  const caratBand = ct => ct < 1 ? ct : Math.round(ct);
   function roundedCarats(text) {
     return text.replace(/\d+(?:[.,]\d+)?(?=\s+(?:ct\b|кар\.))/g, value => {
       const ct = Number(value.replace(',', '.'));
-      if (ct > 0 && ct < 1) return '< 1';
-      return String(caratBand(ct));
+      return ct < 1 ? value : String(caratBand(ct));
     });
   }
 
