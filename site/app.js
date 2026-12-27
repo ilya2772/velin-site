@@ -59,16 +59,16 @@
 
   const openingStories = [
     {
-      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-model-opening-yellow-bracelets.webp',
-      cognac: 'images/hero-model-opening-cognac-bracelets.webp', tennis: 'images/hero-model-opening-blue-bracelets.webp'
+      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
+      cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
-      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-model-opening-yellow-studs.webp',
-      cognac: 'images/hero-model-opening-cognac-studs.webp', tennis: 'images/hero-model-opening-blue-studs.webp'
+      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-opening-yellow-studs.webp',
+      cognac: 'images/hero-opening-cognac-studs.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
-      title: 'Rings', category: 'rings', image: 'images/hero-model-yellow-rings-white.webp',
-      cognac: 'images/hero-model-cognac-rings-card.webp', tennis: 'images/hero-model-slate-rings-blue.webp'
+      title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
+      cognac: 'images/hero-cognac-rings-card.webp?v=2', tennis: 'images/hero-slate-rings-blue.webp'
     }
   ];
 
@@ -79,7 +79,7 @@
         ['All Jewellery', '#/shop'],
         ...categories.map(item => [item.label, categoryURL(item.id)])
       ],
-      feature: ['Diamond Rings', categoryURL('rings'), cognacCampaign.image, cognacCampaign.alt]
+      feature: ['Diamond Rings', categoryURL('rings'), cognacStudio.image, cognacStudio.alt]
     },
     diamonds: {
       label: 'Diamonds',
@@ -1023,7 +1023,7 @@
           <h2 id="brand-story-title">${wordmark}</h2>
           <p class="brand-story-lede">${escapeHTML(t('We start with the diamond.'))}</p>
           <p>${escapeHTML(t('Our collection brings together natural and lab-grown diamonds in gold and platinum. The stone sets the proportions. Tapered baguettes frame a cognac oval in rose gold, while a slender platinum band leaves the clean outline of an emerald-cut solitaire in view.'))}</p>
-          <p>${escapeHTML(t('See how each piece sits on the hand, wrist, ear or neckline. Open a studio view for a closer look at the setting.'))}</p>
+          <p>${escapeHTML(t('We show each piece in the studio and as it’s worn, so you can see the details up close and judge the scale on the hand, wrist, ear or neckline.'))}</p>
           <div class="brand-story-actions">
             <a class="link-line" href="${aboutURL}">${escapeHTML(t('More about {brand}', { brand }))}</a>
             <a class="link-line" href="#/shop">${escapeHTML(t('Explore the collection'))}</a>
@@ -1087,7 +1087,7 @@
         <div class="jewellery-guide-questions">
           <details open>
             <summary>${t('How can I judge the size of a piece?')}</summary>
-            <p>${t('Start with the model to see how the piece sits. Where available, choose Studio for a closer look at the setting.')}</p>
+            <p>${t('Switch from Studio to On body on the product page. The studio view shows the setting up close. The worn view gives you a sense of the diamond’s scale on a hand, wrist, ear or neckline.')}</p>
           </details>
           <details>
             <summary>${t('What’s the difference between full and half-eternity bands?')}</summary>
@@ -1599,7 +1599,7 @@
           'Both are part of the collection, and the origin of each diamond is listed alongside its cut, carat weight and metal. You can compare pieces by origin or start with a shape you like and look at the different settings around it. The studio views make it easier to see the details that distinguish one piece from another.'
         ]],
         ['at-human-scale', 'Jewellery at human scale', [
-          'Each piece is shown on a model. Compare a close-fitting hoop with a short drop, or see how a pendant sits at the collarbone. For pieces with a studio view, you can also examine the setting up close.'
+          'Every piece has a studio photograph and a worn view. Look closely at the prongs and the shape of the band, then see how the ring sits on a finger. Compare two chain lengths against a neckline, or look at how a close-fitting hoop and a short drop frame the ear. We want you to be able to picture the piece on yourself before you choose it.'
         ]]
       ],
       spreads: {

@@ -76,7 +76,7 @@
   }
   const comparison = new Set();
 
-  // Each entry in a family is a complete, priced SKU.
+  // Each entry in a family is a complete, priced SKU with its own photo.
   const tennis = window.VelinTennis;
   const families = new Map();
   for (const product of products) {
@@ -252,7 +252,10 @@
   }
 
   function weightSample(o) {
-    return `<span class="piece-sample"><img alt="" src="${escapeHTML(o.alternate)}"></span>`;
+    // Only the classic gold bracelet has per-diameter 3D renders.
+    const classic = tennis.gold(o);
+    const image = classic ? o.image : o.sourceImage || o.image;
+    return `<span class="${classic ? 'tennis-sample' : 'piece-sample'}"><img alt="" src="${escapeHTML(image)}"></span>`;
   }
 
   function weightHeading(title) {
@@ -323,52 +326,61 @@
     const form = container.querySelector('.piece-form');
     const choices = container.querySelector('.stock-choices');
     const gallery = container.querySelector('[data-stock-views]');
+    const classic = tennis.classic(initial);
     const caption = container.querySelector('[data-tennis-caption]');
-    const exampleNote = container.querySelector('[data-model-example]');
     const remembered = new Map();
-    let studio = false;
+    let sourceView = false;
     let expanded = false;
     const priceElement = container.querySelector('.piece-price');
-    let visual, model;
+    let visual;
     function drawPhoto() {
       const p = current;
       const display = productText(p);
       const img = container.querySelector('[data-stock-photo]');
-      const hasStudio = p.metal !== 'Silver';
-      if (!hasStudio) studio = false;
-      img.dataset.galleryView = studio ? 'studio' : 'on-body';
-      const stage = img.closest('.piece-stage');
-      if (stage) stage.dataset.view = img.dataset.galleryView;
-      img.src = studio ? visual.image : model.alternate;
-      img.alt = [display.name, display.metal, t(studio ? 'Studio' : 'On model'), exactCaratLabel(studio ? (visual.reference || p).ct : model.ct)].join(' · ');
-      if (exampleNote) {
-        exampleNote.hidden = studio || model.ct === dimensions.ct;
-        exampleNote.textContent = exampleNote.hidden ? '' : local('Closest example on the model', 'Ближайший вариант на модели') + ' · ' + exactCaratLabel(model.ct);
-      }
+      const original = p.sourceImage && sourceView;
+      const model = p.sourceImage && !original;
+      const modelTitle = classic ? local('3D model', '3D-модель') : local('AI visualisation', 'ИИ-визуализация');
+      const kind = model ? modelTitle : local('Supplier photo', 'Фото поставщика');
+      img.src = original ? p.sourceImage : visual.image;
+      img.alt = [display.name, display.metal, kind].join(' · ');
+      img.classList.toggle('stock-large', !!model || !!p.tone);
+      img.classList.toggle('stock-source', !model && !p.tone);
       if (caption) {
         const sample = visual.reference;
-        caption.hidden = !studio || !sample;
-        if (!caption.hidden) {
-          const diameter = 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
-          caption.querySelector('strong').textContent = isCustom()
+        const base = isCustom() ? local('Base reference', 'Базовый артикул') : local('Ref.', 'Арт.');
+        const identifier = base + ' ' + p.sku;
+        const diameter = sample && 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
+        let headline, detail;
+        if (model) {
+          headline = isCustom()
             ? local('Sample', 'Образец') + ' ' + diameter + ' · ' + local('Ref. ', 'Арт. ') + sample.sku
             : local('Stone diameter', 'Диаметр камня') + ' ' + diameter;
-          caption.querySelector('span').textContent = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');
+          detail = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');
+        } else {
+          headline = kind + ' · ' + identifier;
+          detail = isCustom() ? local('This photo shows the base piece, before custom changes.',
+            'На фото базовое изделие без индивидуальных изменений.') : '';
+          if (p.tone) detail += local(' The silver setting has not been verified against the gold model.',
+            ' Соответствие закрепки серебряного браслета золотой модели не подтверждено.');
         }
+        caption.querySelector('strong').textContent = headline;
+        caption.querySelector('span').textContent = detail.trim();
+        img.alt += ' · ' + headline;
       }
       if (gallery) {
-        gallery.hidden = !hasStudio;
+        gallery.hidden = !p.sourceImage;
         gallery.querySelectorAll('button').forEach(button => {
-          const detail = button.dataset.stockView === 'studio';
-          button.setAttribute('aria-pressed', String(detail === studio));
-          button.querySelector('img').src = detail ? visual.image : model.alternate;
+          const source = button.dataset.stockView === 'source';
+          button.setAttribute('aria-pressed', String(source === sourceView));
+          if (!source) button.querySelector('span').textContent = modelTitle;
+          if (p.sourceImage) button.querySelector('img').src = source ? p.sourceImage : visual.image;
         });
       }
     }
     gallery?.addEventListener('click', event => {
       const button = event.target.closest('button[data-stock-view]');
       if (!button) return;
-      studio = button.dataset.stockView === 'studio';
+      sourceView = button.dataset.stockView === 'source';
       drawPhoto();
     });
     const mainButton = form.querySelector('button[type=submit]');
@@ -379,19 +391,16 @@
       const selected = withMeasure(current, dimensions.measure);
       if (!isCustom()) return selected;
       return {...selected, ct:dimensions.ct, weight:dimensions.ct + ' ct total',
-        price:null, gross:null, diameter:'', quote:true, image:visual.image,
-        alternate:model.alternate};
+        price:null, gross:null, diameter:'', quote:true, image:visual.image};
     }
     function show(p, requested = {}) {
-      if (dimensions && (dimensions.ct !== (requested.ct ?? p.ct) || current.id !== p.id)) studio = false;
       current = p;
       dimensions = {measure: requested.measure ?? p.measure, ct: requested.ct ?? p.ct};
-      // Only a listed offer can supply a model photograph. Keep custom weights separate.
-      model = dimensions.ct === p.ct ? p : closestOffer(offersFor(p, materialKey(p)), dimensions.ct);
       visual = tennis.view(p, dimensions.ct === p.ct ? p : dimensions);
       if (!isCustom()) remembered.set(materialKey(p), p);
       const selected = selectedProduct();
       const display = productText(selected);
+      if (!p.sourceImage) sourceView = false;
       drawPhoto();
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.textContent = isCustom() ? local('Price on request', 'Цена по запросу') : price(p);
@@ -540,7 +549,7 @@
       form.querySelector('.piece-price').textContent = price(chosen, true);
       if (repaint) {
         container.querySelector('.preview-warning').hidden = true;
-        showMetal(form.querySelector('.piece-sample img'), chosen, true, 192);
+        showMetal(form.querySelector('.piece-sample img'), chosen, false, 192);
       }
       onChange(chosen, repaint);
     }
@@ -562,11 +571,11 @@
   function previewList(container, items, selector, resolution = 160) {
     container.querySelectorAll(selector).forEach((image, index) => {
       const item = items[index];
-      if (!item || (!item.original && !window.VelinMetal.softShadow(item, true))) return;
+      if (!item || (!item.original && !window.VelinMetal.softShadow(item))) return;
       if (image.dataset.finish === item.metal) return;
       const paint = () => {
         const card = image.closest('[data-piece]');
-        if (image.isConnected && (!card || card.dataset.finish === item.metal)) showMetal(image, item, true, resolution);
+        if (image.isConnected && (!card || card.dataset.finish === item.metal)) showMetal(image, item, false, resolution);
       };
       if (image.complete && image.naturalWidth) paint();
       else image.addEventListener('load', paint, { once: true });
@@ -577,7 +586,7 @@
     const source = shelf === 'arrivals' || shelf === 'selected' ? 'data-home-src' : 'src';
     if (shelf !== 'catalog') items = items.map(product => preferredVariant(product));
     return items.map(product => {
-      const { name, alternateAlt, origin, weight, metal } = productText(product);
+      const { name, alt, origin, weight, metal } = productText(product);
       const group = families.get(product.family);
       const available = group?.length;
       const dimension = measurement(product);
@@ -590,7 +599,8 @@
         <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img ${source}="${escapeHTML(product.alternate)}" alt="${escapeHTML(group || product.original ? name + ' · ' + metal : alternateAlt)}" width="640" height="640" loading="lazy" decoding="async">
+            <img class="${product.sourceImage || product.tone ? 'stock-large' : ''}" ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
@@ -610,10 +620,28 @@
   }
 
   function prepareCardImages(container) {
-    for (const card of container.querySelectorAll('[data-piece]')) {
-      if (!card.isConnected) continue;
-      const product = productById.get(card.dataset.piece);
-      if (!product.family) previewList(card, [variant(product, card.dataset.finish)], '.card-image img', 420);
+    for (const alternate of container.querySelectorAll('.card-alternate')) {
+      const link = alternate.closest('a');
+      const card = link.closest('[data-piece]');
+      const current = () => variant(productById.get(card.dataset.piece), card.dataset.finish);
+      if (card.isConnected) previewList(card, [current()], '.card-image img:first-child', 420);
+      function loadAlternate() {
+        if (!alternate.dataset.src) return;
+
+        alternate.addEventListener('load', async () => {
+          const chosen = current();
+          if (chosen.original) await showMetal(alternate, chosen, true, 420);
+          alternate.classList.add('is-ready');
+        }, { once: true });
+        alternate.src = alternate.dataset.src;
+        delete alternate.dataset.src;
+      }
+      link.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') loadAlternate();
+      });
+      link.addEventListener('focus', () => {
+        if (link.matches(':focus-visible')) loadAlternate();
+      });
     }
   }
 
@@ -1023,6 +1051,7 @@
         const cards = document.createElement('template');
         cards.innerHTML = renderCards(missing, 'catalog', allReferences);
         missing.forEach(({id}, i) => cardByProduct.set(id, cards.content.children[i]));
+        prepareCardImages(cards.content);
       }
       grid.replaceChildren(...items.map(product => cardByProduct.get(product.id)));
       previewList(grid, items, '.card-image img:first-child', 420);
@@ -1162,20 +1191,19 @@
         <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><a href="${categoryURL(category.id)}${product.family ? '&stock=1' : ''}">${escapeHTML(t(category.label))}</a><span class="piece-crumb" aria-hidden="true">/</span><span class="piece-crumb" aria-current="page">${escapeHTML(display.name)}</span></nav>
         <div class="piece-layout${product.family ? ' stock-layout' : ''}">
           <div class="piece-gallery">
-            <div class="piece-stage" data-view="on-body">
-              <img class="piece-photo piece-image" ${product.family ? 'data-stock-photo' : ''} data-gallery-view="on-body" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt || display.name)}">
-              ${product.family ? '' : `<img class="piece-photo piece-photo-alternate" data-gallery-view="studio" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}" aria-hidden="true">`}
+            <div class="piece-stage" data-view="studio">
+              <img class="piece-photo piece-image" ${product.family ? 'data-stock-photo' : ''} data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
+              ${product.family ? '' : `<img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">`}
               ${favouriteButton(product)}
-              ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption" hidden><strong></strong><span></span></div>' : ''}
+              ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
             ${product.family ? `<div class="gallery-controls stock-views" data-stock-views hidden role="group" aria-label="${t('Product views')}">
-              <button type="button" data-stock-view="on-body"><img alt=""><span>${t('On model')}</span></button>
-              <button type="button" data-stock-view="studio"><img alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-stock-view="model"><img alt=""><span>${local('AI visualisation', 'ИИ-визуализация')}</span></button>
+              <button type="button" data-stock-view="source"><img alt=""><span>${local('Supplier photo', 'Фото поставщика')}</span></button>
             </div>` : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
-              <button type="button" data-view="on-body" aria-pressed="true"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On model')}</span></button>
-              <button type="button" data-view="studio" aria-pressed="false"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
             </div>`}
-            ${product.family ? '<p class="gallery-scale" data-model-example hidden></p>' : ''}
             ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
           </div>
           <div class="piece-content">
@@ -1254,10 +1282,10 @@
       rememberMetal(chosen);
       if (repaint) for (const image of views) {
         const worn = image.dataset.galleryView === 'on-body';
-        image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On model' : 'Studio')].join(' · ')
+        image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On body' : 'Studio')].join(' · ')
           : worn ? display.alternateAlt : display.alt;
         showMetal(image, chosen, worn);
-        showMetal(viewButtons[worn ? 0 : 1].querySelector('img'), chosen, worn);
+        showMetal(viewButtons[worn ? 1 : 0].querySelector('img'), chosen, worn);
       }
       updateURL();
     });
@@ -1437,7 +1465,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <img src="${escapeHTML(product.alternate)}" alt="" width="96" height="96">
+        <img src="${escapeHTML(product.image)}" alt="" width="96" height="96">
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">
@@ -1548,7 +1576,7 @@
   }
 
   function updateCards(product) {
-    const { name, alternateAlt, metal } = productText(product);
+    const { name, alt, metal } = productText(product);
     for (const card of document.querySelectorAll('[data-piece="' + product.id + '"]')) {
       card.dataset.finish = product.metal;
       card.querySelector('a').href = pieceURL(product);
@@ -1557,21 +1585,24 @@
       spec.children[2]?.remove();
       if (product.original) spec.appendChild(document.createElement('span')).textContent = metal;
       const image = card.querySelector('.card-image img');
-      image.alt = product.original ? name + ' · ' + metal : alternateAlt;
-      showMetal(image, product, true, 420);
+      image.alt = product.original ? name + ' · ' + metal : alt;
+      showMetal(image, product, false, 420);
+      const alternate = card.querySelector('.card-alternate');
+      if (alternate.hasAttribute('src')) showMetal(alternate, product, true, 420);
     }
   }
 
   function quickAdd(product) {
     if (!product) return;
     let selected = product;
-    const { name, alternate: image } = productText(product);
+    const { name, image } = productText(product);
     const dialog = openDialog('quick-add', 'quick-add-dialog', t(product.family ? 'Add to Bag' : product.sizePrompt || 'Choose metal'), `
       <div class="quick-piece">
         <img data-stock-photo src="${escapeHTML(image)}" alt="" width="96" height="96">
         <div><p>${escapeHTML(name)}</p><p class="piece-weight">${escapeHTML(productText(product).metal)}</p>
           <p class="piece-price" aria-live="polite">${price(product, true)}</p></div>
       </div>
+      ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
       <form class="piece-form">
         ${product.family ? '<div class="stock-choices"></div>' : demoControls(product)}
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
@@ -1586,7 +1617,7 @@
         if (!filter) updateCards(preferredVariant(productById.get(chosen.id)));
       }
       selected = chosen;
-      if (repaint) showMetal(dialog.querySelector('.quick-piece img'), chosen, true, 192);
+      if (repaint) showMetal(dialog.querySelector('.quick-piece img'), chosen, false, 192);
     });
     bindSizePicker(form, () => selected);
     form.addEventListener('submit', event => {
@@ -1660,7 +1691,7 @@
       <table class="comparison-table">
         <thead><tr><td></td>${pieces.map(({ product, display }) => `
           <th scope="col"><a href="${pieceURL(product)}">
-            <img src="${escapeHTML(product.alternate)}" alt="" width="128" height="128" decoding="async">
+            <img src="${escapeHTML(product.image)}" alt="" width="128" height="128" decoding="async">
             ${escapeHTML(display.name)}
           </a></th>`).join('')}</tr></thead>
         <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${t(label)}</th>
@@ -1702,7 +1733,7 @@
       suggestions.innerHTML = query ? results.slice(0, 5).map(product => {
         const { name, weight, metal } = productText(product);
         return `<li><a class="search-piece" href="${pieceURL(product)}">
-          <img src="${escapeHTML(product.alternate)}" alt="" width="64" height="64" decoding="async">
+          <img src="${escapeHTML(product.image)}" alt="" width="64" height="64" decoding="async">
           <span class="search-piece-details">
             <strong>${escapeHTML(name)}</strong>
             <span class="search-piece-spec">${escapeHTML(weight)} · ${escapeHTML(grade(product))} · ${escapeHTML(metal)}</span>
@@ -2023,7 +2054,7 @@
           const url = product.family && item.size !== 'One size'
             ? selectionURL(product, {measure:item.size, ct:product.ct}) : pieceURL(product);
           return `<li class="bag-item">
-            <img class="bag-thumbnail" src="${escapeHTML(product.alternate)}" alt="" width="60" height="60">
+            <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
             <div class="bag-item-info">
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${escapeHTML(url)}">${escapeHTML(name)}</a>`}
               <p>${escapeHTML(checkout ? exactWeight(product) : productText(product).weight)}</p>

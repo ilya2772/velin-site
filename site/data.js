@@ -218,19 +218,14 @@
     ...product
   }));
 
-  function categoryPhoto(id) {
-    const piece = products.find(p => p.id === id);
-    return {image: piece.alternate, alt: piece.alternateAlt};
-  }
-
   const categories = [
-    { id: 'rings', label: 'Rings', ...categoryPhoto('emerald-solitaire'), description: 'The center stone sets the proportions of the ring. An oval or marquise follows the length of the finger, while a cushion cut fills out the silhouette. Turn to the worn view to see how much of the band shows on either side.' },
-    { id: 'eternity-bands', label: 'Eternity Bands', ...categoryPhoto('round-eternity'), description: 'A band of round stones glints in small flashes, while step-cut diamonds give the row a more defined outline. Compare a full circle of diamonds with a half-eternity band, which has a smooth section beneath the finger.' },
-    { id: 'necklaces-pendants', label: 'Necklaces & Pendants', ...categoryPhoto('diamond-station-necklace'), description: 'A solitaire pendant brings the eye to a single point. Spaced diamonds move the light along the chain, and a rivière carries it in a continuous line. Compare the lengths at the neckline before deciding where you want the stones to sit.' },
-    { id: 'tennis-bracelets', label: 'Tennis Bracelets', ...categoryPhoto('alternating-tennis'), description: 'Each stone sits in its own link, so a tennis bracelet follows the shape of the wrist. Choose the even sparkle of round diamonds, the broader reflections of step cuts, or the alternating rhythm of both.' },
-    { id: 'bracelets', label: 'Diamond Bracelets', ...categoryPhoto('bezel-diamond-bracelet'), description: 'The open cuff holds its shape and frames a gap at the wrist. A fine chain sits closer and shifts as you move. See the worn views to compare how much gold shows between the diamonds.' },
-    { id: 'diamond-studs', label: 'Diamond Studs', ...categoryPhoto('round-studs'), description: 'Each pair has two matched two-carat diamonds. With the weight held constant, you can compare the soft corners of a cushion, the longer line of an oval, and the different reflections of round and emerald cuts.' },
-    { id: 'hoops-drops', label: 'Hoops & Drops', ...categoryPhoto('oval-diamond-hoops'), description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
+    { id: 'rings', label: 'Rings', image: 'images/category-rings.webp', alt: 'Emerald diamond solitaire at a three-quarter angle', description: 'The center stone sets the proportions of the ring. An oval or marquise follows the length of the finger, while a cushion cut fills out the silhouette. Turn to the worn view to see how much of the band shows on either side.' },
+    { id: 'eternity-bands', label: 'Eternity Bands', image: 'images/round-eternity.webp', alt: 'Diamond eternity band with its interior visible', description: 'A band of round stones glints in small flashes, while step-cut diamonds give the row a more defined outline. Compare a full circle of diamonds with a half-eternity band, which has a smooth section beneath the finger.' },
+    { id: 'necklaces-pendants', label: 'Necklaces & Pendants', image: 'images/diamond-station-necklace.webp', alt: 'Five diamonds on a fine yellow gold chain', description: 'A solitaire pendant brings the eye to a single point. Spaced diamonds move the light along the chain, and a rivière carries it in a continuous line. Compare the lengths at the neckline before deciding where you want the stones to sit.' },
+    { id: 'tennis-bracelets', label: 'Tennis Bracelets', image: 'images/alternating-tennis.webp', alt: 'Platinum tennis bracelet in a loose arc', description: 'Each stone sits in its own link, so a tennis bracelet follows the shape of the wrist. Choose the even sparkle of round diamonds, the broader reflections of step cuts, or the alternating rhythm of both.' },
+    { id: 'bracelets', label: 'Diamond Bracelets', image: 'images/bezel-diamond-bracelet.webp', alt: 'Fine yellow gold bracelet with three round diamonds', description: 'The open cuff holds its shape and frames a gap at the wrist. A fine chain sits closer and shifts as you move. See the worn views to compare how much gold shows between the diamonds.' },
+    { id: 'diamond-studs', label: 'Diamond Studs', image: 'images/round-studs.webp', alt: 'Two round diamond studs side by side', description: 'Each pair has two matched two-carat diamonds. With the weight held constant, you can compare the soft corners of a cushion, the longer line of an oval, and the different reflections of round and emerald cuts.' },
+    { id: 'hoops-drops', label: 'Hoops & Drops', image: 'images/oval-diamond-hoops.webp', alt: 'Slim oval diamond hoops in white gold', description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
   ];
 
   window.VelinData = { brand: 'Ice Cult', seasonSnow: true, products, categories, ringSizes, braceletSizes, usDiameters };
