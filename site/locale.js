@@ -642,7 +642,7 @@
     return text.replace(/\d+(?:[.,]\d+)?(?=\s+(?:ct\b|кар\.))/g, value => {
       const ct = Number(value.replace(',', '.'));
       if (ct > 0 && ct < 1) return '< 1';
-      return (Number.isInteger(ct) ? '' : '≈ ') + caratBand(ct);
+      return String(caratBand(ct));
     });
   }
 
