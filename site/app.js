@@ -76,9 +76,8 @@
     jewellery: {
       label: 'Jewellery',
       links: [
-        ['New Arrivals', arrivalsURL],
-        ...categories.map(item => [item.label, categoryURL(item.id)]),
-        ['All Jewellery', '#/shop']
+        ['All Jewellery', '#/shop'],
+        ...categories.map(item => [item.label, categoryURL(item.id)])
       ],
       feature: ['Diamond Rings', categoryURL('rings'), cognacStudio.image, cognacStudio.alt]
     },
@@ -356,14 +355,6 @@
   });
   const phoneHeader = window.matchMedia('(max-width: 700px)');
   function positionHeaderControls() {
-    const links = header.querySelector('#menu-jewellery .menu-links');
-    const all = links.querySelector('a[href="#/shop"]');
-    if (phoneHeader.matches) links.prepend(all);
-    else links.append(all);
-    Array.from(links.children).forEach((link, index) => {
-      link.style.setProperty('--row-in', index);
-      link.style.setProperty('--row-out', links.children.length - 1 - index);
-    });
     const search = header.querySelector('[data-search]');
     if (phoneHeader.matches) header.querySelector('.mobile-nav').append(search);
     else header.querySelector('.header-tools').prepend(search);
