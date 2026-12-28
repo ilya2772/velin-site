@@ -572,6 +572,16 @@
     oval.offers.push({...ovalWhite, sku:'OT14' + color[0] + '12', metal:'14k ' + color + ' Gold',
       gross:null, position:++position});
   }
+  const emerald = collection['emerald-tennis-bracelet'];
+  for (const color of ['Yellow', 'Rose']) {
+    const key = 'emerald-tennis-bracelet-' + color.toLowerCase();
+    studioViews[key] = 'images/studio-' + key + '.webp';
+    for (const sku of ['12301497', '12301199']) {
+      const base = emerald.offers.find(o => o.sku === sku);
+      emerald.offers.push({...base, sku:'ET14' + color[0] + Math.round(base.ct),
+        metal:'14k ' + color + ' Gold', gross:null, position:++position});
+    }
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
