@@ -539,6 +539,12 @@
   "three-row-diamond-bracelet-white": "images/studio-three-row-diamond-bracelet-white.webp",
   "three-row-emerald-studs-white": "images/studio-three-row-emerald-studs-white.webp"
 };
+  const silverPrices = {3:290, 4:440, 5:590, 6:740, 7:890, 8:990};
+  function silverTennisPrice(p, ct) {
+    if (p.family !== 'classic-tennis-bracelet' || p.metal !== 'Silver' || !Object.hasOwn(silverPrices, ct)) return null;
+    return silverPrices[ct] + (p.tone === 'Yellow' ? 50 : 0);
+  }
+  window.VelinData.silverTennisPrice = silverTennisPrice;
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
@@ -549,7 +555,7 @@
         offer.image = studioViews[family + '-' + tone];
       }
       items.push({
-        ...offer, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
+        ...offer, price: silverTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
         ...((category === 'rings' || category === 'eternity-bands') && offer.measure !== '?'
           ? { usSize: offer.measure, measure: usDiameters[offer.measure] || '?' } : {}),
         currency: 'EUR', weight: offer.ct + ' ct total', sizes: [], sizeLabel: '', sizePrompt: '',

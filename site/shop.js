@@ -142,6 +142,7 @@
     return {...p, measure, usSize:null, gross:null};
   }
 
+  const { silverTennisPrice } = window.VelinData;
   function customOrder(p, dimensions) {
     return dimensions.ct !== p.ct || !standardSize(p, dimensions.measure);
   }
@@ -275,14 +276,23 @@
       groups.get(band).push(offer);
     }
     // A custom weight can round to a stocked band without matching any SKU.
-    const selectedBand = ct === p.ct ? caratBand(ct) : null;
+    if (silverTennisPrice(p, 3)) {
+      for (let n = 3; n <= 8; n++) if (!groups.has(String(n))) groups.set(String(n), []);
+    }
+    const selectedBand = ct === p.ct || silverTennisPrice(p, ct) ? caratBand(ct) : null;
     const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
     const visible = expanded ? available : available.slice(0, 4);
     // Keep the selected weight on screen even when it falls beyond the first four.
-    if (!expanded && matches.length && !visible.includes(selectedBand)) visible[visible.length - 1] = selectedBand;
+    if (!expanded && selectedBand && !visible.includes(selectedBand)) visible[visible.length - 1] = selectedBand;
     const weights = visible.map(band => {
       const items = groups.get(band);
+      if (!items.length) {
+        const sample = closestOffer(material, Number(band));
+        return `<button type="button" data-order-ct="${band}" aria-pressed="${band === selectedBand}">
+          ${weightSample(sample)}<span>${caratLabel(Number(band))}</span>
+          <span class="weight-price">${price({...p, price:silverTennisPrice(p, band)})}</span></button>`;
+      }
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${band === selectedBand}">
         ${weightSample(offer)}<span>${escapeHTML(caratLabel(offer.ct))}</span>
@@ -385,7 +395,7 @@
       const selected = withMeasure(current, dimensions.measure);
       if (!isCustom()) return selected;
       return {...selected, ct:dimensions.ct, weight:dimensions.ct + ' ct total',
-        price:null, gross:null, diameter:'', quote:true, image:visual.image};
+        price:standardSize(current, dimensions.measure) ? silverTennisPrice(current, dimensions.ct) : null, gross:null, diameter:'', quote:true, image:visual.image};
     }
     function show(p, requested = {}) {
       current = p;
@@ -398,8 +408,8 @@
       const display = productText(selected);
       drawPhoto(example);
       container.querySelector('.piece-weight').textContent = display.metal;
-      priceElement.textContent = isCustom() ? local('Price on request', 'Цена по запросу') : price(p);
-      mainButton.textContent = isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
+      priceElement.textContent = selected.price ? price(selected) : local('Price on request', 'Цена по запросу');
+      mainButton.textContent = isCustom() && selected.price ? local('Enquire about ordering', 'Обсудить заказ') : isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
       choices.innerHTML = stockControls(p, dimensions, expanded);
@@ -427,6 +437,11 @@
       const options = offersFor(current, value);
       if (!options.length) return;
       expanded = false;
+      if (silverTennisPrice(current, 3) && silverTennisPrice(options[0], 3)) {
+        const ct = dimensions.ct === current.ct ? Math.round(current.ct) : dimensions.ct;
+        const next = options.find(o => o.ct === ct) || options.find(o => Math.round(o.ct) === ct);
+        return show(next || closestOffer(options, ct), {measure:dimensions.measure, ct:next?.ct ?? ct});
+      }
       const prior = remembered.get(value);
       const manualWeight = dimensions.ct !== current.ct;
       const next = closestOffer(options, dimensions.ct, prior);
@@ -440,6 +455,7 @@
       const button = e.target.closest('button');
       if (!button) return;
       const { choice, length, weightSku, tennisSku } = button.dataset;
+      if (button.dataset.orderCt) return setWeight(Number(button.dataset.orderCt));
       if (button.hasAttribute('data-more-weights')) {
         expanded = !expanded;
         show(current, dimensions);
@@ -1349,6 +1365,7 @@
     const greeting = customWeight ? local('Hello! I would like to request a different carat weight.', 'Здравствуйте! Хочу заказать изделие с другим весом камней.') :
       customSize && ring ? local('Hello! I would like to order this ring in a custom size.', 'Здравствуйте! Хочу заказать это кольцо по индивидуальным меркам.') :
       customSize ? local('Hello! I would like to order this piece in a custom length.', 'Здравствуйте! Хочу заказать изделие по индивидуальным меркам.') :
+      product.quote && product.price ? local('Hello! I would like to order this bracelet.', 'Здравствуйте! Хочу заказать этот браслет.') :
       product.quote ? local('Hello! Could you confirm the price for a custom order?', 'Здравствуйте! Подскажите, пожалуйста, стоимость изготовления по моим параметрам.') : t('Hello! I have a question about this piece.');
     const draft = [greeting, display.name, specs.join(' · '), link, ''].join('\n');
     const title = customWeight ? local('Custom carat weight', 'Свой вес камней') :
