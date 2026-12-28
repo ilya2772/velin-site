@@ -310,6 +310,7 @@
     "No money was charged. Your pieces are still in the bag.": "Деньги не списаны. Украшения остались в корзине.",
     "No pieces found": "Украшения не найдены",
     "No pieces found. Try a different name, cut or metal.": "Украшения не найдены. Попробуйте другое название, огранку или металл.",
+    "On body": "На модели",
     "On a tennis bracelet, the links bend around the wrist and the stones turn into the light one by one. In our alternating bracelet, the round diamonds give quick flashes between the longer reflections of the emerald cuts. In our studs, each stone weighs two carats, so you can compare how four cuts change the outline on the ear.": "Звенья теннисного браслета огибают запястье, и камни один за другим поворачиваются к свету. В браслете с чередующимися огранками быстрые блики круглых бриллиантов перемежаются длинными отражениями изумрудной огранки. Каждый камень в пусетах весит два карата, поэтому по ним удобно сравнить силуэты четырёх огранок.",
     "One emerald-cut diamond stud worn on the earlobe": "Один пусет с бриллиантом изумрудной огранки на мочке уха",
     "One size": "Единый размер",

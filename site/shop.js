@@ -618,6 +618,7 @@
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
             <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
@@ -634,10 +635,28 @@
   }
 
   function prepareCardImages(container) {
-    for (const card of container.querySelectorAll('[data-piece]:not(.stock-card)')) {
-      if (!card.isConnected) continue;
-      const item = variant(productById.get(card.dataset.piece), card.dataset.finish);
-      previewList(card, [item], '.card-image img:first-child', 420);
+    for (const alternate of container.querySelectorAll('.card-alternate')) {
+      const link = alternate.closest('a');
+      const card = link.closest('[data-piece]');
+      const current = () => variant(productById.get(card.dataset.piece), card.dataset.finish);
+      if (card.isConnected) previewList(card, [current()], '.card-image img:first-child', 420);
+      function loadAlternate() {
+        if (!alternate.dataset.src) return;
+
+        alternate.addEventListener('load', async () => {
+          const chosen = current();
+          if (chosen.original) await showMetal(alternate, chosen, true, 420);
+          alternate.classList.add('is-ready');
+        }, { once: true });
+        alternate.src = alternate.dataset.src;
+        delete alternate.dataset.src;
+      }
+      link.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') loadAlternate();
+      });
+      link.addEventListener('focus', () => {
+        if (link.matches(':focus-visible')) loadAlternate();
+      });
     }
   }
 
@@ -1002,6 +1021,7 @@
         const cards = document.createElement('template');
         cards.innerHTML = renderCards(missing, 'catalog', allReferences);
         missing.forEach(({id}, i) => cardByProduct.set(id, cards.content.children[i]));
+        prepareCardImages(cards.content);
       }
       grid.replaceChildren(...items.map(product => cardByProduct.get(product.id)));
       previewList(grid, items, '.card-image img:first-child', 420);
@@ -1142,9 +1162,14 @@
           <div class="piece-gallery">
             <div class="piece-stage" data-view="studio">
               <img class="piece-photo piece-image" ${product.family ? 'data-stock-photo' : ''} data-gallery-view="studio" width="640" height="640" fetchpriority="high" src="${escapeHTML(product.image)}" alt="${escapeHTML(display.alt)}">
+              ${product.family ? '' : `<img class="piece-photo piece-photo-alternate" data-gallery-view="on-body" width="640" height="640" fetchpriority="low" decoding="async" src="${escapeHTML(product.alternate)}" alt="${escapeHTML(display.alternateAlt)}" aria-hidden="true">`}
               ${favouriteButton(product)}
               ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
+            ${product.family ? '' : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
+              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
+            </div>`}
             ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
             ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
           </div>
@@ -1180,7 +1205,32 @@
       </section>`;
 
     if (product.family) return bindStock(outlet, product, false, parameters);
-    const image = outlet.querySelector('.piece-image');
+    const gallery = outlet.querySelector('.piece-gallery');
+    const stage = gallery.querySelector('.piece-stage');
+    const views = [...stage.querySelectorAll('[data-gallery-view]')];
+    const viewButtons = gallery.querySelectorAll('button[data-view]');
+    let pendingView = 0;
+
+    for (const button of viewButtons) {
+      button.addEventListener('click', async () => {
+        const request = ++pendingView;
+        const view = button.dataset.view;
+        if (stage.dataset.view === view) return;
+        const target = views.find(image => image.dataset.galleryView === view);
+        if (typeof target.decode === 'function') {
+          try { await target.decode(); } catch { return; }
+        }
+        if (request !== pendingView || !gallery.isConnected) return;
+
+        stage.dataset.view = view;
+        for (const view of viewButtons) view.setAttribute('aria-pressed', String(view === button));
+        for (const image of views) {
+          image.classList.toggle('piece-image', image === target);
+          if (image === target) image.removeAttribute('aria-hidden');
+          else image.setAttribute('aria-hidden', 'true');
+        }
+      });
+    }
     const form = outlet.querySelector('.piece-form');
     outlet.querySelector('.ask-advisor').addEventListener('click', () => {
       openAdvisor(selected, form.elements.namedItem('size')?.value);
@@ -1196,9 +1246,12 @@
     bindOptions(outlet.querySelector('.piece-layout'), selected, (chosen, repaint) => {
       selected = chosen;
       rememberMetal(chosen);
-      if (repaint) {
-        image.alt = chosen.original ? [display.name, t(chosen.metal)].join(' · ') : display.alt;
-        showMetal(image, chosen, false);
+      if (repaint) for (const image of views) {
+        const worn = image.dataset.galleryView === 'on-body';
+        image.alt = chosen.original ? [display.name, t(chosen.metal), t(worn ? 'On body' : 'Studio')].join(' · ')
+          : worn ? display.alternateAlt : display.alt;
+        showMetal(image, chosen, worn);
+        showMetal(viewButtons[worn ? 1 : 0].querySelector('img'), chosen, worn);
       }
       updateURL();
     });
@@ -1501,6 +1554,8 @@
       const image = card.querySelector('.card-image img');
       image.alt = product.original ? name + ' · ' + metal : alt;
       showMetal(image, product, false, 420);
+      const alternate = card.querySelector('.card-alternate');
+      if (alternate?.hasAttribute('src')) showMetal(alternate, product, true, 420);
     }
   }
 
