@@ -540,7 +540,7 @@
   "three-row-emerald-studs-white": "images/studio-three-row-emerald-studs-white.webp"
 };
   const silverPrices = {3:290, 4:440, 5:590, 6:740, 7:890, 8:990};
-  const goldPrices = {2:960, 3:1140, 4:1340, 5:1540, 6:1720};
+  const goldPrices = {2:960, 3:1140, 4:1340, 5:1540, 6:1720, 7:1840, 8:1990, 10:2280, 12:2580};
   function classicTennisPrice(p, ct) {
     if (p.family !== 'classic-tennis-bracelet') return null;
     if (/^(14|18)k (White|Yellow|Rose) Gold$/.test(p.metal) && Object.hasOwn(goldPrices, ct)) {
@@ -549,6 +549,8 @@
     if (p.metal !== 'Silver' || !Object.hasOwn(silverPrices, ct)) return null;
     return silverPrices[ct] + (p.tone === 'Yellow' ? 50 : 0);
   }
+  window.VelinData.classicTennisBands = p => Object.keys(p.metal === 'Silver' ? silverPrices : goldPrices)
+    .filter(ct => classicTennisPrice(p, ct) !== null);
   window.VelinData.classicTennisPrice = classicTennisPrice;
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.

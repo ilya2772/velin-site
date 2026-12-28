@@ -276,8 +276,8 @@
       groups.get(band).push(offer);
     }
     // A custom weight can round to a stocked band without matching any SKU.
-    if (p.metal === "Silver" && classicTennisPrice(p, 3)) {
-      for (let n = 3; n <= 8; n++) if (!groups.has(String(n))) groups.set(String(n), []);
+    for (const band of window.VelinData.classicTennisBands(p)) {
+      if (!groups.has(band)) groups.set(band, []);
     }
     const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? caratBand(ct) : null;
     const matches = groups.get(selectedBand) || [];
