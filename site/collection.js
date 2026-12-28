@@ -569,15 +569,17 @@
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
-  for (const [family, {name, ru, category, offers}] of Object.entries(collection)) {
+  for (const [family, {name, ru, category: sourceCategory, offers}] of Object.entries(collection)) {
+    const eternityBand = sourceCategory === 'eternity-bands';
+    const category = eternityBand ? 'rings' : sourceCategory;
     for (const offer of offers) {
       if (offer.metal !== 'Silver') {
         const tone = offer.metal.split(' ')[1].toLowerCase();
         offer.image = studioViews[family + '-' + tone];
       }
       items.push({
-        ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
-        ...((category === 'rings' || category === 'eternity-bands') && offer.measure !== '?'
+        ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, eternityBand, alt: name, id: 'jw-' + offer.sku,
+        ...(category === 'rings' && offer.measure !== '?'
           ? { usSize: offer.measure, measure: usDiameters[offer.measure] || '?' } : {}),
         currency: 'EUR', weight: offer.ct + ' ct total', sizes: [], sizeLabel: '', sizePrompt: '',
         origin: offer.metal === 'Silver' ? '' : 'Lab-Grown Diamond', color: '', clarity: '', description: ''

@@ -1091,7 +1091,7 @@
           </details>
           <details>
             <summary>${t('What’s the difference between full and half-eternity bands?')}</summary>
-            <p>${t('A full-eternity band carries stones all the way around. A half-eternity band leaves a stretch of smooth metal underneath the finger.')} <a href="${categoryURL('eternity-bands')}">${t('Compare the bands')}</a>.</p>
+            <p>${t('A full-eternity band carries stones all the way around. A half-eternity band leaves a stretch of smooth metal underneath the finger.')} <a href="${categoryURL('rings')}">${t('Compare the bands')}</a>.</p>
           </details>
           <details>
             <summary>${t('Where will a 16- or 18-inch chain sit?')}</summary>

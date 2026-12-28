@@ -16,7 +16,6 @@
   const oneSize = { sizes: [], sizeLabel: '', sizePrompt: '' };
   const categorySizing = {
     rings: ringSizing,
-    'eternity-bands': ringSizing,
     'tennis-bracelets': braceletSizing,
     bracelets: braceletSizing,
     'necklaces-pendants': { sizes: necklaceSizes, ...lengthSizing },
@@ -57,21 +56,21 @@
       description: 'A pink radiant-cut diamond with fine, lively reflections, held above a slender band.'
     },
     {
-      id: 'round-eternity', name: 'Round Diamond Eternity Band', category: 'eternity-bands', origin: natural,
+      id: 'round-eternity', name: 'Round Diamond Eternity Band', category: 'rings', eternityBand: true, origin: natural,
       weight: '3.50 ct total', cut: 'Round', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k White Gold', price: 9200,
       alt: 'Full eternity band of round diamonds with the white gold interior visible',
       alternateAlt: 'Round white gold diamond eternity band worn on the hand',
       description: 'Round diamonds encircle the full band so the line of light continues around the finger.'
     },
     {
-      id: 'emerald-eternity', name: 'Emerald Diamond Eternity Band', category: 'eternity-bands', origin: natural,
+      id: 'emerald-eternity', name: 'Emerald Diamond Eternity Band', category: 'rings', eternityBand: true, origin: natural,
       weight: '5.20 ct total', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: 'Platinum', price: 5900,
       alt: 'Full eternity band of emerald-cut diamonds in platinum',
       alternateAlt: 'Emerald diamond eternity band worn on the hand',
       description: 'An uninterrupted row of emerald-cut diamonds, with long step facets that catch the light as the hand moves.'
     },
     {
-      id: 'oval-half-eternity', name: 'Oval Half-Eternity Band', category: 'eternity-bands', origin: natural,
+      id: 'oval-half-eternity', name: 'Oval Half-Eternity Band', category: 'rings', eternityBand: true, origin: natural,
       weight: '2.25 ct total', cut: 'Oval', color: 'Colorless', grade: 'D', clarity: 'VS1', metal: '18k Yellow Gold', price: 3150,
       alt: 'Oval diamonds across one half of a yellow gold band',
       alternateAlt: 'Yellow gold oval half-eternity band worn on the hand',
@@ -204,7 +203,7 @@
       description: 'A long marquise diamond follows the line of the finger. Fine prongs secure it above a narrow band.'
     },
     {
-      id: 'baguette-eternity-band', name: 'Baguette Diamond Eternity Band', category: 'eternity-bands', newArrival: true, origin: natural,
+      id: 'baguette-eternity-band', name: 'Baguette Diamond Eternity Band', category: 'rings', eternityBand: true, newArrival: true, origin: natural,
       weight: '2.40 ct total', cut: 'Baguette', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k White Gold', price: 3950,
       alt: 'Horizontal baguette diamonds channel-set around a white gold eternity band',
       alternateAlt: 'White gold baguette diamond eternity band worn on the hand',
@@ -219,7 +218,6 @@
 
   const categories = [
     { id: 'rings', label: 'Rings', image: 'images/category-rings.webp', alt: 'Emerald diamond solitaire at a three-quarter angle', description: 'The center stone sets the proportions of the ring. An oval or marquise follows the length of the finger, while a cushion cut fills out the silhouette.' },
-    { id: 'eternity-bands', label: 'Eternity Bands', image: 'images/round-eternity.webp', alt: 'Diamond eternity band with its interior visible', description: 'A band of round stones glints in small flashes, while step-cut diamonds give the row a more defined outline. Compare a full circle of diamonds with a half-eternity band, which has a smooth section beneath the finger.' },
     { id: 'necklaces-pendants', label: 'Necklaces & Pendants', image: 'images/diamond-station-necklace.webp', alt: 'Five diamonds on a fine yellow gold chain', description: 'A solitaire pendant brings the eye to a single point. Spaced diamonds move the light along the chain, and a rivière carries it in a continuous line. Compare the lengths at the neckline before deciding where you want the stones to sit.' },
     { id: 'tennis-bracelets', label: 'Tennis Bracelets', image: 'images/alternating-tennis.webp', alt: 'Platinum tennis bracelet in a loose arc', description: 'Each stone sits in its own link, so a tennis bracelet follows the shape of the wrist. Choose the even sparkle of round diamonds, the broader reflections of step cuts, or the alternating rhythm of both.' },
     { id: 'bracelets', label: 'Diamond Bracelets', image: 'images/bezel-diamond-bracelet.webp', alt: 'Fine yellow gold bracelet with three round diamonds', description: 'The open cuff holds its shape and frames a gap at the wrist. A fine chain sits closer and shifts as you move.' },

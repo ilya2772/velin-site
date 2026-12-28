@@ -109,7 +109,7 @@
 
   function stockSpec(p) {
     const display = productText(p);
-    const isRing = ['rings', 'eternity-bands'].includes(p.category);
+    const isRing = p.category === 'rings';
     const dimensions = p.diameter && roundedCarats(numberText(p.diameter))
       .replaceAll(/(\d)\.(?=\d)/g, '$1' + local('.', ','))
       .replace(' mm', local(' mm', ' мм')).replace(' ct', local(' ct', ' кар.'))
@@ -126,7 +126,7 @@
       `<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('');
   }
 
-  const ringCategory = p => ['rings', 'eternity-bands'].includes(p.category);
+  const ringCategory = p => p.category === 'rings';
   const braceletCategory = p => ['bracelets', 'tennis-bracelets'].includes(p.category);
   const hasLength = p => ringCategory(p) || braceletCategory(p) || p.category === 'necklaces-pendants';
   const sizeGrid = p => ringCategory(p) ? ringSizes : braceletCategory(p) ? braceletSizes : null;
@@ -780,6 +780,7 @@
 
   function renderCatalog(outlet, initialParameters, { stagger = false } = {}) {
     const parameters = new URLSearchParams(initialParameters);
+    if (['eternity-bands', 'type-Rings'].includes(parameters.get('category'))) parameters.set('category', 'rings');
     const stockOnly = parameters.get('stock') === '1';
     const allReferences = stockOnly && parameters.get('view') === 'items';
     const inferredMetal = searchMetal(parameters.get('q'));
@@ -865,6 +866,7 @@
       const listed = document.createElement('optgroup');
       listed.label = local('Item type', 'Тип изделия');
       for (const key of Object.keys(itemTypes)) {
+        if (key === 'Rings') continue;
         const total = products.filter(p => p.itemType === key).length;
         listed.append(new Option(typeName(key) + ' (' + total + ')', 'type-' + key));
       }

@@ -634,13 +634,13 @@
         }
       } else if (setting) {
         // Suppress skin visible between the small prongs on wrist photos.
-        if (worn && !warm && product.category !== 'rings') coverage = clamp((43 - (r - g)) / 18);
+        if (worn && !warm && (product.category !== 'rings' || product.eternityBand)) coverage = clamp((43 - (r - g)) / 18);
         else if (setting.fine) {
           // Smooth table beneath the small rivière links.
           coverage = clamp((contrast - 5) / 15) * clamp((14 - (r - g)) / 9);
           if (i / 4 / side < 39 && (i / 4) % side > 235 && (i / 4) % side < 271) coverage = 1;
         }
-        else if (!worn && (product.category === 'tennis-bracelets' || product.category === 'eternity-bands')
+        else if (!worn && (product.category === 'tennis-bracelets' || product.eternityBand)
           && product.id !== 'baguette-eternity-band' && light > 202 && light < 237 && chroma > 8) {
           // Exclude the flat beige backdrop in the gaps between scalloped links.
           coverage = Math.max(clamp(contrast / 6), clamp(Math.abs(light - 220) / 18));
@@ -660,7 +660,7 @@
           if (!yellow) coverage *= clamp((61 - (r - g)) / 17);
         } else coverage = clamp((contrast-4)/13);
       } else if (mask[i] === 255) {
-        coverage = worn && !warm && product.category !== 'rings' ? clamp((contrast-3)/12 + (45-chroma)/32) : 1;
+        coverage = worn && !warm && (product.category !== 'rings' || product.eternityBand) ? clamp((contrast-3)/12 + (45-chroma)/32) : 1;
       } else {
         coverage = warm ? clamp((chroma-13)/20) : clamp((208-light)/30 + contrast/36);
       }
