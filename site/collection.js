@@ -582,6 +582,13 @@
         metal:'14k ' + color + ' Gold', gross:null, position:++position});
     }
   }
+  for (const color of ['White', 'Yellow', 'Rose']) {
+    for (const [sku, premium] of [['12301497', 300], ['12301199', 500]]) {
+      const base = emerald.offers.find(o => o.sku === sku);
+      emerald.offers.push({...base, sku:'ET18' + color[0] + Math.round(base.ct),
+        metal:'18k ' + color + ' Gold', price:base.price + premium, gross:null, position:++position});
+    }
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
