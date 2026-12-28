@@ -127,7 +127,7 @@
   }
 
   const ringCategory = p => p.category === 'rings';
-  const braceletCategory = p => ['bracelets', 'tennis-bracelets'].includes(p.category);
+  const braceletCategory = p => p.category === 'bracelets';
   const hasLength = p => ringCategory(p) || braceletCategory(p) || p.category === 'necklaces-pendants';
   const sizeGrid = p => ringCategory(p) ? ringSizes : braceletCategory(p) ? braceletSizes : null;
   function standardSize(p, measure) {
@@ -253,8 +253,7 @@
   }
 
   function weightSample(o) {
-    // Only the classic gold bracelet has per-diameter 3D renders.
-    const classic = tennis.gold(o);
+    const classic = tennis.classic(o);
     return `<span class="${classic ? 'tennis-sample' : 'piece-sample'}"><img alt="" src="${escapeHTML(o.image)}"></span>`;
   }
 
@@ -340,7 +339,7 @@
       if (lastWidth === strip.clientWidth) return;
       lastWidth = strip.clientWidth;
       strip.classList.remove('overflowing');
-      strip.classList.toggle('overflowing', row.scrollWidth > row.clientWidth + 1);
+      strip.classList.toggle('overflowing', row.childElementCount > 4 || row.scrollWidth > row.clientWidth + 1);
       row.scrollLeft = previousLeft;
       const active = row.querySelector('[aria-pressed=true]');
       if (active) {
@@ -842,6 +841,7 @@
   function renderCatalog(outlet, initialParameters, { stagger = false } = {}) {
     const parameters = new URLSearchParams(initialParameters);
     if (['eternity-bands', 'type-Rings'].includes(parameters.get('category'))) parameters.set('category', 'rings');
+    if (['tennis-bracelets', 'type-Bracelets'].includes(parameters.get('category'))) parameters.set('category', 'bracelets');
     const stockOnly = parameters.get('stock') === '1';
     const allReferences = stockOnly && parameters.get('view') === 'items';
     const inferredMetal = searchMetal(parameters.get('q'));
@@ -927,7 +927,7 @@
       const listed = document.createElement('optgroup');
       listed.label = local('Item type', 'Тип изделия');
       for (const key of Object.keys(itemTypes)) {
-        if (key === 'Rings') continue;
+        if (key === 'Rings' || key === 'Bracelets') continue;
         const total = products.filter(p => p.itemType === key).length;
         listed.append(new Option(typeName(key) + ' (' + total + ')', 'type-' + key));
       }

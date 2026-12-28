@@ -16,7 +16,6 @@
   const oneSize = { sizes: [], sizeLabel: '', sizePrompt: '' };
   const categorySizing = {
     rings: ringSizing,
-    'tennis-bracelets': braceletSizing,
     bracelets: braceletSizing,
     'necklaces-pendants': { sizes: necklaceSizes, ...lengthSizing },
     'diamond-studs': oneSize,
@@ -77,21 +76,21 @@
       description: 'Oval diamonds trace the upper half of a band, leaving a smooth polished underside.'
     },
     {
-      id: 'classic-tennis', name: 'Classic Tennis Bracelet', category: 'tennis-bracelets', origin: natural,
+      id: 'classic-tennis', name: 'Classic Tennis Bracelet', category: 'bracelets', tennisBracelet: true, origin: natural,
       weight: '0.40 ct per stone on average', cut: 'Round', color: 'Colorless', grade: 'F', clarity: 'VS2', metal: '18k White Gold', price: 24800,
       alt: 'White gold tennis bracelet with four-prong round diamond links',
       alternateAlt: 'Classic round diamond tennis bracelet worn on the wrist',
       description: 'A flexible line of round diamonds, each held in four prongs on a link.'
     },
     {
-      id: 'emerald-tennis', name: 'Emerald Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: natural,
+      id: 'emerald-tennis', name: 'Emerald Diamond Tennis Bracelet', category: 'bracelets', tennisBracelet: true, origin: natural,
       weight: '0.50 ct per stone on average', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS1', metal: '18k White Gold', price: 9800,
       alt: 'Emerald-cut diamond tennis bracelet in white gold',
       alternateAlt: 'Emerald diamond tennis bracelet worn on the wrist',
       description: 'Emerald-cut diamonds are set side by side, with broad flashes of light along each link.'
     },
     {
-      id: 'alternating-tennis', name: 'Alternating Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: natural,
+      id: 'alternating-tennis', name: 'Alternating Diamond Tennis Bracelet', category: 'bracelets', tennisBracelet: true, origin: natural,
       weight: '0.45 ct per stone on average', cut: 'Emerald & Round', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: 'Platinum', price: 10800,
       alt: 'Platinum tennis bracelet with alternating emerald-cut and round diamonds',
       alternateAlt: 'Alternating emerald and round diamond tennis bracelet worn on the wrist',
@@ -219,8 +218,7 @@
   const categories = [
     { id: 'rings', label: 'Rings', image: 'images/category-rings.webp', alt: 'Emerald diamond solitaire at a three-quarter angle', description: 'The center stone sets the proportions of the ring. An oval or marquise follows the length of the finger, while a cushion cut fills out the silhouette.' },
     { id: 'necklaces-pendants', label: 'Necklaces & Pendants', image: 'images/diamond-station-necklace.webp', alt: 'Five diamonds on a fine yellow gold chain', description: 'A solitaire pendant brings the eye to a single point. Spaced diamonds move the light along the chain, and a rivière carries it in a continuous line. Compare the lengths at the neckline before deciding where you want the stones to sit.' },
-    { id: 'tennis-bracelets', label: 'Tennis Bracelets', image: 'images/alternating-tennis.webp', alt: 'Platinum tennis bracelet in a loose arc', description: 'Each stone sits in its own link, so a tennis bracelet follows the shape of the wrist. Choose the even sparkle of round diamonds, the broader reflections of step cuts, or the alternating rhythm of both.' },
-    { id: 'bracelets', label: 'Diamond Bracelets', image: 'images/bezel-diamond-bracelet.webp', alt: 'Fine yellow gold bracelet with three round diamonds', description: 'The open cuff holds its shape and frames a gap at the wrist. A fine chain sits closer and shifts as you move.' },
+    { id: 'bracelets', label: 'Bracelets', image: 'images/alternating-tennis.webp', alt: 'Platinum tennis bracelet in a loose arc', description: 'Compare tennis bracelets with a continuous row of diamonds, open cuffs and delicate chains with spaced stones.' },
     { id: 'diamond-studs', label: 'Diamond Studs', image: 'images/round-studs.webp', alt: 'Two round diamond studs side by side', description: 'Each pair has two matched two-carat diamonds. With the weight held constant, you can compare the soft corners of a cushion, the longer line of an oval, and the different reflections of round and emerald cuts.' },
     { id: 'hoops-drops', label: 'Hoops & Drops', image: 'images/oval-diamond-hoops.webp', alt: 'Slim oval diamond hoops in white gold', description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
   ];

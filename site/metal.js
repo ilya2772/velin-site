@@ -23,7 +23,7 @@
   const factors = { 'diamond-studs': .5, 'hoops-drops': .8, 'tennis-bracelets': 2.4, bracelets: 1.6 };
 
   function settingCost(product, metal) {
-    return Math.round(finishes[metal].cost * (factors[product.category] ?? 1));
+    return Math.round(finishes[metal].cost * (factors[product.tennisBracelet ? 'tennis-bracelets' : product.category] ?? 1));
   }
 
   function variant(product, choice) {
@@ -640,7 +640,7 @@
           coverage = clamp((contrast - 5) / 15) * clamp((14 - (r - g)) / 9);
           if (i / 4 / side < 39 && (i / 4) % side > 235 && (i / 4) % side < 271) coverage = 1;
         }
-        else if (!worn && (product.category === 'tennis-bracelets' || product.eternityBand)
+        else if (!worn && (product.tennisBracelet || product.eternityBand)
           && product.id !== 'baguette-eternity-band' && light > 202 && light < 237 && chroma > 8) {
           // Exclude the flat beige backdrop in the gaps between scalloped links.
           coverage = Math.max(clamp(contrast / 6), clamp(Math.abs(light - 220) / 18));

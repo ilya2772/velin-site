@@ -571,14 +571,15 @@
   const { usDiameters } = window.VelinData;
   for (const [family, {name, ru, category: sourceCategory, offers}] of Object.entries(collection)) {
     const eternityBand = sourceCategory === 'eternity-bands';
-    const category = eternityBand ? 'rings' : sourceCategory;
+    const tennisBracelet = sourceCategory === 'tennis-bracelets';
+    const category = eternityBand ? 'rings' : tennisBracelet ? 'bracelets' : sourceCategory;
     for (const offer of offers) {
       if (offer.metal !== 'Silver') {
         const tone = offer.metal.split(' ')[1].toLowerCase();
         offer.image = studioViews[family + '-' + tone];
       }
       items.push({
-        ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, eternityBand, alt: name, id: 'jw-' + offer.sku,
+        ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, eternityBand, tennisBracelet, alt: name, id: 'jw-' + offer.sku,
         ...(category === 'rings' && offer.measure !== '?'
           ? { usSize: offer.measure, measure: usDiameters[offer.measure] || '?' } : {}),
         currency: 'EUR', weight: offer.ct + ' ct total', sizes: [], sizeLabel: '', sizePrompt: '',

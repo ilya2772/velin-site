@@ -41,7 +41,7 @@
       alt: 'Close-up of yellow diamond rings and loose diamonds on a warm ivory surface', crop: 'film', railInk: '#fffaf3'
     },
     {
-      title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'tennis-bracelets', image: 'images/hero-tennis.webp',
+      title: 'The Tennis Bracelet', action: 'Explore Bracelets', category: 'bracelets', image: 'images/hero-tennis.webp',
       alt: 'Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk', crop: 'tennis', railInk: '#f3f6fb'
     },
     {
@@ -59,7 +59,7 @@
 
   const openingStories = [
     {
-      title: 'Tennis Bracelets', category: 'tennis-bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
+      title: 'Bracelets', category: 'bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
       cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
@@ -1010,7 +1010,7 @@
         <div class="bracelet-campaign-copy">
           <h2 id="bracelet-campaign-title">${t('The Tennis Bracelet')}</h2>
           <p>${t('A line of individually set diamonds that curves with the wrist. Round stones flicker as the links move, while emerald cuts catch the light in longer flashes.')}</p>
-          <a class="link-line" href="${categoryURL('tennis-bracelets')}">${t('Explore Bracelets')}</a>
+          <a class="link-line" href="${categoryURL('bracelets')}">${t('Explore Bracelets')}</a>
         </div>
         <div class="bracelet-campaign-controls" role="group" aria-label="${t('Bracelet photos')}" hidden>
           ${braceletPhotos.map((_, index) => `<button type="button" class="hero-marker" aria-label="${t('Show bracelet photo {number}', { number: index + 1 })}" aria-pressed="${index === 0}"><span></span></button>`).join('')}
@@ -1066,9 +1066,9 @@
       </section>
       <section class="selected-pieces" aria-labelledby="selected-title">
         <div data-selected-shelf></div>
-        <a class="wrist-campaign" href="${categoryURL('tennis-bracelets')}">
+        <a class="wrist-campaign" href="${categoryURL('bracelets')}">
           <img src="images/wrist-banner.webp" alt="${t('An alternating diamond tennis bracelet worn on the wrist')}" width="1752" height="897" loading="lazy" decoding="async">
-          <div class="wrist-copy"><span>${t('Tennis Bracelets')}</span><span class="link-line">${t('Explore the Collection')}</span></div>
+          <div class="wrist-copy"><span>${t('Bracelets')}</span><span class="link-line">${t('Explore the Collection')}</span></div>
         </a>
       </section>
       <section class="atelier-feature" aria-labelledby="atelier-feature-title">
@@ -1594,7 +1594,7 @@
         ], ['See the Cognac Oval', '#/piece/cognac-oval']],
         ['wear-and-movement', 'How a piece moves', [
           'On a tennis bracelet, the links bend around the wrist and the stones turn into the light one by one. In our alternating bracelet, the round diamonds give quick flashes between the longer reflections of the emerald cuts. In our studs, each stone weighs two carats, so you can compare how four cuts change the outline on the ear.'
-        ], ['Explore Tennis Bracelets', categoryURL('tennis-bracelets')]],
+        ], ['Explore Bracelets', categoryURL('bracelets')]],
         ['diamond-origin', 'Natural and lab-grown diamonds', [
           'Both are part of the collection, and the origin of each diamond is listed alongside its cut, carat weight and metal. You can compare pieces by origin or start with a shape you like and look at the different settings around it. The studio views make it easier to see the details that distinguish one piece from another.'
         ]],
