@@ -142,7 +142,7 @@
     return {...p, measure, usSize:null, gross:null};
   }
 
-  const { silverTennisPrice } = window.VelinData;
+  const { classicTennisPrice } = window.VelinData;
   function customOrder(p, dimensions) {
     return dimensions.ct !== p.ct || !standardSize(p, dimensions.measure);
   }
@@ -276,10 +276,10 @@
       groups.get(band).push(offer);
     }
     // A custom weight can round to a stocked band without matching any SKU.
-    if (silverTennisPrice(p, 3)) {
+    if (p.metal === "Silver" && classicTennisPrice(p, 3)) {
       for (let n = 3; n <= 8; n++) if (!groups.has(String(n))) groups.set(String(n), []);
     }
-    const selectedBand = ct === p.ct || silverTennisPrice(p, ct) ? caratBand(ct) : null;
+    const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? caratBand(ct) : null;
     const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
     const visible = expanded ? available : available.slice(0, 4);
@@ -291,7 +291,7 @@
         const sample = closestOffer(material, Number(band));
         return `<button type="button" data-order-ct="${band}" aria-pressed="${band === selectedBand}">
           ${weightSample(sample)}<span>${caratLabel(Number(band))}</span>
-          <span class="weight-price">${price({...p, price:silverTennisPrice(p, band)})}</span></button>`;
+          <span class="weight-price">${price({...p, price:classicTennisPrice(p, band)})}</span></button>`;
       }
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${band === selectedBand}">
@@ -395,7 +395,7 @@
       const selected = withMeasure(current, dimensions.measure);
       if (!isCustom()) return selected;
       return {...selected, ct:dimensions.ct, weight:dimensions.ct + ' ct total',
-        price:standardSize(current, dimensions.measure) ? silverTennisPrice(current, dimensions.ct) : null, gross:null, diameter:'', quote:true, image:visual.image};
+        price:standardSize(current, dimensions.measure) ? classicTennisPrice(current, dimensions.ct) : null, gross:null, diameter:'', quote:true, image:visual.image};
     }
     function show(p, requested = {}) {
       current = p;
@@ -437,8 +437,9 @@
       const options = offersFor(current, value);
       if (!options.length) return;
       expanded = false;
-      if (silverTennisPrice(current, 3) && silverTennisPrice(options[0], 3)) {
-        const ct = dimensions.ct === current.ct ? Math.round(current.ct) : dimensions.ct;
+      const band = dimensions.ct === current.ct ? Math.round(current.ct) : dimensions.ct;
+      if (classicTennisPrice(current, band) && classicTennisPrice(options[0], band)) {
+        const ct = band;
         const next = options.find(o => o.ct === ct) || options.find(o => Math.round(o.ct) === ct);
         return show(next || closestOffer(options, ct), {measure:dimensions.measure, ct:next?.ct ?? ct});
       }

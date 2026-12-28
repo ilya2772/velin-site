@@ -540,11 +540,16 @@
   "three-row-emerald-studs-white": "images/studio-three-row-emerald-studs-white.webp"
 };
   const silverPrices = {3:290, 4:440, 5:590, 6:740, 7:890, 8:990};
-  function silverTennisPrice(p, ct) {
-    if (p.family !== 'classic-tennis-bracelet' || p.metal !== 'Silver' || !Object.hasOwn(silverPrices, ct)) return null;
+  const goldPrices = {2:960, 3:1140, 4:1340, 5:1540, 6:1720};
+  function classicTennisPrice(p, ct) {
+    if (p.family !== 'classic-tennis-bracelet') return null;
+    if (/^(14|18)k (White|Yellow|Rose) Gold$/.test(p.metal) && Object.hasOwn(goldPrices, ct)) {
+      return goldPrices[ct] + (p.metal.startsWith('18k') ? 300 : 0);
+    }
+    if (p.metal !== 'Silver' || !Object.hasOwn(silverPrices, ct)) return null;
     return silverPrices[ct] + (p.tone === 'Yellow' ? 50 : 0);
   }
-  window.VelinData.silverTennisPrice = silverTennisPrice;
+  window.VelinData.classicTennisPrice = classicTennisPrice;
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
@@ -555,7 +560,7 @@
         offer.image = studioViews[family + '-' + tone];
       }
       items.push({
-        ...offer, price: silverTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
+        ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, alt: name, id: 'jw-' + offer.sku,
         ...((category === 'rings' || category === 'eternity-bands') && offer.measure !== '?'
           ? { usSize: offer.measure, measure: usDiameters[offer.measure] || '?' } : {}),
         currency: 'EUR', weight: offer.ct + ' ct total', sizes: [], sizeLabel: '', sizePrompt: '',
