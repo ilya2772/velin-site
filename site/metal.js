@@ -23,7 +23,8 @@
   const factors = { 'diamond-studs': .5, 'hoops-drops': .8, 'tennis-bracelets': 2.4, bracelets: 1.6 };
 
   function settingCost(product, metal) {
-    return Math.round(finishes[metal].cost * (factors[product.tennisBracelet ? 'tennis-bracelets' : product.category] ?? 1));
+    const style = product.tennisBracelet ? 'tennis-bracelets' : product.earringStyle || product.category;
+    return Math.round(finishes[metal].cost * (factors[style] ?? 1));
   }
 
   function variant(product, choice) {

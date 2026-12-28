@@ -18,8 +18,7 @@
     rings: ringSizing,
     bracelets: braceletSizing,
     'necklaces-pendants': { sizes: necklaceSizes, ...lengthSizing },
-    'diamond-studs': oneSize,
-    'hoops-drops': oneSize
+    earrings: oneSize
   };
   const natural = 'Natural Diamond';
   const studsWeight = '2.00 ct each · 4.00 ct total';
@@ -97,28 +96,28 @@
       description: 'Horizontal emerald cuts alternate with round diamonds along a flexible bracelet.'
     },
     {
-      id: 'round-studs', name: 'Round Diamond Studs', category: 'diamond-studs', origin: natural,
+      id: 'round-studs', name: 'Round Diamond Studs', category: 'earrings', earringStyle: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Round', color: 'Colorless', grade: 'D', clarity: 'VVS2', metal: '18k White Gold', price: 28900,
       alt: 'Pair of round diamond studs in white gold viewed from the front',
       alternateAlt: 'One round diamond stud worn on the ear',
       description: 'A matched pair of round brilliant diamonds. The setting leaves the outline of each stone open to the light.'
     },
     {
-      id: 'emerald-studs', name: 'Emerald Diamond Studs', category: 'diamond-studs', origin: natural,
+      id: 'emerald-studs', name: 'Emerald Diamond Studs', category: 'earrings', earringStyle: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Emerald', color: 'Colorless', grade: 'D', clarity: 'VVS1', metal: 'Platinum', price: 4500,
       alt: 'Front view of the pair of emerald-cut diamond studs in four-prong platinum baskets',
       alternateAlt: 'One emerald-cut diamond stud worn on the ear',
       description: 'A matched pair of emerald-cut diamonds, each held in a four-prong basket. Long step facets bring a quiet flash of light to the ear.'
     },
     {
-      id: 'oval-studs', name: 'Oval Diamond Studs', category: 'diamond-studs', origin: natural,
+      id: 'oval-studs', name: 'Oval Diamond Studs', category: 'earrings', earringStyle: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Oval', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: '18k Yellow Gold', price: 3950,
       alt: 'Matched pair of oval diamond studs in yellow gold',
       alternateAlt: 'One oval diamond stud worn on the ear',
       description: 'Elongated oval diamonds, with softly curved outlines and fine flashes across the face of each stone.'
     },
     {
-      id: 'cushion-studs', name: 'Cushion Diamond Studs', category: 'diamond-studs', origin: natural,
+      id: 'cushion-studs', name: 'Cushion Diamond Studs', category: 'earrings', earringStyle: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Cushion', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k White Gold', price: 3850,
       alt: 'Matched pair of cushion-cut diamond studs in white gold',
       alternateAlt: 'One cushion-cut diamond stud worn on the ear',
@@ -153,28 +152,28 @@
       description: 'Round brilliant diamonds form a continuous line around the neck. Each link moves independently so the necklace follows the collarbone.'
     },
     {
-      id: 'pave-huggie-hoops', name: 'Pavé Diamond Huggies', category: 'hoops-drops', newArrival: true, origin: natural,
+      id: 'pave-huggie-hoops', name: 'Pavé Diamond Huggies', category: 'earrings', earringStyle: 'hoops-drops', newArrival: true, origin: natural,
       weight: '0.30 ct total per pair', cut: 'Round', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k Yellow Gold', price: 1450,
       alt: 'Pair of compact yellow gold hoops with round pavé diamonds',
       alternateAlt: 'Small yellow gold pavé hoop sitting close to the earlobe',
       description: 'Close-fitting hoops with round pavé diamonds across the front.'
     },
     {
-      id: 'oval-diamond-hoops', name: 'Oval Pavé Diamond Hoops', category: 'hoops-drops', newArrival: true, origin: natural,
+      id: 'oval-diamond-hoops', name: 'Oval Pavé Diamond Hoops', category: 'earrings', earringStyle: 'hoops-drops', newArrival: true, origin: natural,
       weight: '1.00 ct total per pair', cut: 'Round', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: '18k White Gold', price: 2150,
       alt: 'Pair of slim oval white gold hoops with round diamonds along the front edge',
       alternateAlt: 'Slim oval diamond hoop worn on the ear',
       description: 'Round diamonds follow the front edge of a slim oval hoop. The back is left smooth and polished.'
     },
     {
-      id: 'pear-diamond-drops', name: 'Pear Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: natural,
+      id: 'pear-diamond-drops', name: 'Pear Diamond Drop Earrings', category: 'earrings', earringStyle: 'hoops-drops', newArrival: true, origin: natural,
       weight: '2.40 ct total per pair', cut: 'Round & Pear', color: 'Colorless', grade: 'D', clarity: 'VS1', metal: '18k White Gold', price: 3200,
       alt: 'Pair of white gold earrings with a round diamond above a pear-cut diamond',
       alternateAlt: 'Round and pear diamond drop earring worn on the ear',
       description: 'A pear-cut diamond hangs point up from a round diamond stud. A short joint lets the two stones move independently.'
     },
     {
-      id: 'emerald-diamond-drops', name: 'Emerald-Cut Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: natural,
+      id: 'emerald-diamond-drops', name: 'Emerald-Cut Diamond Drop Earrings', category: 'earrings', earringStyle: 'hoops-drops', newArrival: true, origin: natural,
       weight: '2.00 ct total per pair', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS1', metal: '18k Yellow Gold', price: 2800,
       alt: 'Pair of polished yellow gold loops with rectangular emerald-cut diamond drops',
       alternateAlt: 'Emerald-cut diamond suspended from a yellow gold loop at the ear',
@@ -219,8 +218,7 @@
     { id: 'rings', label: 'Rings', image: 'images/category-rings.webp', alt: 'Emerald diamond solitaire at a three-quarter angle', description: 'The center stone sets the proportions of the ring. An oval or marquise follows the length of the finger, while a cushion cut fills out the silhouette.' },
     { id: 'necklaces-pendants', label: 'Necklaces & Pendants', image: 'images/diamond-station-necklace.webp', alt: 'Five diamonds on a fine yellow gold chain', description: 'A solitaire pendant brings the eye to a single point. Spaced diamonds move the light along the chain, and a rivière carries it in a continuous line. Compare the lengths at the neckline before deciding where you want the stones to sit.' },
     { id: 'bracelets', label: 'Bracelets', image: 'images/alternating-tennis.webp', alt: 'Platinum tennis bracelet in a loose arc', description: 'Compare tennis bracelets with a continuous row of diamonds, open cuffs and delicate chains with spaced stones.' },
-    { id: 'diamond-studs', label: 'Diamond Studs', image: 'images/round-studs.webp', alt: 'Two round diamond studs side by side', description: 'Each pair has two matched two-carat diamonds. With the weight held constant, you can compare the soft corners of a cushion, the longer line of an oval, and the different reflections of round and emerald cuts.' },
-    { id: 'hoops-drops', label: 'Hoops & Drops', image: 'images/oval-diamond-hoops.webp', alt: 'Slim oval diamond hoops in white gold', description: 'The compact pavé hoop hugs the earlobe, while a longer oval traces a line below it. A drop adds movement. Look for how a pear or an emerald-cut diamond turns under the little joint that holds it.' }
+    { id: 'earrings', label: 'Earrings', image: 'images/round-studs.webp', alt: 'Two round diamond studs side by side', description: 'Compare diamond studs, hoops and drop earrings by shape and length.' }
   ];
 
   window.VelinData = { brand: 'Ice Cult', seasonSnow: true, products, categories, ringSizes, braceletSizes, usDiameters };

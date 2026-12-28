@@ -593,7 +593,7 @@
       const display = productText(chosen);
       container.querySelector('.piece-weight').textContent = display.metal;
       for (const label of container.querySelectorAll('[data-weight]')) label.textContent = display.weight;
-      if (base.category === 'diamond-studs') {
+      if (base.earringStyle === 'diamond-studs') {
         const caption = container.querySelector('.gallery-scale');
         if (caption) caption.textContent = display.weight;
       }
@@ -842,6 +842,7 @@
     const parameters = new URLSearchParams(initialParameters);
     if (['eternity-bands', 'type-Rings'].includes(parameters.get('category'))) parameters.set('category', 'rings');
     if (['tennis-bracelets', 'type-Bracelets'].includes(parameters.get('category'))) parameters.set('category', 'bracelets');
+    if (['diamond-studs', 'hoops-drops', 'type-Studs', 'type-Earrings'].includes(parameters.get('category'))) parameters.set('category', 'earrings');
     const stockOnly = parameters.get('stock') === '1';
     const allReferences = stockOnly && parameters.get('view') === 'items';
     const inferredMetal = searchMetal(parameters.get('q'));
@@ -927,7 +928,7 @@
       const listed = document.createElement('optgroup');
       listed.label = local('Item type', 'Тип изделия');
       for (const key of Object.keys(itemTypes)) {
-        if (key === 'Rings' || key === 'Bracelets') continue;
+        if (['Rings', 'Bracelets', 'Studs', 'Earrings'].includes(key)) continue;
         const total = products.filter(p => p.itemType === key).length;
         listed.append(new Option(typeName(key) + ' (' + total + ')', 'type-' + key));
       }
@@ -1135,7 +1136,7 @@
     let guidance = 'The listed weight covers several diamonds. Check whether the report covers one stone or the whole piece.';
     if (product.weight.includes('center stone')) {
       guidance = 'Compare the report with the centre stone’s origin, shape and weight.';
-    } else if (product.category === 'diamond-studs') {
+    } else if (product.earringStyle === 'diamond-studs') {
       guidance = 'For a report on one stud, use the weight of one diamond. Check each stone separately.';
     } else if (product.weight.includes('on average')) {
       guidance = 'The listed weight is an average. For an individual report, check the exact weight of the stone it covers.';
@@ -1195,7 +1196,7 @@
     let selected = configuredPiece(product, parameters.get('metal') || preferred.get(id), parameters.get('color'), parameters.get('clarity'));
     const display = productText(product);
     const length = lengthRange(product);
-    const scale = product.family ? '' : length ? `${t('Length')} · ${length}` : product.category === 'diamond-studs' ? display.weight : '';
+    const scale = product.family ? '' : length ? `${t('Length')} · ${length}` : product.earringStyle === 'diamond-studs' ? display.weight : '';
 
     outlet.innerHTML = `
       <section class="shop-page piece-page">

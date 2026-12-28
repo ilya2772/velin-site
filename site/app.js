@@ -45,7 +45,7 @@
       alt: 'Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk', crop: 'tennis', railInk: '#f3f6fb'
     },
     {
-      title: 'Diamond Studs', action: 'Explore Studs', category: 'diamond-studs', image: 'images/hero-studs.webp',
+      title: 'Earrings', action: 'Explore Earrings', category: 'earrings', image: 'images/hero-studs.webp',
       alt: 'A round diamond stud worn on the ear, shown in profile', crop: 'studs', railInk: '#fff8f0'
     }
   ];
@@ -63,7 +63,7 @@
       cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
-      title: 'Diamond Studs', category: 'diamond-studs', image: 'images/hero-opening-yellow-studs.webp',
+      title: 'Earrings', category: 'earrings', image: 'images/hero-opening-yellow-studs.webp',
       cognac: 'images/hero-opening-cognac-studs.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
@@ -1055,13 +1055,13 @@
           <p id="story-rings-copy">${t('An oval draws the eye along the hand. A radiant cut has a more angular outline, with clipped corners and a pattern of small, quick flashes.')}</p>
           <span class="link-line">${t('Explore Rings')}</span>
         </a>
-        <a class="collection-story collection-story-studs" href="${categoryURL('diamond-studs')}" aria-labelledby="story-studs-title" aria-describedby="story-studs-copy">
+        <a class="collection-story collection-story-studs" href="${categoryURL('earrings')}" aria-labelledby="story-studs-title" aria-describedby="story-studs-copy">
           <div class="collection-story-image">
             <img src="images/hero-studs.webp" alt="${t('Profile portrait wearing a round diamond stud')}" width="1536" height="1024" loading="lazy" decoding="async">
           </div>
-          <h2 id="story-studs-title">${t('Diamond Studs')}</h2>
+          <h2 id="story-studs-title">${t('Earrings')}</h2>
           <p id="story-studs-copy">${t('Four cuts, the same carat weight. See how the outline changes from a round brilliant to an emerald cut, then compare how each pair sits on the ear.')}</p>
-          <span class="link-line">${t('Explore Studs')}</span>
+          <span class="link-line">${t('Explore Earrings')}</span>
         </a>
       </section>
       <section class="selected-pieces" aria-labelledby="selected-title">
@@ -1653,7 +1653,7 @@
         ['emerald', 'Emerald Cut', 'The emerald cut uses stepped rectangular facets and clipped corners. Its broad facets return long bands of light. The open table also makes inclusions easier to see, so clarity matters when choosing an emerald-cut diamond.'],
         ['pairing', 'Wearing Pieces Together', 'Give a pendant room to sit on its own by pairing it with a shorter fine chain. At the wrist, a plain cuff echoes the shape of a tennis bracelet while leaving its line of diamonds distinct. At the ear, compare a snug huggie with a short drop to see how much movement you prefer.']
       ],
-      action: ['Explore Diamond Studs', categoryURL('diamond-studs')]
+      action: ['Explore Earrings', categoryURL('earrings')]
     }
   };
 
