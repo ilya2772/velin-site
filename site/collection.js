@@ -564,6 +564,14 @@
       });
     }
   }
+  const oval = collection['oval-tennis-bracelet'];
+  const ovalWhite = oval.offers.find(o => o.sku === '12301321');
+  for (const color of ['Yellow', 'Rose']) {
+    const tone = color.toLowerCase();
+    studioViews['oval-tennis-bracelet-' + tone] = 'images/studio-oval-tennis-bracelet-' + tone + '.webp';
+    oval.offers.push({...ovalWhite, sku:'OT14' + color[0] + '12', metal:'14k ' + color + ' Gold',
+      gross:null, position:++position});
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
