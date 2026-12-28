@@ -4,7 +4,8 @@
   'use strict';
   const classic = p => p.family === 'classic-tennis-bracelet';
   const gold = p => classic(p) && p.metal !== 'Silver';
-  const references = window.VelinData.products.filter(gold);
+  const bracelets = window.VelinData.products.filter(gold);
+  const references = bracelets.filter(p => p.diameter);
 
   function imageFor(product, diameter) {
     const finish = product.metal.split(' ')[1].toLowerCase();
@@ -25,11 +26,11 @@
 
   function view(p, dimensions) {
     if (!gold(p)) return { image: p.image };
-    const reference = p.ct === dimensions.ct && p.measure === dimensions.measure ? p : example(dimensions);
+    const reference = p.diameter && p.ct === dimensions.ct && p.measure === dimensions.measure ? p : example(dimensions);
     return {image: imageFor(p, reference.diameter), reference};
   }
 
   // Every shelf, quick view and bag uses this same frame.
-  for (const p of references) p.image = imageFor(p, p.diameter);
+  for (const p of bracelets) p.image = view(p, p).image;
   window.VelinTennis = { classic, gold, view };
 })();

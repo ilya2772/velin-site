@@ -371,7 +371,7 @@
         const diameter = sample && 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
         let headline, detail;
         if (sample) {
-          headline = isCustom()
+          headline = p.nominal ? local('Sample', 'Образец') + ' ' + diameter : isCustom()
             ? local('Sample', 'Образец') + ' ' + diameter + ' · ' + local('Ref. ', 'Арт. ') + sample.sku
             : local('Stone diameter', 'Диаметр камня') + ' ' + diameter;
           detail = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');

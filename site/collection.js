@@ -552,6 +552,20 @@
   window.VelinData.classicTennisBands = p => Object.keys(p.metal === 'Silver' ? silverPrices : goldPrices)
     .filter(ct => classicTennisPrice(p, ct) !== null);
   window.VelinData.classicTennisPrice = classicTennisPrice;
+  // Storefront variants use nominal weights, without supplier-specific measurements.
+  const classic = collection['classic-tennis-bracelet'];
+  const whiteBands = new Set(classic.offers.filter(o => o.metal === '18k White Gold').map(o => Math.round(o.ct)));
+  let position = Math.max(...Object.values(collection).flatMap(group => group.offers.map(o => o.position)));
+  for (const color of ['Yellow', 'Rose']) {
+    for (const ct of whiteBands) {
+      if (!Object.hasOwn(goldPrices, ct)) continue;
+      classic.offers.push({
+        sku: 'CT18' + color[0] + String(ct).padStart(2, '0'), metal: '18k ' + color + ' Gold',
+        ct, tone:'', cut:'Round', measure:'?', diameter:'', gross:null, itemType:'Bracelets',
+        position: ++position, nominal:true
+      });
+    }
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
