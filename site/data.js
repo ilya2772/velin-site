@@ -24,7 +24,6 @@
     'hoops-drops': oneSize
   };
   const natural = 'Natural Diamond';
-  const labGrown = 'Lab-Grown Diamond';
   const studsWeight = '2.00 ct each · 4.00 ct total';
 
   // Illustrative grades and USD prices for the demo storefront.
@@ -44,14 +43,14 @@
       description: 'An elongated cushion-cut diamond in a four-prong setting. Its rounded corners soften the outline of the elongated stone.'
     },
     {
-      id: 'emerald-solitaire', name: 'Emerald Diamond Solitaire', category: 'rings', origin: labGrown,
+      id: 'emerald-solitaire', name: 'Emerald Diamond Solitaire', category: 'rings', origin: natural,
       weight: '5.00 ct center stone', cut: 'Emerald', color: 'Colorless', grade: 'D', clarity: 'VVS1', metal: 'Platinum', price: 7250,
       alt: 'Colorless emerald-cut diamond solitaire with a platinum band',
       alternateAlt: 'Emerald diamond solitaire worn on the hand',
       description: 'An emerald-cut solitaire on a slender band. The stepped facets hold broad reflections across the length of the stone.'
     },
     {
-      id: 'pink-radiant', name: 'Pink Radiant Diamond Ring', category: 'rings', origin: labGrown,
+      id: 'pink-radiant', name: 'Pink Radiant Diamond Ring', category: 'rings', origin: natural,
       weight: '5.00 ct center stone', cut: 'Radiant', color: 'Pink', clarity: 'VVS2', metal: '18k Rose Gold', price: 8900,
       alt: 'Pink radiant-cut diamond on a fine rose gold band',
       alternateAlt: 'Pink radiant diamond ring worn on the hand',
@@ -65,14 +64,14 @@
       description: 'Round diamonds encircle the full band so the line of light continues around the finger.'
     },
     {
-      id: 'emerald-eternity', name: 'Emerald Diamond Eternity Band', category: 'eternity-bands', origin: labGrown,
+      id: 'emerald-eternity', name: 'Emerald Diamond Eternity Band', category: 'eternity-bands', origin: natural,
       weight: '5.20 ct total', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: 'Platinum', price: 5900,
       alt: 'Full eternity band of emerald-cut diamonds in platinum',
       alternateAlt: 'Emerald diamond eternity band worn on the hand',
       description: 'An uninterrupted row of emerald-cut diamonds, with long step facets that catch the light as the hand moves.'
     },
     {
-      id: 'oval-half-eternity', name: 'Oval Half-Eternity Band', category: 'eternity-bands', origin: labGrown,
+      id: 'oval-half-eternity', name: 'Oval Half-Eternity Band', category: 'eternity-bands', origin: natural,
       weight: '2.25 ct total', cut: 'Oval', color: 'Colorless', grade: 'D', clarity: 'VS1', metal: '18k Yellow Gold', price: 3150,
       alt: 'Oval diamonds across one half of a yellow gold band',
       alternateAlt: 'Yellow gold oval half-eternity band worn on the hand',
@@ -86,14 +85,14 @@
       description: 'A flexible line of round diamonds, each held in four prongs on a link.'
     },
     {
-      id: 'emerald-tennis', name: 'Emerald Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: labGrown,
+      id: 'emerald-tennis', name: 'Emerald Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: natural,
       weight: '0.50 ct per stone on average', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS1', metal: '18k White Gold', price: 9800,
       alt: 'Emerald-cut diamond tennis bracelet in white gold',
       alternateAlt: 'Emerald diamond tennis bracelet worn on the wrist',
       description: 'Emerald-cut diamonds are set side by side, with broad flashes of light along each link.'
     },
     {
-      id: 'alternating-tennis', name: 'Alternating Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: labGrown,
+      id: 'alternating-tennis', name: 'Alternating Diamond Tennis Bracelet', category: 'tennis-bracelets', origin: natural,
       weight: '0.45 ct per stone on average', cut: 'Emerald & Round', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: 'Platinum', price: 10800,
       alt: 'Platinum tennis bracelet with alternating emerald-cut and round diamonds',
       alternateAlt: 'Alternating emerald and round diamond tennis bracelet worn on the wrist',
@@ -107,21 +106,21 @@
       description: 'A matched pair of round brilliant diamonds. The setting leaves the outline of each stone open to the light.'
     },
     {
-      id: 'emerald-studs', name: 'Emerald Diamond Studs', category: 'diamond-studs', origin: labGrown,
+      id: 'emerald-studs', name: 'Emerald Diamond Studs', category: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Emerald', color: 'Colorless', grade: 'D', clarity: 'VVS1', metal: 'Platinum', price: 4500,
       alt: 'Front view of the pair of emerald-cut diamond studs in four-prong platinum baskets',
       alternateAlt: 'One emerald-cut diamond stud worn on the ear',
       description: 'A matched pair of emerald-cut diamonds, each held in a four-prong basket. Long step facets bring a quiet flash of light to the ear.'
     },
     {
-      id: 'oval-studs', name: 'Oval Diamond Studs', category: 'diamond-studs', origin: labGrown,
+      id: 'oval-studs', name: 'Oval Diamond Studs', category: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Oval', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: '18k Yellow Gold', price: 3950,
       alt: 'Matched pair of oval diamond studs in yellow gold',
       alternateAlt: 'One oval diamond stud worn on the ear',
       description: 'Elongated oval diamonds, with softly curved outlines and fine flashes across the face of each stone.'
     },
     {
-      id: 'cushion-studs', name: 'Cushion Diamond Studs', category: 'diamond-studs', origin: labGrown,
+      id: 'cushion-studs', name: 'Cushion Diamond Studs', category: 'diamond-studs', origin: natural,
       weight: studsWeight, cut: 'Cushion', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k White Gold', price: 3850,
       alt: 'Matched pair of cushion-cut diamond studs in white gold',
       alternateAlt: 'One cushion-cut diamond stud worn on the ear',
@@ -135,7 +134,7 @@
       description: 'A slim, polished bezel follows the edge of a round brilliant diamond. The pendant hangs from a fine chain.'
     },
     {
-      id: 'pear-diamond-pendant', name: 'Pear Diamond Pendant', category: 'necklaces-pendants', newArrival: true, origin: labGrown,
+      id: 'pear-diamond-pendant', name: 'Pear Diamond Pendant', category: 'necklaces-pendants', newArrival: true, origin: natural,
       weight: '1.00 ct center stone', cut: 'Pear', color: 'Colorless', grade: 'D', clarity: 'VVS2', metal: '18k White Gold', price: 1950,
       alt: 'Three-prong pear diamond pendant on a fine white gold chain',
       alternateAlt: 'Pear diamond pendant worn at the center of the chest',
@@ -149,7 +148,7 @@
       description: 'Five round diamonds sit at even intervals on a fine chain. A small bezel surrounds each stone.'
     },
     {
-      id: 'diamond-riviere-necklace', name: 'Round Diamond Rivière Necklace', category: 'necklaces-pendants', newArrival: true, origin: labGrown,
+      id: 'diamond-riviere-necklace', name: 'Round Diamond Rivière Necklace', category: 'necklaces-pendants', newArrival: true, origin: natural,
       weight: '8.00 ct total at 16 in · 9.00 ct total at 18 in', cut: 'Round', color: 'Colorless', grade: 'E', clarity: 'VS1', metal: '18k White Gold', price: 8900,
       alt: 'Continuous line of round diamonds in a white gold necklace',
       alternateAlt: 'Round diamond rivière following the curve of the collarbone',
@@ -163,21 +162,21 @@
       description: 'Close-fitting hoops with round pavé diamonds across the front.'
     },
     {
-      id: 'oval-diamond-hoops', name: 'Oval Pavé Diamond Hoops', category: 'hoops-drops', newArrival: true, origin: labGrown,
+      id: 'oval-diamond-hoops', name: 'Oval Pavé Diamond Hoops', category: 'hoops-drops', newArrival: true, origin: natural,
       weight: '1.00 ct total per pair', cut: 'Round', color: 'Colorless', grade: 'E', clarity: 'VVS2', metal: '18k White Gold', price: 2150,
       alt: 'Pair of slim oval white gold hoops with round diamonds along the front edge',
       alternateAlt: 'Slim oval diamond hoop worn on the ear',
       description: 'Round diamonds follow the front edge of a slim oval hoop. The back is left smooth and polished.'
     },
     {
-      id: 'pear-diamond-drops', name: 'Pear Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: labGrown,
+      id: 'pear-diamond-drops', name: 'Pear Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: natural,
       weight: '2.40 ct total per pair', cut: 'Round & Pear', color: 'Colorless', grade: 'D', clarity: 'VS1', metal: '18k White Gold', price: 3200,
       alt: 'Pair of white gold earrings with a round diamond above a pear-cut diamond',
       alternateAlt: 'Round and pear diamond drop earring worn on the ear',
       description: 'A pear-cut diamond hangs point up from a round diamond stud. A short joint lets the two stones move independently.'
     },
     {
-      id: 'emerald-diamond-drops', name: 'Emerald-Cut Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: labGrown,
+      id: 'emerald-diamond-drops', name: 'Emerald-Cut Diamond Drop Earrings', category: 'hoops-drops', newArrival: true, origin: natural,
       weight: '2.00 ct total per pair', cut: 'Emerald', color: 'Colorless', grade: 'E', clarity: 'VVS1', metal: '18k Yellow Gold', price: 2800,
       alt: 'Pair of polished yellow gold loops with rectangular emerald-cut diamond drops',
       alternateAlt: 'Emerald-cut diamond suspended from a yellow gold loop at the ear',
@@ -198,14 +197,14 @@
       description: 'Three round diamonds in small bezels sit along a fine chain. The bracelet closes with a clasp.'
     },
     {
-      id: 'marquise-diamond-ring', name: 'Marquise Diamond Solitaire', category: 'rings', newArrival: true, origin: labGrown,
+      id: 'marquise-diamond-ring', name: 'Marquise Diamond Solitaire', category: 'rings', newArrival: true, origin: natural,
       weight: '1.75 ct center stone', cut: 'Marquise', color: 'Colorless', grade: 'D', clarity: 'VVS2', metal: '18k Yellow Gold', price: 3250,
       alt: 'Elongated marquise diamond centered on a slender yellow gold ring',
       alternateAlt: 'Marquise diamond solitaire worn along the finger',
       description: 'A long marquise diamond follows the line of the finger. Fine prongs secure it above a narrow band.'
     },
     {
-      id: 'baguette-eternity-band', name: 'Baguette Diamond Eternity Band', category: 'eternity-bands', newArrival: true, origin: labGrown,
+      id: 'baguette-eternity-band', name: 'Baguette Diamond Eternity Band', category: 'eternity-bands', newArrival: true, origin: natural,
       weight: '2.40 ct total', cut: 'Baguette', color: 'Colorless', grade: 'F', clarity: 'VS1', metal: '18k White Gold', price: 3950,
       alt: 'Horizontal baguette diamonds channel-set around a white gold eternity band',
       alternateAlt: 'White gold baguette diamond eternity band worn on the hand',
