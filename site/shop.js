@@ -264,7 +264,7 @@
     </div>`;
   }
 
-  function weightControls(p, dimensions, material, expanded) {
+  function weightControls(p, dimensions, material) {
     const {measure, ct} = dimensions;
     const custom = customOrder(p, dimensions);
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
@@ -282,10 +282,7 @@
     const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? caratBand(ct) : null;
     const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
-    const visible = expanded ? available : available.slice(0, 4);
-    // Keep the selected weight on screen even when it falls beyond the first four.
-    if (!expanded && selectedBand && !visible.includes(selectedBand)) visible[visible.length - 1] = selectedBand;
-    const weights = visible.map(band => {
+    const weights = available.map(band => {
       const items = groups.get(band);
       if (!items.length) {
         const sample = closestOffer(material, Number(band));
@@ -310,9 +307,12 @@
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${weightHeading(weightTitle)}
-      <div class="tennis-weights" role="group" aria-label="${weightTitle}" style="--columns:${Math.min(4,Math.max(2,weights.length))}">${weights.join('')}</div>
-      ${available.length > 4 ? `<button type="button" class="tennis-link" data-more-weights aria-expanded="${expanded}">
-        ${expanded ? local('Show less', 'Свернуть') : local('All weights', 'Все варианты веса') + ' (' + available.length + ')'}</button>` : ''}
+      <div class="weight-strip">
+        <button type="button" class="weight-prev" aria-label="${local('Previous weights','Предыдущие варианты веса')}"></button>
+        <div class="tennis-weights" role="group" aria-label="${weightTitle}">${weights.join('')}</div>
+        <button type="button" class="weight-next" aria-label="${local('Next weights','Следующие варианты веса')}"></button>
+        <input type="range" class="weight-scroll" min="0" value="0" aria-label="${local('Scroll weights','Прокрутить варианты веса')}">
+      </div>
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
         <div><span>${escapeHTML([size, ct === p.ct ? caratLabel(ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
         <small>${subtitle}</small></div>
@@ -322,11 +322,54 @@
     </div>`;
   }
 
-  function stockControls(p, dimensions, expanded) {
+  function bindWeightStrip(strip, previousLeft) {
+    const row = strip.querySelector('.tennis-weights');
+    const prev = strip.querySelector('.weight-prev');
+    const next = strip.querySelector('.weight-next');
+    const bar = strip.querySelector('.weight-scroll');
+    function sync() {
+      const end = row.scrollWidth - row.clientWidth;
+      prev.disabled = row.scrollLeft <= 1;
+      next.disabled = row.scrollLeft >= end - 1;
+      bar.max = end;
+      bar.value = row.scrollLeft;
+      bar.style.setProperty('--thumb', (100 * row.clientWidth / (row.scrollWidth || 1)) + '%');
+    }
+    let lastWidth;
+    function layout() {
+      if (lastWidth === strip.clientWidth) return;
+      lastWidth = strip.clientWidth;
+      strip.classList.remove('overflowing');
+      strip.classList.toggle('overflowing', row.scrollWidth > row.clientWidth + 1);
+      row.scrollLeft = previousLeft;
+      const active = row.querySelector('[aria-pressed=true]');
+      if (active) {
+        const left = active.offsetLeft;
+        if (left < row.scrollLeft) row.scrollLeft = left;
+        else if (left + active.offsetWidth > row.scrollLeft + row.clientWidth)
+          row.scrollLeft = left + active.offsetWidth - row.clientWidth;
+      }
+      sync();
+    }
+    function slide(direction) {
+      const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
+      row.scrollBy({left: direction * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    }
+    prev.onclick = () => slide(-1);
+    next.onclick = () => slide(1);
+    bar.oninput = () => { row.scrollLeft = Number(bar.value); };
+    row.onscroll = () => { previousLeft = row.scrollLeft; sync(); };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(strip);
+    return observer;
+  }
+
+  function stockControls(p, dimensions) {
     const family = families.get(p.family);
     const material = offersFor(p, materialKey(p));
     const materials = new Map(family.map(o => [materialKey(o), o]));
-    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material, expanded);
+    return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material);
   }
 
   function bindStock(container, initial, quick = false, parameters = new URLSearchParams()) {
@@ -336,7 +379,7 @@
     const choices = container.querySelector('.stock-choices');
     const caption = container.querySelector('[data-tennis-caption]');
     const remembered = new Map();
-    let expanded = false;
+    let stripObserver;
     const priceElement = container.querySelector('.piece-price');
     let visual;
     function drawPhoto(example) {
@@ -412,7 +455,11 @@
       mainButton.textContent = isCustom() && selected.price ? local('Enquire about ordering', 'Обсудить заказ') : isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
-      choices.innerHTML = stockControls(p, dimensions, expanded);
+      const previousLeft = choices.querySelector('.tennis-weights')?.scrollLeft || 0;
+      stripObserver?.disconnect();
+      choices.innerHTML = stockControls(p, dimensions);
+      const strip = choices.querySelector('.weight-strip');
+      if (strip) stripObserver = bindWeightStrip(strip, previousLeft);
       if (choices.isConnected) {
         for (const tile of choices.querySelectorAll('[data-weight-sku]')) {
           const offer = productById.get('jw-' + tile.dataset.weightSku);
@@ -436,7 +483,6 @@
     function chooseMetal(value) {
       const options = offersFor(current, value);
       if (!options.length) return;
-      expanded = false;
       const band = dimensions.ct === current.ct ? Math.round(current.ct) : dimensions.ct;
       if (classicTennisPrice(current, band) && classicTennisPrice(options[0], band)) {
         const ct = band;
@@ -456,13 +502,9 @@
       const button = e.target.closest('button');
       if (!button) return;
       const { choice, length, weightSku, tennisSku } = button.dataset;
-      if (button.dataset.orderCt) return setWeight(Number(button.dataset.orderCt));
-      if (button.hasAttribute('data-more-weights')) {
-        expanded = !expanded;
-        show(current, dimensions);
-        const toggle = choices.querySelector('[data-more-weights]');
-        toggle.focus({preventScroll:true});
-        if (!expanded) toggle.scrollIntoView({block:'nearest'});
+      if (button.dataset.orderCt) {
+        setWeight(Number(button.dataset.orderCt));
+        choices.querySelector('.tennis-weights [aria-pressed=true]')?.focus({preventScroll:true});
         return;
       }
       if (button.hasAttribute('data-standard')) {
