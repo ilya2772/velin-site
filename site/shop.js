@@ -761,6 +761,113 @@
     { key: 'metal', label: 'Metal', values: metalOptions.map(value => ({ value, label: value })) }
   ];
 
+  const featuredCuts = ['Round', 'Oval', 'Cushion', 'Emerald', 'Pear', 'Marquise', 'Princess', 'Heart'];
+  const filterArt = {
+    rings: 'category', 'necklaces-pendants': 'necklace', 'type-Necklaces': 'necklace',
+    'type-Pendants': 'pear', 'Natural Diamond': 'origin', 'Lab-Grown Diamond': 'lab',
+    'Fancy Yellow': 'yellow', Colorless: 'round', Silver: 'white',
+    '18k Yellow Gold': 'gold', '14k Yellow Gold': 'gold',
+    '18k White Gold': 'white', '14k White Gold': 'white',
+    '18k Rose Gold': 'rose', '14k Rose Gold': 'rose'
+  };
+
+  function filterImage(value) {
+    const file = 'images/filter-' + (filterArt[value] || value.toLowerCase()) + '.webp';
+    const src = typeof velinInlineImages === 'undefined' ? file : velinInlineImages[file];
+    return `<img alt="" src="${escapeHTML(src)}">`;
+  }
+
+  // The catalogue selects remain the single source of available values and change events.
+  function mountFilterIcons(form, parameters) {
+    const fields = filterFields.filter(({key}) => !form.elements.namedItem(key).hidden);
+    const compactLabels = {category: local('Category', 'Тип'), origin: local('Origin', 'Источник')};
+    const tabs = form.querySelector('.filter-headings');
+    let active = [...parameters.keys()].reverse().find(name => fields.some(f => f.key === name)) || 'cut';
+
+    for (const {key, label} of fields) {
+      const field = form.elements.namedItem(key);
+      const name = escapeHTML(t(label));
+      const short = compactLabels[key];
+      tabs.insertAdjacentHTML('beforeend', `
+        <button type="button" class="filter-heading" data-filter="${key}" title="${name}"
+          aria-controls="options-${key}" aria-expanded="false">
+          ${filterImage(key)}
+          <span${short ? ' class="filter-full"' : ''}>${name}</span>
+          ${short ? `<span class="filter-short">${short}</span>` : ''}
+        </button>`);
+
+      const options = [...field.options].filter(o => o.value);
+      const pages = key === 'cut' ? [
+        featuredCuts.map(cut => options.find(o => o.value === cut)).filter(Boolean),
+        options.filter(o => !featuredCuts.includes(o.value))
+      ].filter(page => page.length) : [options];
+      const choices = pages.map((page, index) => {
+        const pageLabel = index ? local('Previous cuts', 'Предыдущие огранки') : local('More cuts', 'Другие огранки');
+        return `<div class="filter-page" ${index ? 'hidden' : ''}>
+          ${page.map(({value, text}) => `
+            <button type="button" class="filter-choice" value="${escapeHTML(value)}" aria-pressed="false">
+              <span class="filter-stone">${value.split(' & ').map(filterImage).join('')}</span>
+              <span>${escapeHTML(text).replace(/(\d{3}) пробы$/, '$1&nbsp;пробы')}</span>
+            </button>`).join('')}
+          ${pages.length > 1 ? `<button type="button" class="filter-turn" aria-label="${pageLabel}" title="${pageLabel}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M9 5l7 7-7 7"/>
+            </svg></button>` : ''}
+        </div>`;
+      });
+      form.insertAdjacentHTML('beforeend', `<div id="options-${key}" data-options="${key}" role="group"
+        aria-label="${name}" hidden>${choices.join('')}</div>`);
+    }
+
+    function show(key) {
+      active = key;
+      for (const button of tabs.children) {
+        const open = button.dataset.filter === key;
+        button.setAttribute('aria-expanded', String(open));
+        form.querySelector('#' + button.getAttribute('aria-controls')).hidden = !open;
+      }
+    }
+
+    form.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const key = button.dataset.filter;
+      if (key) {
+        show(active === key ? null : key);
+      } else if (button.classList.contains('filter-turn')) {
+        const group = button.closest('[data-options]');
+        for (const page of group.children) page.hidden = !page.hidden;
+        group.querySelector('.filter-page:not([hidden]) .filter-choice').focus({preventScroll:true});
+      } else {
+        const field = form.elements.namedItem(button.closest('[data-options]').dataset.options);
+        field.value = field.value === button.value ? '' : button.value;
+        field.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+    });
+    form.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && active) {
+        tabs.querySelector('[aria-expanded="true"]').focus();
+        show(null);
+      }
+    });
+    show(active);
+
+    return function sync() {
+      for (const button of tabs.children) {
+        const field = form.elements.namedItem(button.dataset.filter);
+        button.classList.toggle('has-choice', !!field.value);
+        const group = form.querySelector('#' + button.getAttribute('aria-controls'));
+        for (const option of group.querySelectorAll('.filter-choice')) {
+          const chosen = field.value === option.value;
+          if (chosen && option.getAttribute('aria-pressed') !== 'true' && option.parentElement.hidden) {
+            for (const page of group.children) page.hidden = page !== option.parentElement;
+          }
+          option.setAttribute('aria-pressed', String(chosen));
+        }
+      }
+    };
+  }
+
   const catalogueIntroductions = {
     all: 'Explore the collection by silhouette, from a solitaire on a fine chain to a line of diamonds at the wrist. Open a piece for a closer look at its setting.',
     arrivals: 'A marquise solitaire, a rivière of round diamonds and fine gold hoops with pavé at the front. Look for the different ways the new pieces hold and reflect the light.',
@@ -854,36 +961,34 @@
           <h1 tabindex="-1"></h1>
           <p></p>
           <p class="catalog-brief" hidden>${t('Explore diamond cuts and settings.')}</p>
-          ${demoNotice()}
-          <div class="catalog-mode">
-            <nav aria-label="${local('Catalogue view', 'Вид каталога')}">
-              <a data-models href="#/shop?stock=1"></a>
-              <a data-skus href="#/shop?stock=1&view=items"></a>
-            </nav>
-            ${stockOnly ? `<form class="sku-search" role="search">
-              <input aria-label="${local('Find by name or reference', 'Найти по названию или артикулу')}" type="search" autocomplete="off"
-                placeholder="${local('Name or reference', 'Название или артикул')}" value="${escapeHTML(parameters.get('q') ?? '')}">
-              <button type="submit" class="link-line">${local('Find','Найти')}</button>
-            </form>` : ''}
+          <div class="catalog-meta${stockOnly ? ' catalog-stock' : ''}">
+            ${demoNotice()}
+            <div class="catalog-mode">
+              <nav aria-label="${local('Catalogue view', 'Вид каталога')}">
+                <a data-models href="#/shop?stock=1"></a>
+                <a data-skus href="#/shop?stock=1&view=items"></a>
+              </nav>
+              ${stockOnly ? `<form class="sku-search" role="search">
+                <input aria-label="${local('Find by name or reference', 'Найти по названию или артикулу')}" type="search" autocomplete="off"
+                  placeholder="${local('Name or reference', 'Название или артикул')}" value="${escapeHTML(parameters.get('q') ?? '')}">
+                <button type="submit" class="link-line">${local('Find','Найти')}</button>
+              </form>` : ''}
+            </div>
           </div>
         </div>
-        <button type="button" class="filter-toggle" aria-expanded="false" aria-controls="catalog-filters">
-          <span>${t('Filters')}</span><span class="filter-toggle-count" hidden></span>
-          <span class="filter-toggle-icon" aria-hidden="true"></span>
-        </button>
         <form id="catalog-filters" class="catalog-filters" aria-label="${t('Filter jewellery')}">
-          ${filterFields.map(field => `
-            <label>
-              <span>${t(field.label)}</span>
-              <select name="${field.key}">
+          <div hidden>
+            ${filterFields.map(field => `
+              <select name="${field.key}" aria-label="${t(field.label)}">
                 <option value="">${t('All')}</option>
                 ${field.values.map(({ value, label }) => `<option value="${escapeHTML(value)}">${escapeHTML(t(label))}</option>`).join('')}
-              </select>
-            </label>`).join('')}
+              </select>`).join('')}
+          </div>
+          <div class="filter-headings"></div>
         </form>
-        <div class="collection-filters"></div>
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
+          <div class="collection-filters"></div>
           <label class="catalog-sort">
             <span>${local('Sort by', 'Сортировка')}</span>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
@@ -936,8 +1041,7 @@
       collectionsGroup.label = local('Collection', 'Коллекция');
       collectionsGroup.append(...[...types.options].slice(1));
       types.append(listed, collectionsGroup);
-      filters.classList.add('stock-filters');
-      filters.elements.namedItem('color').parentElement.hidden = true;
+      filters.elements.namedItem('color').hidden = true;
       parameters.delete('color');
       const origins = filters.elements.namedItem('origin');
       for (const option of [...origins.options]) {
@@ -949,11 +1053,7 @@
         if (option.value === 'Silver') option.textContent = local('Silver', 'Серебро');
       }
     }
-    const filterToggle = section.querySelector('.filter-toggle');
-    const filterCount = filterToggle.querySelector('.filter-toggle-count');
-    filterToggle.addEventListener('click', () => {
-      filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') === 'false'));
-    });
+    const syncFilters = mountFilterIcons(filters, parameters);
     const title = section.querySelector('h1');
     const intro = section.querySelector('.catalog-intro p');
     const count = section.querySelector('.results-count');
@@ -977,9 +1077,10 @@
     collections.addEventListener('click', event => {
       const button = event.target.closest('[data-collection-filter]');
       if (!button) return;
-      parameters.delete(button.dataset.collectionFilter);
+      const key = button.dataset.collectionFilter;
+      parameters.delete(key);
       refresh(true);
-      title.focus({ preventScroll: true });
+      (filters.querySelector(`[data-filter="${key}"]`) || title).focus({ preventScroll: true });
     });
     let resultsFade;
     let entrance;
@@ -1020,15 +1121,18 @@
       const collectionTitle = colored ? 'Colored Diamonds' : origin ?? 'All Jewellery';
 
       for (const { key } of filterFields) filters.elements.namedItem(key).value = parameters.get(key) ?? '';
-      const campaigns = Object.keys(campaignFilters).filter(key => parameters.get(key) === '1');
-      collections.innerHTML = campaigns.map(key => {
-        const name = t(campaignFilters[key]);
+      syncFilters();
+      const applied = [
+        ...Object.keys(campaignFilters).filter(key => parameters.get(key) === '1'),
+        ...filterFields.map(field => field.key).filter(key => parameters.get(key))
+      ];
+      collections.innerHTML = applied.map(key => {
+        const name = campaignFilters[key] ? t(campaignFilters[key])
+          : filters.elements.namedItem(key).selectedOptions[0]?.text || parameters.get(key);
         return `<button type="button" class="collection-filter" data-collection-filter="${key}"
           aria-label="${escapeHTML(t('Remove {name}', { name }))}">${escapeHTML(name)} ×</button>`;
       }).join('');
-      const activeFilters = campaigns.length + filterFields.filter(({ key }) => parameters.get(key)).length;
-      filterCount.textContent = String(activeFilters);
-      filterCount.hidden = !activeFilters;
+      const activeFilters = applied.length;
       const type = parameters.get('category')?.replace(/^type-/, '');
       const typeTitle = stockOnly && Object.hasOwn(itemTypes, type) ? typeName(type) : '';
       title.textContent = typeTitle && !query ? typeTitle : query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
@@ -1104,15 +1208,13 @@
       for (const key of [...parameters.keys()]) {
         if (key !== 'stock' && key !== 'view' && key !== 'sort' && (clearSearch || key !== 'q')) parameters.delete(key);
       }
+      const cuts = filters.querySelector('[data-options="cut"]');
+      for (const page of cuts.children) page.hidden = page !== cuts.firstElementChild;
       refresh(true);
-      if (filterToggle.getClientRects().length && filterToggle.getAttribute('aria-expanded') === 'false') {
-        filterToggle.focus();
-      } else {
-        filters.elements.namedItem('category').focus();
-      }
+      (filters.querySelector('[aria-expanded="true"]') || filters.querySelector('.filter-heading')).focus();
     }
 
-    reset.addEventListener('click', () => resetFilters(filterCount.hidden));
+    reset.addEventListener('click', () => resetFilters(!collections.childElementCount));
     empty.querySelector('[data-reset]').addEventListener('click', () => resetFilters(true));
     empty.querySelector('[data-clear-metal]').addEventListener('click', () => {
       parameters.delete('metal');
