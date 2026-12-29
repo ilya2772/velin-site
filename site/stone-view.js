@@ -287,6 +287,7 @@
       canvas.dataset.reference = p.sku;
       canvas.getContext('2d').drawImage(texture, 0, 0);
       img.after(canvas);
+      window.VelinStudio?.apply(canvas);
       img.classList.add('stone-source');
     } catch {
       // Preserve the actual product photograph if the texture cannot be read.

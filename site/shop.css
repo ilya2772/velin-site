@@ -255,7 +255,13 @@ select {
   object-fit: contain;
   pointer-events: none;
 }
-.piece-sample .stone-view { mix-blend-mode: multiply; }
+.studio-thumb, .quick-photo, .tennis-sample { display: block; background: var(--image-surface); }
+:where(.card-image, .piece-stage, .quick-photo, .piece-sample, .tennis-sample, .studio-thumb) :is(img, .stone-view) {
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+.stock-card .card-image img, .stock-layout .piece-photo, .piece-sample img, .stone-view { mask-size: contain; }
 .stock-layout .gallery-scale { text-align: center; }
 .quick-add-dialog [data-stone-note] { margin: -.5rem 0 1rem; }
 
@@ -1018,7 +1024,7 @@ input[type=search] { appearance: none; }
 .stock-card .card-image, .stock-layout .piece-stage {
   display: grid;
   place-items: center;
-  background: #f8f8f8;
+  background: var(--image-surface);
 }
 .stock-card .card-image img, .stock-layout .piece-photo {
   object-fit: contain;
@@ -1196,7 +1202,7 @@ input[type=search] { appearance: none; }
   width: 100%;
   height: clamp(4.5rem, 6vw, 6rem);
 }
-.piece-sample img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.piece-sample img { width: 100%; height: 100%; object-fit: contain; }
 .fixed-weight {
   display: flex;
   align-items: center;
@@ -1220,7 +1226,7 @@ input[type=search] { appearance: none; }
 }
 
 .tennis-weights button[aria-pressed=true] { background: var(--control-active); border-color: var(--ink); outline: 1px solid var(--ink); outline-offset: -2px; }
-.tennis-sample { position: relative; overflow: hidden; height: 2.75rem; mix-blend-mode: multiply; }
+.tennis-sample { position: relative; overflow: hidden; height: 2.75rem; }
 .tennis-sample img {
   position: absolute;
   width: 27rem;

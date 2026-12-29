@@ -1211,7 +1211,7 @@
               ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
             </div>
             ${product.family ? '' : `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
-              <button type="button" data-view="studio" aria-pressed="true"><img src="${escapeHTML(product.image)}" alt=""><span>${t('Studio')}</span></button>
+              <button type="button" data-view="studio" aria-pressed="true"><span class="studio-thumb"><img src="${escapeHTML(product.image)}" alt=""></span><span>${t('Studio')}</span></button>
               <button type="button" data-view="on-body" aria-pressed="false"><img src="${escapeHTML(product.alternate)}" alt=""><span>${t('On body')}</span></button>
             </div>`}
             ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
@@ -1476,7 +1476,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <img src="${escapeHTML(product.image)}" alt="" width="96" height="96">
+        <span class="studio-thumb"><img src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">
@@ -1716,7 +1716,7 @@
       suggestions.innerHTML = query ? results.slice(0, 5).map(product => {
         const { name, weight, metal } = productText(product);
         return `<li><a class="search-piece" href="${pieceURL(product)}">
-          <img src="${escapeHTML(product.image)}" alt="" width="64" height="64" decoding="async">
+          <span class="studio-thumb"><img src="${escapeHTML(product.image)}" alt="" width="64" height="64" decoding="async"></span>
           <span class="search-piece-details">
             <strong>${escapeHTML(name)}</strong>
             <span class="search-piece-spec">${escapeHTML(weight)} · ${escapeHTML(grade(product))} · ${escapeHTML(metal)}</span>
@@ -2037,7 +2037,7 @@
           const url = product.family && item.size !== 'One size'
             ? selectionURL(product, {measure:item.size, ct:product.ct}) : pieceURL(product);
           return `<li class="bag-item">
-            <img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60">
+            <span class="studio-thumb"><img class="bag-thumbnail" src="${escapeHTML(product.image)}" alt="" width="60" height="60"></span>
             <div class="bag-item-info">
               ${checkout ? `<span>${escapeHTML(name)}</span>` : `<a href="${escapeHTML(url)}">${escapeHTML(name)}</a>`}
               <p>${escapeHTML(checkout ? exactWeight(product) : productText(product).weight)}</p>
