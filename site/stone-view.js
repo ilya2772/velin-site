@@ -61,6 +61,7 @@
   };
 
   function profile(p) {
+    if (p.family === 'three-prong-graduated-necklace' && p.metal.includes('Rose')) return p.family + '-white';
     if (['emerald-tennis-bracelet', 'pear-eternity-ring', 'emerald-eternity-ring'].includes(p.family)) return p.family + '-white';
     if (tennis.classic(p)) return p.sku === 'S009' ? 'silver-wide' : 'silver-' + p.tone.toLowerCase();
     return p.family + '-' + (p.tone || p.metal.split(' ')[1]).toLowerCase();
