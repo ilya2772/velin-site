@@ -3,6 +3,10 @@
 (() => {
   'use strict';
   const selector = '.card-image > img:first-child, .piece-photo[data-gallery-view="studio"], .quick-photo img, .piece-sample img, .tennis-sample img, .studio-thumb img';
+  // Category covers and editorial spreads can reuse catalogue photos outside
+  // the shop. Identify those assets independently of the page's markup.
+  const { products, categories } = window.VelinData;
+  const studioFiles = new Set([...products, ...categories].map(item => item.image));
   const cache = new Map();
   const scratch = document.createElement('canvas');
   const ctx = scratch.getContext('2d', {willReadFrequently:true});
@@ -54,7 +58,7 @@
 
   function apply(source) {
     const photo = source.tagName === 'IMG';
-    const side = source.closest('.piece-stage') ? 768 : source.closest('.card-image,.tennis-sample') ? 384 : 144;
+    const side = source.closest('.piece-stage, .story-photo-frame') ? 768 : source.closest('.card-image,.tennis-sample,.collection-image') ? 384 : 144;
     const url = photo ? source.currentSrc : '';
     const key = url && !url.startsWith('data:') ? side + ':' + url : '';
     try {
@@ -76,7 +80,18 @@
   // Such load events never reach the document.
   const rendered = new WeakMap();
   function ready(img) {
-    if (!img.isConnected || !img.naturalWidth || !img.matches(selector)) return;
+    if (!img.isConnected || !img.naturalWidth) return;
+    if (!img.matches(selector)) {
+      const file = img.getAttribute('src')?.split('?')[0];
+      const studio = studioFiles.has(file);
+      if (!studio && !img.classList.contains('studio-reuse')) return;
+      img.classList.toggle('studio-reuse', studio);
+      if (!studio) {
+        img.style.maskImage = '';
+        rendered.delete(img);
+        return;
+      }
+    }
     if (img.style.maskImage && rendered.get(img) === img.currentSrc) return;
     const url = img.currentSrc;
     apply(img);
