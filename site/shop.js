@@ -305,7 +305,7 @@
     const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.ct), price(p)];
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
-      ${weightHeading(weightTitle)}
+      ${p.fixedWeight ? `<div class="tennis-row"><span>${weightTitle}</span></div>` : weightHeading(weightTitle)}
       <div class="weight-strip">
         <button type="button" class="weight-prev" aria-label="${local('Previous weights','Предыдущие варианты веса')}"></button>
         <div class="tennis-weights" role="group" aria-label="${weightTitle}">${weights.join('')}</div>
@@ -545,7 +545,7 @@
     if (ringCategory(initial) && requestedSize && Number(requestedSize) < 14) {
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
-    const ct = Number(numericChoice(parameters.get('ct'))) || initial.ct;
+    const ct = initial.fixedWeight ? initial.ct : Number(numericChoice(parameters.get('ct'))) || initial.ct;
     const offer = closestOffer(offersFor(initial, materialKey(initial)), ct, initial);
     // Old links could carry a weight left over from a different metal.
     const manual = offer.ct !== ct && (parameters.get('custom') === '1' || !families.get(initial.family).some(o => o.ct === ct));
@@ -1186,6 +1186,7 @@
   }
 
   function renderProduct(outlet, id, parameters = new URLSearchParams()) {
+    if (id === 'jw-12300951') id = 'jw-12300952';
     const product = products.find(item => item.id === id);
     if (!product) {
       outlet.innerHTML = `<section class="shop-page catalog-empty"><h1 tabindex="-1">${t('Piece unavailable')}</h1><p>${t('Browse the current collection.')}</p><a class="solid-button" href="#/shop">${t('All Jewellery')}</a></section>`;
