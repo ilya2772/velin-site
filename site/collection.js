@@ -602,6 +602,25 @@
       }
     }
   }
+  const necklace = collection['four-prong-tennis-necklace'];
+  const necklacePrices = {3:1540, 6:2680, 8:2970, 11:3380, 12:3510, 15:3920, 25:6220, 32:6780};
+  for (const [weight, basePrice] of Object.entries(necklacePrices)) {
+    const band = necklace.offers.filter(o => Math.round(o.ct) === Number(weight));
+    for (const karat of [14, 18]) {
+      const price = karat === 18 ? Math.round(basePrice * 13 / 100) * 10 : basePrice;
+      for (const color of ['White', 'Yellow', 'Rose']) {
+        const metal = karat + 'k ' + color + ' Gold';
+        const matches = band.filter(o => o.metal === metal);
+        if (matches.length) {
+          for (const offer of matches) offer.price = price;
+        } else {
+          const base = band.find(o => o.metal.includes(color)) || band.find(o => o.metal.includes('White')) || band[0];
+          necklace.offers.push({...base, sku:'TN' + karat + color[0] + weight,
+            metal, price, gross:null, position:++position});
+        }
+      }
+    }
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
