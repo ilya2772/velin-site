@@ -118,11 +118,16 @@
 }
 .filter-stone img { height: 100%; max-width: 94%; object-fit: contain; }
 .filter-stone img:not(:only-child) { height: 76%; max-width: 48%; }
+/* Keep blending on a stationary layer. Safari can drop it on a moving image. */
+.catalog-filters {
+  mix-blend-mode: multiply;
+}
 .catalog-filters img {
   pointer-events: none;
-  mix-blend-mode: multiply;
-  filter: brightness(1.055);
-  transition: transform var(--motion-control) var(--ease-arrival);
+  filter: brightness(1.075);
+  position: relative;
+  top: 0;
+  transition: top var(--motion-control) var(--ease-arrival);
 }
 .filter-choice[aria-pressed=true] { position: relative; }
 .filter-choice[aria-pressed=true]::after {
@@ -149,13 +154,10 @@
 .filter-turn svg { width: 1.3rem; }
 .filter-page:nth-child(2) .filter-turn { left: auto; right: 100%; }
 .filter-page:nth-child(2) .filter-turn svg { transform: rotate(180deg); }
-@media (hover: hover) {
-  .catalog-filters button:hover { color: var(--filter-accent); }
-}
 @media (prefers-reduced-motion: no-preference) {
   .filter-page { animation: filter-arrive 320ms var(--ease-arrival); }
   @media (hover: hover) {
-    .catalog-filters button:hover img { transform: translateY(-2px); }
+    .catalog-filters button:hover img { top: -2px; }
   }
 }
 @keyframes filter-arrive {

@@ -789,7 +789,7 @@
       const name = escapeHTML(t(label));
       const short = compactLabels[key];
       tabs.insertAdjacentHTML('beforeend', `
-        <button type="button" class="filter-heading" data-filter="${key}" title="${name}"
+        <button type="button" class="filter-heading" data-filter="${key}" aria-label="${name}"
           aria-controls="options-${key}" aria-expanded="false">
           ${filterImage(key)}
           <span${short ? ' class="filter-full"' : ''}>${name}</span>
