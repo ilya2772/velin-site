@@ -868,13 +868,6 @@
     };
   }
 
-  const catalogueIntroductions = {
-    all: 'Explore the collection by silhouette, from a solitaire on a fine chain to a line of diamonds at the wrist. Open a piece for a closer look at its setting.',
-    arrivals: 'A marquise solitaire, a rivière of round diamonds and fine gold hoops with pavé at the front. Look for the different ways the new pieces hold and reflect the light.',
-    colored: 'Cognac, fancy yellow and pink diamonds each read differently against their setting. Look at where the colour is strongest across the face of the stone and how the surrounding metal frames it.',
-    natural: 'Explore natural diamonds across the collection. Open a piece to see its cut, carat weight and setting.',
-    lab: 'Explore lab-grown diamonds in settings from fine chains to platinum solitaires. Use the cut and metal filters to bring similar pieces together for comparison.'
-  };
 
   function prepareCatalogEntrance(grid) {
     if (reducedMotion.matches || typeof IntersectionObserver !== 'function') return;
@@ -945,6 +938,69 @@
     return { start, stop };
   }
 
+  function setupSort(select) {
+    const root = select.parentElement;
+    const trigger = root.querySelector('.sort-trigger');
+    const choices = root.querySelector('.sort-choices');
+    for (const {value, text} of select.options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.textContent = text;
+      choices.append(button);
+    }
+    function sync() {
+      for (const button of choices.children) {
+        button.setAttribute('aria-pressed', String(button.value === select.value));
+      }
+    }
+    function toggle(open) {
+      trigger.setAttribute('aria-expanded', String(open));
+      choices.hidden = !open;
+      if (open) {
+        const rect = trigger.getBoundingClientRect();
+        choices.classList.toggle('above', rect.bottom + choices.offsetHeight + 12 > innerHeight && rect.top > choices.offsetHeight);
+        choices.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      }
+    }
+    trigger.addEventListener('click', () => toggle(choices.hidden));
+    choices.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      toggle(false);
+      trigger.focus({preventScroll:true});
+      if (button.value === select.value) return;
+      select.value = button.value;
+      select.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    root.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !choices.hidden) {
+        event.preventDefault();
+        toggle(false);
+        trigger.focus();
+      } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventDefault();
+        if (choices.hidden) return toggle(true);
+        const next = event.key === 'ArrowDown' ? event.target.nextElementSibling || choices.firstElementChild
+          : event.target.previousElementSibling || choices.lastElementChild;
+        next.focus();
+      }
+    });
+    select.addEventListener('change', sync);
+    sync();
+  }
+
+  function dismissSort(event) {
+    const open = document.querySelector('.sort-choices:not([hidden])');
+    if (!open || open.parentElement.contains(event.target)) return;
+    // WebKit can move focus to the enclosing main between pointerdown and click.
+    if (event.type === 'focusin' && event.target.contains(open)) return;
+    open.hidden = true;
+    open.parentElement.querySelector('.sort-trigger').setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('pointerdown', dismissSort, true);
+  document.addEventListener('focusin', dismissSort);
+
   function renderCatalog(outlet, initialParameters, { stagger = false } = {}) {
     const parameters = new URLSearchParams(initialParameters);
     if (['eternity-bands', 'type-Rings'].includes(parameters.get('category'))) parameters.set('category', 'rings');
@@ -956,13 +1012,10 @@
     if (inferredMetal && !parameters.has('metal')) parameters.set('metal', inferredMetal);
     outlet.innerHTML = `
       <section class="shop-page catalog">
-        <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><span aria-current="page">${t('Jewellery')}</span></nav>
         <div class="catalog-intro">
           <h1 tabindex="-1"></h1>
           <p></p>
-          <p class="catalog-brief" hidden>${t('Explore diamond cuts and settings.')}</p>
           <div class="catalog-meta${stockOnly ? ' catalog-stock' : ''}">
-            ${demoNotice()}
             <div class="catalog-mode">
               <nav aria-label="${local('Catalogue view', 'Вид каталога')}">
                 <a data-models href="#/shop?stock=1"></a>
@@ -989,21 +1042,22 @@
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
           <div class="collection-filters"></div>
-          <label class="catalog-sort">
-            <span>${local('Sort by', 'Сортировка')}</span>
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
-              <path d="M5.5 17V3L2 6.5M5.5 3 9 6.5M14.5 3v14L11 13.5M14.5 17l3.5-3.5"/>
-            </svg>
-            <select name="sort" aria-label="${local('Sort by', 'Сортировка')}">
-              <option value="">${local('Default', 'По умолчанию')}</option>
-              <option value="price-asc">${local('Price: low to high', 'Сначала дешевле')}</option>
-              <option value="price-desc">${local('Price: high to low', 'Сначала дороже')}</option>
+          <div class="catalog-sort">
+            <button type="button" class="sort-trigger" aria-expanded="false" aria-controls="sort-choices">
+              ${local('Sort', 'Сортировка')}
+            </button>
+            <select hidden name="sort">
+              <option value="">${local('Featured', 'Рекомендуемые')}</option>
+              <option value="price-asc">${local('Price: Low to High', 'Сначала дешевле')}</option>
+              <option value="price-desc">${local('Price: High to Low', 'Сначала дороже')}</option>
             </select>
-          </label>
+            <div class="sort-choices" id="sort-choices" role="group" aria-label="${local('Sort by', 'Сортировка')}" hidden></div>
+          </div>
           <button type="button" class="link-line filter-reset">${t('Reset filters')}</button>
         </div>
         <p class="sort-currency-note" hidden>${local('Prices are sorted without currency conversion.', 'Цены отсортированы без пересчёта валют.')}</p>
         <div class="product-grid catalog-grid"></div>
+        ${demoNotice()}
         <div class="catalog-empty" hidden>
           <h2>${t('No pieces found')}</h2>
           <p data-empty-message>${t('Try a different search or clear the filters.')}</p>
@@ -1015,6 +1069,7 @@
     const section = outlet.querySelector('.catalog');
     const filters = section.querySelector('.catalog-filters');
     const mode = section.querySelector('.catalog-mode');
+    if (!stockOnly) section.querySelector('.results-count').after(mode);
     const modelLink = mode.querySelector('[data-models]');
     const itemLink = mode.querySelector('[data-skus]');
     const searchBar = section.querySelector('.sku-search');
@@ -1064,6 +1119,7 @@
       sort.value = '';
       parameters.delete('sort');
     }
+    setupSort(sort);
     sort.addEventListener('change', () => {
       if (sort.value) parameters.set('sort', sort.value);
       else parameters.delete('sort');
@@ -1107,7 +1163,8 @@
       viewParams.set('view','items');
       itemLink.href = '#/shop?' + viewParams;
       modelLink.textContent = local('Models', 'Модели') + ' (' + models.length + ')';
-      itemLink.textContent = local('References', 'Артикулы') + ' (' + skuCount + ')';
+      itemLink.textContent = stockOnly ? local('References', 'Артикулы') + ' (' + skuCount + ')'
+        : local(skuCount + (skuCount === 1 ? ' reference' : ' references'), 'Артикулы (' + skuCount + ')');
       modelLink.hidden = !stockOnly;
       modelLink.setAttribute('aria-current', allReferences ? 'false' : 'page');
       itemLink.setAttribute('aria-current', allReferences ? 'page' : 'false');
@@ -1136,19 +1193,12 @@
       const type = parameters.get('category')?.replace(/^type-/, '');
       const typeTitle = stockOnly && Object.hasOwn(itemTypes, type) ? typeName(type) : '';
       title.textContent = typeTitle && !query ? typeTitle : query ? t('Results for “{query}”', { query }) : t(newArrivals ? 'New Arrivals' : category?.label ?? collectionTitle);
-      const overview = newArrivals ? catalogueIntroductions.arrivals : colored ? catalogueIntroductions.colored :
-        origin === 'Natural Diamond' ? catalogueIntroductions.natural : origin === 'Lab-Grown Diamond' ? catalogueIntroductions.lab : catalogueIntroductions.all;
-      intro.textContent = query ? '' : stockOnly || (!newArrivals && !colored && !origin && items.some(p => p.family))
-        ? local('Choose a metal, size and carat weight on the piece page to see the matching price.',
-          'Выберите металл, размер и вес камней в карточке украшения, чтобы увидеть цену варианта.')
-        : t(category?.description ?? overview);
+      intro.hidden = !stockOnly || !!query;
       if (stockOnly && !query) {
         intro.textContent = allReferences
           ? local('Each card shows one reference with its weight, size and price.', 'У каждого артикула своя карточка с весом, размером и ценой.')
           : local('Open a model to choose metal, weight and size, or browse individual references.', 'Выберите металл, вес и размер в карточке модели или откройте все артикулы.');
       }
-      intro.hidden = !intro.textContent;
-      section.querySelector('.catalog-brief').hidden = !!query || !!category || items.some(p => p.family) || overview !== catalogueIntroductions.all;
       count.textContent = countLabel('pieces', items.length);
       reset.hidden = !activeFilters && !query;
       reset.textContent = t(activeFilters ? 'Reset filters' : 'Clear search');
@@ -1903,6 +1953,7 @@
         <nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="#/">${t('Home')}</a><span aria-hidden="true">/</span><span aria-current="page">${t('Favourites')}</span></nav>
         <div class="catalog-intro"><h1 tabindex="-1">${t('Favourites')}</h1><p role="status"></p></div>
         <div class="product-grid catalog-grid"></div>
+        ${demoNotice()}
         <div class="catalog-empty" hidden><a class="solid-button" href="#/shop">${t('Explore Jewellery')}</a></div>
       </section>`;
     syncFavourites();
