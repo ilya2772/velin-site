@@ -100,6 +100,12 @@
     }
     if (img.style.maskImage && rendered.get(img) === img.currentSrc) return;
     const url = img.currentSrc;
+    // Prefer the shipped mask on cards. A canvas read can return altered
+    // pixels under privacy protection, even when it doesn't throw.
+    if (img.matches('.card-image > img:first-child')) {
+      img.style.maskImage = '';
+      if (getComputedStyle(img).maskImage !== 'none') return;
+    }
     apply(img);
     rendered.set(img, url);
     // In WebKit a loaded, asynchronously decoded image may still draw blank.
