@@ -288,14 +288,13 @@
     const weights = available.map(band => {
       const items = groups.get(band);
       if (!items.length) {
-        const sample = closestOffer(material, Number(band));
         return `<button type="button" data-order-ct="${band}" aria-pressed="${band === selectedBand}">
-          ${weightSample(sample)}<span>${caratLabel(Number(band))}</span>
+          <span class="carat-value">${caratLabel(Number(band))}</span>
           <span class="weight-price">${price({...p, price:classicTennisPrice(p, band)})}</span></button>`;
       }
       const offer = items.includes(p) ? p : items[0];
-      return `<button type="button" data-weight-sku="${offer.sku}" aria-pressed="${band === selectedBand}">
-        ${weightSample(offer)}<span>${escapeHTML(caratLabel(offer.ct))}</span>
+      return `<button type="button" data-weight-sku="${offer.sku}" ${available.length === 1 && selectedBand === band ? 'disabled' : ''} aria-pressed="${band === selectedBand}">
+        <span class="carat-value">${escapeHTML(caratLabel(offer.ct))}</span>
         <span class="weight-price">${price(offer)}</span></button>`;
     });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
@@ -460,15 +459,10 @@
       if (advisor) advisor.hidden = isCustom();
       const previousLeft = choices.querySelector('.tennis-weights')?.scrollLeft || 0;
       stripObserver?.disconnect();
+      choices.classList.add('carat-editor');
       choices.innerHTML = stockControls(p, dimensions);
       const strip = choices.querySelector('.weight-strip');
       if (strip) stripObserver = bindWeightStrip(strip, previousLeft);
-      if (choices.isConnected) {
-        for (const tile of choices.querySelectorAll('[data-weight-sku]')) {
-          const offer = productById.get('jw-' + tile.dataset.weightSku);
-          stones.mount(tile.querySelector('img'), offer, true);
-        }
-      }
       choices.querySelector('.tennis-total').append(priceElement);
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);

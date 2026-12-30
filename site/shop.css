@@ -1778,3 +1778,45 @@ img[src$="images/tennis3d-475-rose.webp"] { --studio-mask: url(images/masks/tenn
 img[src$="images/tennis3d-475-white.webp"] { --studio-mask: url(images/masks/tennis3d-475-white.png); --gallery-mask: url(images/masks/gallery/tennis3d-475-white.png); }
 img[src$="images/tennis3d-475-yellow.webp"] { --studio-mask: url(images/masks/tennis3d-475-yellow.png); --gallery-mask: url(images/masks/gallery/tennis3d-475-yellow.png); }
 img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-cushion.png); --gallery-mask: url(images/masks/gallery/yellow-cushion.png); }
+
+/* Compact carat choices, with original size and metal controls. */
+.carat-editor .tennis-picker > .tennis-row > span {
+  font: 500 .69rem/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.carat-editor [data-own-weight] {
+  font: 400 .83rem/1.4 var(--serif);
+  color: #38291e;
+}
+.carat-editor .tennis-weights button {
+  justify-items: center;
+  gap: .22rem;
+  padding: .3rem 0;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.carat-editor .tennis-weights button:focus-visible { outline: 1px solid #925b17; outline-offset: -2px; }
+.carat-editor .carat-value {
+  position: relative;
+  font: 400 clamp(1.05rem,3.55cqi,1.25rem)/1.2 var(--serif);
+  white-space: nowrap;
+}
+.carat-editor .weight-price { font: 400 .8rem/1.2 var(--sans); color: var(--ink); }
+.carat-editor .tennis-weights button[aria-pressed=true] .carat-value { color: #925b17; }
+.carat-editor .tennis-weights button[aria-pressed=true] .carat-value::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + .12em);
+  top: .1em;
+  width: .43em;
+  aspect-ratio: 1;
+  background: #ad741d;
+  clip-path: polygon(50% 0,58% 36%,65% 43%,100% 50%,65% 57%,58% 64%,50% 100%,42% 64%,35% 57%,0 50%,35% 43%,42% 36%);
+}
+.carat-editor .tennis-weights button:disabled { cursor: default; opacity: 1; }
+.carat-editor .weight-strip:not(.overflowing) + .tennis-total { margin-top: .85rem; }
+@media (hover:hover) {
+  .carat-editor .tennis-weights button:hover .carat-value { color: #925b17; }
+}
