@@ -87,12 +87,16 @@
   function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
   const numberText = n => String(n).replace('.', local('.', ','));
   const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
+  // Use the actual 14k yellow gold, 5 ct reference only when it matches the filters.
+  const featuredReferences = new Map([['classic-tennis-bracelet', '12301111']]);
   const onePerModel = (items, lowestPrice = false) => {
     const models = new Map();
     for (const item of items) {
       const key = item.family || item.id;
       const current = models.get(key);
-      if (!current || (lowestPrice && item.price < current.price)) models.set(key, item);
+      if (!current || (lowestPrice ? item.price < current.price : item.sku && featuredReferences.get(key) === item.sku)) {
+        models.set(key, item);
+      }
     }
     return [...models.values()];
   };

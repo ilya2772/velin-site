@@ -666,9 +666,11 @@
       const ru = language === 'ru';
       const name = ru ? product.ru : product.name;
       const tone = { White: 'белый', Yellow: 'жёлтый', Rose: 'розовый' }[product.tone];
-      const metal = product.family === 'classic-tennis-bracelet' && product.metal === 'Silver' && product.tone === 'Yellow'
-        ? (ru ? 'Позолоченное серебро' : 'Gold-plated silver')
-        : tone ? (ru ? 'Серебро · ' + tone + ' тон' : 'Silver · ' + product.tone + ' tone') : t(product.metal, {}, language);
+      let metal = tone ? (ru ? 'Серебро · ' + tone + ' тон' : 'Silver · ' + product.tone + ' tone') : t(product.metal, {}, language);
+      if (product.family === 'classic-tennis-bracelet') {
+        if (product.metal === 'Silver' && product.tone === 'Yellow') metal = ru ? 'Позолоченное серебро' : 'Gold-plated silver';
+        if (ru && product.metal === '14k Yellow Gold') metal = '14-каратное жёлтое золото';
+      }
       const cut = product.cut === 'Check' && !ru ? 'On request' : t(product.cut, {}, language);
       return { ...product, name, alt: name, metal, cut, weight };
     }
