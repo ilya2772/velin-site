@@ -288,6 +288,11 @@
       canvas.getContext('2d').drawImage(texture, 0, 0);
       img.after(canvas);
       window.VelinStudio?.apply(canvas);
+      // Keep the masked studio photo if the browser blocks canvas readback.
+      if (!canvas.style.maskImage) {
+        canvas.remove();
+        return;
+      }
       img.classList.add('stone-source');
     } catch {
       // Preserve the actual product photograph if the texture cannot be read.
