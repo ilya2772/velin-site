@@ -35,8 +35,14 @@
     // A small local range distinguishes facets, chain links and polished edges
     // from broad light gradients. Keep shadow density as it falls away.
     const neutral = g > 242 && Math.abs(r-b) < 5;
+    // Two cropped hoop photos have a compressed white border outside the jewellery.
+    const framed = /\/silver-(2085|2068)\.webp(?:\?|$)/.test(source.currentSrc);
     const stride = 4*w;
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+      if (framed && Math.min(x, y, w-1-x, h-1-y) < 0.03 * Math.min(w,h)) {
+        pixels[i+3] = 0;
+        continue;
+      }
       const dr = pixels[i]-r, dg = pixels[i+1]-g, db = pixels[i+2]-b;
       const chroma = Math.max(Math.abs(dr-dg), Math.abs(db-dg));
       let detail = 0;
