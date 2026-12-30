@@ -682,7 +682,6 @@ select {
 .catalog-grid .card-add { margin-top: auto; }
 .catalog-grid .product-card:has(.card-add) > a { padding-bottom: .75rem; }
 .card-add:hover, .card-add:active { color: #825b44; }
-.piece-form .checkout-shortcut { font-weight: 400; letter-spacing: normal; }
 
 .quick-piece {
   display: grid;

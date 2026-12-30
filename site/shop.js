@@ -433,7 +433,6 @@
       }
     }
     const mainButton = form.querySelector('button[type=submit]');
-    const checkout = form.querySelector('.checkout-shortcut');
     const advisor = container.querySelector('.ask-advisor');
     const isCustom = () => customOrder(current, dimensions);
     function selectedProduct() {
@@ -455,7 +454,6 @@
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.textContent = selected.price ? price(selected) : local('Price on request', 'Цена по запросу');
       mainButton.textContent = isCustom() && selected.price ? local('Enquire about ordering', 'Обсудить заказ') : isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
-      if (checkout) checkout.hidden = isCustom();
       if (advisor) advisor.hidden = isCustom();
       const previousLeft = choices.querySelector('.tennis-weights')?.scrollLeft || 0;
       stripObserver?.disconnect();
@@ -535,7 +533,6 @@
       }
       addToBag(current, dimensions.measure || 'One size');
       if (quick) container.close();
-      openBag(event.submitter?.value === 'checkout');
     });
     let requestedSize = hasLength(initial) && parameters.get('size') === '?' ? '?' :
       hasLength(initial) && numericChoice(parameters.get('size'));
@@ -1383,7 +1380,6 @@
               <form class="piece-form">
                 ${product.family ? '<div class="stock-choices"></div>' : demoControls(selected, parameters.get('size'))}
                 <button class="solid-button" type="submit" value="bag">${t('Add to Bag')}</button>
-                <button class="solid-button checkout-shortcut" type="submit" value="checkout">${t('Add & Check Out')}</button>
                 ${product.family ? '' : materialNote(product)}
               </form>
               <button type="button" class="ask-advisor" aria-haspopup="dialog">
@@ -1455,7 +1451,6 @@
       const size = new FormData(form).get('size') ?? 'One size';
       if (!validSize(selected, size)) return;
       addToBag(selected, size);
-      openBag(event.submitter?.value === 'checkout');
     });
   }
 
@@ -1788,7 +1783,6 @@
       if (!validSize(selected, size)) return;
       addToBag(selected, size);
       dialog.close();
-      openBag();
     });
   }
 
@@ -2103,7 +2097,7 @@
     </form>`;
   }
 
-  function openBag(startAtCheckout = false) {
+  function openBag() {
     const dialog = openDialog('shopping-bag', 'bag-dialog', t('Shopping Bag'), '<div class="bag-contents"></div>');
     const contents = dialog.querySelector('.bag-contents');
     const heading = dialog.querySelector('h2');
@@ -2112,7 +2106,7 @@
     let receipt;
     let orderItems;
     let orderNumber;
-    let step = startAtCheckout && bag.length ? 'checkout' : 'bag';
+    let step = 'bag';
 
     function render() {
       contents.classList.toggle('order-flow', step !== 'bag');
@@ -2287,7 +2281,6 @@
     });
 
     render();
-    if (startAtCheckout) heading.focus();
   }
 
   document.querySelector('#main-content').addEventListener('click', event => {

@@ -170,7 +170,6 @@
     "A woman writes a letter with a dip pen by candlelight": "Женщина пишет письмо пером при свече",
     "About": "О бренде",
     "About {brand}": "О бренде {brand}",
-    "Add & Check Out": "В корзину и к оплате",
     "Add to Bag": "В корзину",
     "All": "Все",
     "All Jewellery": "Все украшения",
