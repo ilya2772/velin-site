@@ -1494,3 +1494,12 @@ input[type=search] { appearance: none; }
   .catalog-results-bar { font-size: .75rem; }
   .catalog-sort .sort-trigger { gap: .45rem; }
 }
+
+/* Keep the catalogue surface visible even before canvas decoding or when canvas reads are blocked. */
+.card-image > img[src="images/silver-1809.webp"] { mask-image: url(images/masks/silver-1809.png); }
+.card-image > img[src="images/silver-2501.webp"] { mask-image: url(images/masks/silver-2501.png); }
+.card-image > img[src="images/silver-2116.webp"] { mask-image: url(images/masks/silver-2116.png); }
+.card-image > img[src="images/silver-2638.webp"] { mask-image: url(images/masks/silver-2638.png); }
+.card-image > img[src="images/silver-2909.webp"] { mask-image: url(images/masks/silver-2909.png); }
+.card-image > img[src="images/silver-2444.webp"] { mask-image: url(images/masks/silver-2444.png); }
+.card-image > img[src="images/silver-3603.webp"] { mask-image: url(images/masks/silver-3603.png); }
