@@ -382,6 +382,10 @@
             <svg class="header-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z M9 9V7a3 3 0 0 1 6 0v2"/></svg>
             <span class="header-tool-label">${t('Bag')}</span><span class="bag-count" hidden></span>
           </button>
+          <button type="button" class="nav-button country-toggle" data-country aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            <span></span>
+          </button>
           <button type="button" class="nav-button language-toggle" data-language aria-label="${t(getLocale() === 'ru' ? 'Switch language to English' : 'Switch language to Russian')}">
             <span lang="${getLocale() === 'ru' ? 'en' : 'ru'}">${getLocale() === 'ru' ? 'EN' : 'RU'}</span>
           </button>
@@ -462,6 +466,12 @@
       closeMenu(false, true);
       shop.openSearch();
     });
+    shop.syncCountry();
+    header.querySelector('[data-country]').addEventListener('click', () => {
+      stopWheelGlide();
+      closeMenu(false, true);
+      shop.openCountry();
+    });
     bagButton.addEventListener('click', () => {
       stopWheelGlide();
       closeMenu(false, true);
@@ -501,8 +511,12 @@
       }
       const form = main.querySelector('.piece-form');
       if (form && selections) {
-        for (const [name, value] of selections) form.elements.namedItem(name).value = value;
-        form.elements.namedItem('metal').dispatchEvent(new Event('change'));
+        for (const [name, value] of selections) {
+          const field = form.elements.namedItem(name);
+          if (field) field.value = value;
+        }
+        // Stock pieces restore their variation from the URL. Demo controls use the form.
+        if (selections.has('color')) form.dispatchEvent(new Event('change'));
       }
       header.querySelector('[data-language]').focus({ preventScroll: true });
     }

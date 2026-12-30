@@ -5,7 +5,15 @@
   const { t, getLocale, productText, formatSize, formatMoney, countLabel, caratBand, roundedCarats, exactWeight } = window.VelinLocale;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { variant, options: metalOptions, finishes, show: showMetal } = window.VelinMetal;
-  const price = (product, withCode = false) => formatMoney(product.price, withCode, product.currency);
+  // Keep the catalogue amounts net. Price changes never rewrite products or bag lines.
+  function displayEuros(net) {
+    const estimate = taxPreview.estimate(net, bagDestination);
+    return estimate ? preciseEuros(estimate.total) : euros(net);
+  }
+  function priceMarkup(product, withCode = false) {
+    if (product.currency !== 'EUR') return escapeHTML(formatMoney(product.price, withCode, product.currency));
+    return `<span data-net-eur="${Number(product.price)}">${displayEuros(product.price)}</span>`;
+  }
   const productById = new Map(products.map(product => [product.id, product]));
   // A tab remembers each piece independently. Filters and bag lines remain explicit.
   const preferred = new Map();
@@ -290,22 +298,22 @@
       if (!items.length) {
         return `<button type="button" data-order-ct="${band}" aria-pressed="${band === selectedBand}">
           <span class="carat-value">${caratLabel(Number(band))}</span>
-          <span class="weight-price">${price({...p, price:classicTennisPrice(p, band)})}</span></button>`;
+          <span class="weight-price">${priceMarkup({...p, price:classicTennisPrice(p, band)})}</span></button>`;
       }
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" ${available.length === 1 && selectedBand === band ? 'disabled' : ''} aria-pressed="${band === selectedBand}">
         <span class="carat-value">${escapeHTML(caratLabel(offer.ct))}</span>
-        <span class="weight-price">${price(offer)}</span></button>`;
+        <span class="weight-price">${priceMarkup(offer)}</span></button>`;
     });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
       <summary>${local('References and exact weights', 'Артикулы и точный вес')} (${matches.length})</summary>
       ${matches.map(o => `<button type="button" data-tennis-sku="${o.sku}" aria-pressed="${p === o}">
         <span>${local('Ref.', 'Арт.')} ${o.sku}</span><span>${exactCaratLabel(o.ct)}</span>
-        <span>${price(o)}</span></button>`).join('')}
+        <span>${priceMarkup(o)}</span></button>`).join('')}
     </details>` : '';
     const subtitle = custom ? local('Made to order', 'Индивидуальный заказ') : local('Ref. ', 'Арт. ') + p.sku;
     const size = measure === '?' ? '' : measurement(withMeasure(p, measure));
-    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.ct), price(p)];
+    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.ct)];
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${p.fixedWeight ? `<div class="tennis-row"><span>${weightTitle}</span></div>` : weightHeading(weightTitle)}
@@ -320,7 +328,7 @@
         <small>${subtitle}</small></div>
       </div>
       ${references}
-      ${custom ? `<button type="button" class="tennis-link" data-standard>${escapeHTML(base.join(' · '))}</button>` : ''}
+      ${custom ? `<button type="button" class="tennis-link" data-standard>${escapeHTML(base.join(' · '))} · ${priceMarkup(p)}</button>` : ''}
     </div>`;
   }
 
@@ -452,7 +460,7 @@
       const display = productText(selected);
       drawPhoto(example);
       container.querySelector('.piece-weight').textContent = display.metal;
-      priceElement.textContent = selected.price ? price(selected) : local('Price on request', 'Цена по запросу');
+      priceElement.innerHTML = selected.price ? priceMarkup(selected) : local('Price on request', 'Цена по запросу');
       mainButton.textContent = isCustom() && selected.price ? local('Enquire about ordering', 'Обсудить заказ') : isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (advisor) advisor.hidden = isCustom();
       const previousLeft = choices.querySelector('.tennis-weights')?.scrollLeft || 0;
@@ -599,8 +607,8 @@
       form.querySelector('[data-summary]').textContent = [dimension, weight].filter(Boolean).join(' · ');
       form.querySelector('[data-diamond-grade]').textContent = grade(chosen);
       for (const button of swatches) button.setAttribute('aria-pressed', String(button.dataset.metal === chosen.metal));
-      form.querySelector('.weight-price').textContent = price(chosen, true);
-      form.querySelector('.piece-price').textContent = price(chosen, true);
+      form.querySelector('.weight-price').innerHTML = priceMarkup(chosen, true);
+      form.querySelector('.piece-price').innerHTML = priceMarkup(chosen, true);
       if (repaint) {
         container.querySelector('.preview-warning').hidden = true;
         showMetal(form.querySelector('.piece-sample img'), chosen, false, 192);
@@ -660,7 +668,7 @@
             <h3 id="piece-name-${cardId}">${escapeHTML(name)}</h3>
             <p class="card-spec" id="piece-spec-${cardId}">${group ? `<span>${escapeHTML(metal)}</span><span>${escapeHTML(label)}</span>${allReferences ? `<span class="card-sku">${local('Ref.', 'Арт.')} ${product.sku}</span>` : ''}` :
               `<span>${escapeHTML(origin)} · ${escapeHTML(grade(product))}</span><span>${escapeHTML(weight)}</span>${product.original ? `<span>${escapeHTML(metal)}</span>` : ''}`}</p>
-            <p class="card-price" id="piece-price-${cardId}">${price(product)}</p>
+            <p class="card-price" id="piece-price-${cardId}">${priceMarkup(product)}</p>
           </div>
         </a>
         ${favouriteButton(product)}
@@ -1034,6 +1042,7 @@
           </div>
           <div class="filter-headings"></div>
         </form>
+        ${priceNote()}
         <div class="catalog-results-bar">
           <p class="results-count" role="status"></p>
           <div class="collection-filters"></div>
@@ -1148,6 +1157,7 @@
         const direction = sort.value === 'price-asc' ? 1 : -1;
         items.sort((a, b) => direction * (a.price - b.price));
       }
+      section.querySelector('[data-price-note]').hidden = !items.some(p => p.currency === 'EUR');
       currencyNote.hidden = !sort.value || !items.some(p => p.currency !== items[0].currency);
       const skuCount = offers.filter(o => o.family).length;
       mode.hidden = !stockOnly && !skuCount;
@@ -1313,6 +1323,21 @@
     </details>`;
   }
 
+  const delivery = globalThis.VelinDelivery;
+  const euros = amount => formatMoney(amount, true, 'EUR');
+  const standardTerms = () => local(
+    `Standard delivery is ${euros(delivery.standardRate)}, free on orders of ${euros(delivery.freeFrom)} or more before tax.`,
+    `Стандартная доставка стоит ${euros(delivery.standardRate)}. От ${euros(delivery.freeFrom)} за изделия без налога доставка бесплатна.`);
+  const dispatchTerms = () => local(
+    'We ship from Hong Kong or mainland China.',
+    'Отправляем из Гонконга или материкового Китая.');
+  const importTerms = () => local(
+    'We confirm the delivery date and total, including any taxes and duties, before payment.',
+    'Срок и сумму с учётом налогов и пошлин подтвердим до оплаты.');
+  const returnTerms = () => local(
+    'If you change your mind, you pay for return shipping. This does not affect your rights if the piece is faulty.',
+    'Если вы передумали, обратную пересылку оплачиваете вы. Это условие не ограничивает ваши права при обнаружении дефекта.');
+
   function purchaseInfo() {
     return `<div class="purchase-info">
       <details class="piece-info" data-section="delivery">
@@ -1320,12 +1345,26 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v13H9m-4 0H2V5m12 4h4l4 5v4h-2m-4 0h-2M7 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4m11 0a2 2 0 1 0 0 4 2 2 0 1 0 0-4"/></svg>
           ${t('Worldwide delivery')}
         </summary>
-        <p>${t('Delivery takes up to two weeks and is free on orders of €2,000 or more. Express delivery is also available.')}</p>
+        <p>${standardTerms()} ${local('Express delivery is quoted separately.', 'Экспресс-доставку рассчитываем отдельно.')}</p>
+        <p>${dispatchTerms()} ${importTerms()}</p>
+      </details>
+      <details class="piece-info" data-section="returns">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5M3 9h12a5.5 5.5 0 0 1 0 11H9"/></svg>
+          ${local('Returns', 'Возврат')}
+        </summary>
+        <p>${local('For standard pieces purchased online in the EU, notify us within 14 days of receipt if you wish to withdraw. Send the piece back within 14 days of notifying us.',
+          'При онлайн-покупке стандартного изделия в ЕС вы можете сообщить об отказе в течение 14 дней после получения. Затем у вас есть 14 дней, чтобы отправить украшение обратно.')}</p>
+        <p>${returnTerms()}</p>
+        <p>${local('For a full withdrawal in the EU, we refund the purchase and the least expensive standard delivery within 14 days of notice. We may wait for the piece or proof of dispatch, whichever comes first.',
+          'При отказе от всего заказа в ЕС мы вернём стоимость изделий и самой недорогой стандартной доставки в течение 14 дней с момента уведомления. Мы вправе дождаться изделия или подтверждения отправки, в зависимости от того, что получим раньше.')}</p>
+        <p>${local('Personalised pieces may be excluded. Choosing a standard size does not affect your right to withdraw.',
+          'Для персонализированных изделий возможны исключения. Выбор размера из каталога сохраняет право на отказ.')}</p>
       </details>
       <dl class="piece-info warranty">
         <dt>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5L12 2ZM8 12l2.5 2.5L16 9"/></svg>
-          ${t('Warranty')}
+          ${local('Store warranty', 'Гарантия магазина')}
         </dt>
         <dd>${t('1 year')}</dd>
       </dl>
@@ -1368,7 +1407,7 @@
             <div class="piece-summary">
               <h1 tabindex="-1">${escapeHTML(display.name)}</h1>
               <p class="piece-weight">${escapeHTML(display.metal)}</p>
-              <p class="piece-price" aria-live="polite">${price(selected, true)}</p>
+              <p class="piece-price" aria-live="polite">${priceMarkup(selected, true)}</p>
             </div>
             <div class="piece-details">
               ${product.family ? '<dl class="piece-specs"></dl>' : `<p class="piece-origin">${escapeHTML(display.origin)}</p>
@@ -1379,6 +1418,7 @@
               ${diamondReports(product, display)}`}
               <form class="piece-form">
                 ${product.family ? '<div class="stock-choices"></div>' : demoControls(selected, parameters.get('size'))}
+                ${product.currency === 'EUR' ? priceNote() : ''}
                 <button class="solid-button" type="submit" value="bag">${t('Add to Bag')}</button>
                 ${product.family ? '' : materialNote(product)}
               </form>
@@ -1736,7 +1776,7 @@
     for (const card of document.querySelectorAll('[data-piece="' + product.id + '"]')) {
       card.dataset.finish = product.metal;
       card.querySelector('a').href = pieceURL(product);
-      card.querySelector('.card-price').textContent = price(product);
+      card.querySelector('.card-price').innerHTML = priceMarkup(product);
       const spec = card.querySelector('.card-spec');
       spec.children[2]?.remove();
       if (product.original) spec.appendChild(document.createElement('span')).textContent = metal;
@@ -1756,7 +1796,7 @@
       <div class="quick-piece">
         <span class="quick-photo"><img data-stock-photo src="${escapeHTML(image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(name)}</p><p class="piece-weight">${escapeHTML(productText(product).metal)}</p>
-          <p class="piece-price" aria-live="polite">${price(product, true)}</p></div>
+          <p class="piece-price" aria-live="polite">${priceMarkup(product, true)}</p></div>
       </div>
       ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
       ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
@@ -1864,7 +1904,7 @@
           <span class="search-piece-details">
             <strong>${escapeHTML(name)}</strong>
             <span class="search-piece-spec">${escapeHTML(weight)} · ${escapeHTML(grade(product))} · ${escapeHTML(metal)}</span>
-            <span>${escapeHTML(price(product, true))}</span>
+            <span>${priceMarkup(product, true)}</span>
           </span>
         </a></li>`;
       }).join('')
@@ -2061,10 +2101,190 @@
     }
   }
 
-  function deliveryForm() {
+  // ISO 3166-1 alpha-2. Store the code independently of the interface language.
+  const countryCodes = `
+    AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI
+    BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN
+    CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK
+    FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM
+    HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN
+    KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK
+    ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP
+    NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW
+    SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF
+    TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI
+    VN VU WF WS YE YT ZA ZM ZW
+  `.trim().split(/\s+/);
+  const countryLists = new Map();
+  function destinationField(country, required) {
+    const language = getLocale();
+    if (!countryLists.has(language)) {
+      const names = new Intl.DisplayNames([language], {type:'region'});
+      const list = countryCodes.map(code => [code, code === 'US' ? local('United States','США') : names.of(code)]);
+      countryLists.set(language, list.sort((a,b) => a[1].localeCompare(b[1], language)));
+    }
+    const options = countryLists.get(language).map(([code, name]) =>
+      `<option value="${code}"${country === code ? ' selected' : ''}>${escapeHTML(name)}</option>`);
+    return `<label class="destination">${required ? t('Country or region') : local('Destination','Страна доставки')}
+      <select name="country" autocomplete="country"${required ? ' required' : ''}>
+        <option value="">${local('Select destination','Выберите страну')}</option>${options.join('')}
+      </select></label>`;
+  }
+
+  const taxPreview = globalThis.VelinTaxPreview;
+  const destinationKey = 'velin.destination.v1';
+  function validDestination(country, region) {
+    if (!countryCodes.includes(country)) return { country:'', region:'' };
+    const valid = regionOptions(country).some(([code]) => region === code);
+    return {country, region:valid ? region : ''};
+  }
+  function readDestination() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(destinationKey));
+      return validDestination(saved?.country, saved?.region);
+    } catch { return validDestination(); }
+  }
+  const regionOptions = country => taxPreview.regionOptions(country);
+  let bagDestination = readDestination();
+
+  function taxLabel(estimate, country, inline = false) {
+    const rate = estimate.percent.toLocaleString(getLocale() === 'ru' ? 'ru-RU' : 'en-US');
+    const name = estimate.eu || ['CH','GB','RU','NO','LI'].includes(country) ? local('VAT','НДС')
+      : country === 'US' ? local('State tax','Налог штата') : local('Tax','Налог');
+    if (!inline) return `${name} · ${rate}%`;
+    const label = name === local('VAT','НДС') ? name : name.toLowerCase();
+    return `${label} ${rate}%`;
+  }
+
+  function countryName(country) {
+    return country && new Intl.DisplayNames([getLocale()], {type:'region'}).of(country);
+  }
+  function priceNotice() {
+    const {country, region} = bagDestination;
+    const estimate = taxPreview.estimate(100, bagDestination);
+    if (estimate) {
+      const rate = taxLabel(estimate, country, true);
+      return local(`Prices include estimated ${rate}`, `В цену включён расчётный ${rate}`);
+    }
+    if (!country) return local('Prices before tax', 'Цены без налога');
+    if (regionOptions(country).length && !region) return local('Prices before tax. Select a state or province',
+      'Цены без налога. Выберите штат или провинцию');
+    return local('Prices before tax. Tax confirmed before payment',
+      'Цены без налога. Налог уточним до оплаты');
+  }
+  function destinationName() {
+    return countryName(bagDestination.country) || local('Select destination', 'Выбрать страну');
+  }
+  const priceNote = () => `<p class="delivery-note" data-price-note>
+    <span data-tax-notice>${priceNotice()}</span> · <button type="button" aria-haspopup="dialog" data-select-country>${escapeHTML(destinationName())}</button>
+  </p>`;
+
+  function syncCountry() {
+    const button = document.querySelector('[data-country]');
+    const { country } = bagDestination;
+    const label = local('Delivery country','Страна доставки');
+    const name = countryName(country);
+    button.dataset.country = country;
+    button.title = name ? `${label} · ${name}` : label;
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('span').textContent = country || local('Country','Страна');
+  }
+  function chooseDestination(country, region) {
+    const next = validDestination(country, region);
+    if (next.country === bagDestination.country && next.region === bagDestination.region) return;
+    bagDestination = next;
+    try {
+      if (next.country) localStorage.setItem(destinationKey, JSON.stringify(next));
+      else localStorage.removeItem(destinationKey);
+    } catch { /* The selection still works in memory. */ }
+    syncCountry();
+    for (const element of document.querySelectorAll('[data-net-eur]')) {
+      element.textContent = displayEuros(Number(element.dataset.netEur));
+    }
+    for (const note of document.querySelectorAll('[data-tax-notice]')) note.textContent = priceNotice();
+    for (const link of document.querySelectorAll('[data-select-country]')) link.textContent = destinationName();
+  }
+
+  function openCountry() {
+    const {country, region} = bagDestination;
+    const dialog = openDialog('shipping-country', 'country-dialog', local('Prices and delivery','Цены и доставка'), `
+      ${destinationField(country, false)}
+      <div data-region>${regionField(country, region, false)}</div>
+      <p class="delivery-note" role="status" data-tax-notice>${priceNotice()}</p>
+      <button type="button" class="solid-button" data-done>${local('Done','Готово')}</button>
+      <button type="button" class="link-line" data-reset-country>${local('Clear destination','Сбросить страну')}</button>`);
+    const select = dialog.querySelector('[name=country]');
+    const reset = dialog.querySelector('[data-reset-country]');
+    reset.hidden = !country;
+    dialog.addEventListener('change', ({target}) => {
+      if (target === select) dialog.querySelector('[data-region]').innerHTML = regionField(select.value, '', false);
+      chooseDestination(select.value, dialog.querySelector('[name=region]')?.value);
+      reset.hidden = !select.value;
+    });
+    reset.addEventListener('click', () => {
+      chooseDestination('', '');
+      dismissDialog(dialog);
+    });
+    dialog.querySelector('[data-done]').addEventListener('click', () => dismissDialog(dialog));
+    select.focus();
+  }
+
+  function regionField(country, region, inForm) {
+    const places = regionOptions(country);
+    if (!places.length) {
+      if (!inForm) return '';
+      return `<label>${t('State or province (optional)')}<input name="region" type="text" autocomplete="address-level1" maxlength="120"></label>`;
+    }
+    const label = country === 'US' ? local('State','Штат') : local('Province or territory','Провинция или территория');
+    const options = places.map(([code, name]) =>
+      `<option value="${code}"${region === code ? ' selected' : ''}>${escapeHTML(name)}</option>`);
+    return `<label class="destination">${label}<select name="region" autocomplete="address-level1"${inForm ? ' required' : ''}>
+      <option value="">${local('Select region','Выберите регион')}</option>${options.join('')}
+    </select></label>`;
+  }
+  const quoteLater = () => local('Delivery will be quoted for your final selection.', 'Доставку рассчитаем после выбора изделия.');
+  const euroCents = {
+    en: new Intl.NumberFormat('en-US', {style:'currency', currency:'EUR'}),
+    ru: new Intl.NumberFormat('ru-RU', {style:'currency', currency:'EUR'}),
+  };
+  const preciseEuros = value => Number.isInteger(value) ? euros(value) : euroCents[getLocale()].format(value);
+  function orderSummary(totals, address) {
+    const {country, delivery:method} = address;
+    const {delivery:fee, amount} = delivery.quote(totals, method);
+    const row = (label, value, kind) => `<div class="bag-subtotal" data-cost="${kind}"><span>${label}</span><strong>${value}</strong></div>`;
+    const subtotal = [...totals].map(([unit, sum]) => formatMoney(sum, true, unit)).join(' + ');
+    const parts = [row(totals.has('EUR') ? local('Items before tax','Изделия без налога') : t('Items subtotal'), subtotal, 'pieces')];
+    if (!totals.has('EUR')) return parts[0] + `<p>${quoteLater()}</p>`;
+    const transport = fee == null ? local('By arrangement', 'По согласованию') : fee === 0 ? local('Free', 'Бесплатно') : euros(fee);
+    parts.push(row(t(method === 'express' ? 'Express delivery' : 'Standard delivery'), transport, 'delivery'));
+    const estimate = totals.size === 1 && taxPreview.estimate(amount, address);
+    if (estimate) {
+      parts.push(row(taxLabel(estimate, country), preciseEuros(estimate.tax), 'tax'));
+      parts.push(row(local('Estimated total','Предварительный итог'), preciseEuros(estimate.total), 'total'));
+      const note = country === 'US'
+        ? local('State rate only. Local taxes and import duties may apply.', 'Учтена ставка штата. Местные налоги и пошлины уточним по адресу.')
+        : local('Estimate on goods and shipping. Customs duties and other fees are excluded.', 'Налог рассчитан на изделия и доставку. Возможные пошлины и сборы уточним отдельно.');
+      parts.push(`<p>${note}</p>`);
+    } else {
+      const needRegion = regionOptions(country).length && !address.region;
+      const status = !country ? local('Select destination','Выберите страну')
+        : needRegion ? local('Select region','Выберите регион') : local('To be confirmed','Уточним до оплаты');
+      parts.push(row(local('Tax','Налог'), status, 'tax'));
+      if (amount != null) parts.push(row(local('Before taxes and duties','До налогов и пошлин'), euros(amount), 'subtotal'));
+      if (country && !needRegion && amount != null && totals.size === 1) {
+        parts.push(`<p>${local('We will confirm taxes and duties for this address before payment.',
+          'Подтвердим налог, пошлины и итог по этому адресу до оплаты.')}</p>`);
+      }
+    }
+    if (totals.size > 1) parts.push(`<p>${local('Delivery applies to EUR items only. USD examples are excluded.',
+      'Доставка рассчитана только для изделий в евро. Примеры в долларах не учитываются.')}</p>`);
+    return parts.join('');
+  }
+
+  function deliveryForm(country, totals) {
     const autocomplete = {
-      recipient: 'name', email: 'email', phone: 'tel', country: 'country-name',
-      city: 'address-level2', street: 'street-address', region: 'address-level1', postal: 'postal-code'
+      recipient: 'name', email: 'email', phone: 'tel',
+      city: 'address-level2', street: 'street-address', postal: 'postal-code'
     };
     const field = (key, label, type = 'text', optional = false) => `
       <label>${t(label)}<input name="${key}" type="${type}" autocomplete="${autocomplete[key]}"
@@ -2080,18 +2300,21 @@
         ${field('phone', 'Phone with country code', 'tel')}
       </fieldset>
       <fieldset><legend>${t('Shipping address')}</legend>
-        ${field('country', 'Country or region')}
+        ${destinationField(country, true)}
         ${field('city', 'City')}
         ${field('street', 'Street, house and apartment')}
-        ${field('region', 'State or province (optional)', 'text', true)}
+        <div data-region>${regionField(country, '', true)}</div>
         ${field('postal', 'Postal code (if applicable)', 'text', true)}
       </fieldset>
       <fieldset><legend>${t('Delivery method')}</legend>
         <label class="shipping-option"><input type="radio" name="delivery" value="standard" checked>
-          <span>${t('Standard delivery')}<small>${t('Worldwide within two weeks. Free on orders of €2,000 or more.')}</small></span></label>
+          <span>${t('Standard delivery')}<small>${totals.has('EUR') ? standardTerms() : quoteLater()}</small></span></label>
         <label class="shipping-option"><input type="radio" name="delivery" value="express">
           <span>${t('Express delivery')}<small>${t('Timing and cost by arrangement.')}</small></span></label>
       </fieldset>
+      <div class="order-costs" aria-live="polite"></div>
+      <p class="delivery-note">${dispatchTerms()} ${importTerms()}</p>
+      <p class="delivery-note">${returnTerms()}</p>
       <button class="solid-button" type="submit">${t('Review order')}</button>
       <button class="link-line bag-back" type="button" data-action="back">${t('Back to Bag')}</button>
     </form>`;
@@ -2102,7 +2325,7 @@
     const contents = dialog.querySelector('.bag-contents');
     const heading = dialog.querySelector('h2');
     heading.tabIndex = -1;
-    let address = {};
+    let address = {...bagDestination};
     let receipt;
     let orderItems;
     let orderNumber;
@@ -2128,18 +2351,40 @@
         return;
       }
 
+      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity));
+      const totals = new Map();
+      pieces.forEach(({price, currency = 'USD'}, index) => {
+        totals.set(currency, (totals.get(currency) || 0) + price * bag[index].quantity);
+      });
       if (step === 'checkout') {
-        contents.innerHTML = deliveryForm();
+        contents.innerHTML = deliveryForm(address.country, totals);
         const form = contents.querySelector('form');
         for (const [key, value] of Object.entries(address)) form.elements.namedItem(key).value = value;
+        const updateCosts = () => {
+          const {country, region, postal, delivery} = form.elements;
+          chooseDestination(country.value, region.value);
+          const destination = {...bagDestination, postal:postal.value, delivery:delivery.value};
+          form.querySelector('.order-costs').innerHTML = orderSummary(totals, destination);
+        };
+        updateCosts();
+        form.addEventListener('change', event => {
+          if (event.target.name === 'country') {
+            form.querySelector('[data-region]').innerHTML = regionField(event.target.value, '', true);
+            form.elements.postal.value = '';
+          }
+          if (['country','region','delivery','postal'].includes(event.target.name)) updateCosts();
+        });
+        form.elements.postal.addEventListener('input', updateCosts);
         form.querySelector('[data-example]').addEventListener('click', () => {
           const example = { recipient: t('Test Customer'), email: 'demo@example.com', phone: '+420 000 000 000',
-            country: t('Czechia'), city: t('Prague'), street: 'Example 1', postal: '110 00', region: '' };
+            country: 'CZ', city: t('Prague'), street: 'Example 1', postal: '110 00', region: '' };
+          form.querySelector('[data-region]').innerHTML = regionField(example.country, '', true);
           for (const [key, value] of Object.entries(example)) {
             const field = form.elements.namedItem(key);
             field.value = value;
             field.setCustomValidity('');
           }
+          updateCosts();
           form.elements.namedItem('recipient').focus();
         });
         form.addEventListener('input', event => event.target.setCustomValidity(''));
@@ -2155,6 +2400,7 @@
           }
           if (!form.reportValidity()) return;
           address = Object.fromEntries(new FormData(form));
+          chooseDestination(address.country, address.region);
           step = 'review';
           render();
           heading.focus();
@@ -2162,18 +2408,13 @@
         return;
       }
       const checkout = step === 'review';
-      const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity));
+      const countryLabel = countryName(address.country);
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
         return { id: piece.id, name: piece.name, origin: piece.origin || "—", weight: piece.weight, currency: piece.currency || "USD",
           metal: piece.family ? productText(piece).metal : piece.metal, grade: grade(piece), size: bagSize(piece, item.size) || '—',
           quantity: item.quantity, price: piece.price };
       });
-      const totals = new Map();
-      pieces.forEach(({price, currency = 'USD'}, index) => {
-        totals.set(currency, (totals.get(currency) || 0) + price * bag[index].quantity);
-      });
-      const subtotal = [...totals].map(([unit, amount]) => formatMoney(amount, true, unit)).join(' + ');
       contents.innerHTML = `
         <ul class="bag-list">${bag.map((item, index) => {
           const product = pieces[index];
@@ -2203,16 +2444,18 @@
         ${checkout ? `<section class="order-review">
           <h3>${t('Shipping address')}</h3>
           <p>${[address.recipient, address.email, address.phone].map(escapeHTML).join('<br>')}</p>
-          <p>${[address.street, address.city, address.region, address.postal, address.country].filter(Boolean).map(escapeHTML).join(', ')}</p>
+          <p>${[address.street, address.city, address.region, address.postal, countryLabel].filter(Boolean).map(escapeHTML).join(', ')}</p>
           <p>${t(address.delivery === 'express' ? 'Express delivery' : 'Standard delivery')}</p>
           <button type="button" class="link-line" data-action="checkout">${t('Edit details')}</button>
         </section>` : ''}
         <div class="bag-footer">
           ${pieces.some(p => !p.family) ? demoNotice() : ''}
-          <div class="bag-subtotal" aria-live="polite">
-            <span>${t(checkout ? 'Items subtotal' : 'Subtotal')}</span><strong>${subtotal}</strong>
-          </div>
-          ${checkout ? `<p class="prototype-note">${t('Delivery is not included in this amount.')}</p>
+          ${!checkout && totals.has('EUR') ? `<div class="bag-destination">
+            ${destinationField(address.country, false)}
+            <div data-region>${regionField(address.country, address.region, false)}</div>
+          </div>` : ''}
+          <div class="order-costs" aria-live="polite">${orderSummary(totals, address)}</div>
+          ${checkout ? `<p class="delivery-note">${returnTerms()}</p>
             <section class="checkout-notice">
               <h3>${t('Test payment')}</h3>
               <p>${t('Test only. No card details required.')}</p>
@@ -2229,6 +2472,17 @@
             <button type="button" class="link-line bag-back" data-action="back">${t('Back to Bag')}</button>`
             : `<button type="button" class="solid-button" data-action="checkout">${t('Test checkout')}</button>`}
         </div>`;
+      const destination = contents.querySelector('.bag-destination');
+      destination?.addEventListener('change', ({target}) => {
+        if (target.name === 'country') {
+          address.country = target.value;
+          address.region = '';
+          address.postal = '';
+          destination.querySelector('[data-region]').innerHTML = regionField(address.country, '', false);
+        } else if (target.name === 'region') address.region = target.value;
+        chooseDestination(address.country, address.region);
+        contents.querySelector('.order-costs').innerHTML = orderSummary(totals, address);
+      });
       previewList(contents, pieces, '.bag-thumbnail');
     }
 
@@ -2254,9 +2508,8 @@
           receipt = [
             t('Test receipt'), orderNumber, new Date().toISOString(), t('No money was charged.'),
             ...Array.from(contents.querySelectorAll('.bag-item'), item => item.innerText),
-            contents.querySelector('.bag-subtotal').innerText,
-            t(address.delivery === 'express' ? 'Express delivery' : 'Standard delivery'),
-            t('Delivery is not included in this amount.')
+            contents.querySelector('.order-costs').innerText,
+            dispatchTerms(), importTerms(), returnTerms()
           ].join('\n\n');
         }
         if (step === 'checkout') address = Object.fromEntries(new FormData(contents.querySelector('form')));
@@ -2284,11 +2537,12 @@
   }
 
   document.querySelector('#main-content').addEventListener('click', event => {
+    if (event.target.closest('[data-select-country]')) return openCountry();
     const heartButton = event.target.closest('[data-favourite]');
     if (heartButton) return toggleFavourite(heartButton);
     const button = event.target.closest('[data-quick-add]');
     if (button) quickAdd(variant(productById.get(button.dataset.quickAdd), button.closest('[data-piece]').dataset.finish));
   });
 
-  window.VelinShop = { renderBespoke, heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, renderCards, prepareCardImages, syncBag };
+  window.VelinShop = { renderBespoke, heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, openCountry, syncCountry, renderCards, prepareCardImages, syncBag };
 })();
