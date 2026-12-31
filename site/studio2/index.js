@@ -1,9 +1,9 @@
-import {prepare} from '../lumiere/src/blender.js'
-import {presets,design} from './lumiere.js'
+import {prepare as prepareLumiere} from './lumiere.js'
+import {prepare,matchMesh,presets} from './blender.js'
 import {sizeSides,sideRadii,sideLength,sideLimit,sideCarats} from './side-size.js'
-import {viewer} from './viewer.js'
+import {viewer} from './viewer.js?v=lumiere-1'
 
-import {defaults,fields,choices,codes,items,valid,readSaved,paveOptions,paveWeight} from '../lumiere/src/catalog.js'
+import {defaults,fields,choices,codes,items,valid,readSaved,paveOptions,paveWeight} from './catalog.js'
 const steps=['Band|Основа','Setting|Оправа','Centre stone|Камень','Side stones|По бокам','Pavé|Дорожка','Review|Итог']
 const titles=[
   ['Shape your|Форма','band|кольца'], ['Choose your|Выберите','setting|оправу'],
@@ -25,13 +25,13 @@ const path={
 function svg(key){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="${path[key]}"/></svg>`}
 const storage='ice.studio.v2'
 let draft
-export function studio(el,locale,unavailable){
+export function studio(el,locale){
   let closed=false,unmount
-  prepare().then(()=>{
+  Promise.all([prepare(),prepareLumiere()]).then(()=>{
     if(!closed)unmount=mountStudio(el,locale)
   }).catch(err=>{
     console.error(err)
-    if(!closed)unavailable(el,locale)
+    if(!closed)el.textContent=locale==='ru'?'Не удалось открыть 3D. Включите WebGL 2 и обновите браузер.':'Please use a browser with WebGL 2.'
   })
   return ()=>{closed=true;unmount?.()}
 }
@@ -40,12 +40,28 @@ function mountStudio(el,locale){
   const t=s=>s.split('|')[+ru]||s.split('|')[0]
   document.title=t('Design your ring|Создать кольцо')+' | ICE CULT'
   const $=s=>el.querySelector(s)
-  const entry=history.state?.jewelsEntry
+  let c={...(draft?.c||defaults)},step=draft?.step||0,timer,playing=false,disposed=false,saved
   const selection=new URLSearchParams(location.hash.split('?')[1])
-  const cut=Number(selection.get('cut')),metal=Number(selection.get('metal')??NaN)
-  const resume=entry!=null&&entry===draft?.entry
-  let c=resume?{...draft.c}:design(cut,metal)
-  let step=resume?draft.step:5,timer,playing=false,disposed=false,saved
+  const cut=Number(selection.get('cut')),metal=Number(selection.get('metal'))
+  if(selection.has('editor')&&[1,2,3].includes(cut)&&[0,1,2].includes(metal)){
+    c={...defaults,cut,metal,mount:7,gem:0,side:0}
+    step=5
+  }else if(!draft){
+    const params=new URLSearchParams(location.search)
+    const band=codes.band.indexOf(params.get('band'))
+    if(!params.has('band') && (!params.has('preset')||params.get('preset')==='classic')){
+      Object.assign(c,{gem:0,cut:1,side:0})
+      step=5
+    }
+    if(params.get('preset')==='sides'){
+      Object.assign(c,{gem:0,cut:1,side:1,pave:0})
+      step=3
+    }
+    if(band!==-1){
+      c.band=band
+      if(band>=7){c.width=[2.8,2.4,4,2.8][band-7];c.metal=[1,0,0,1][band-7]}
+    }
+  }
   saved=readSaved()
   const unit=key=>(key==='ct'||key==='paveCt'||key==='sideCt')?t(' ct| кт'):t(' mm| мм')
   const number=v=>String(v).replace('.',ru?',':'.')
@@ -73,25 +89,46 @@ function mountStudio(el,locale){
   const panel3d=document.createElement('div')
   panel3d.className='classic-bar'
   panel3d.innerHTML=`
-    <div class="cb-group" role="group" aria-label="Lumière">
-      ${presets.map(({cut,metal})=>`<button data-preset="${cut}" title="${name('cut',cut)} · ${name('metal',metal)} · ${name('ct',2)}"><i></i>${name('cut',cut)}<span> · ${name('ct',2)}</span></button>`).join('')}
+    <div class="cb-logo">ICE <span>♦</span> CULT</div>
+    <div class="cb-group" aria-label="Classic">
+    ${presets.map((p,i)=>`<button data-classic="${i}" aria-pressed="false" title="${name('metal',i)} · ${name('ct',p.ct)}"><i></i><span>${t(['Yellow|Жёлтое','White|Белое','Rose|Розовое'][i])} · </span>${name('ct',p.ct)}</button>`).join('')}
     </div>
     <div class="cb-modes">
-      <a href="#/bespoke">← Lumière</a><span class="cb-live">3D</span>
+      <a href="#/bespoke" style="color:inherit">← Lumière</a><span class="cb-live">3D</span>
+      <button data-media="still">${t('Render|Рендер')}</button>
+      <button data-media="film"> ${t('Film|Видео')}</button>
     </div>`
+  el.before(panel3d)
+  const compare=document.createElement('dialog')
+  compare.className='classic-dialog'
+  document.body.append(compare)
   panel3d.onclick=e=>{
-    const button=e.target.closest('button[data-preset]')
+    const button=e.target.closest('button')
     if(!button)return
-    c=design(+button.dataset.preset)
-    clearTimeout(timer);playing=false;step=5;paint(true);view.focus()
-  }
-  function sync(){
-    for(const button of panel3d.querySelectorAll('button[data-preset]')){
-      const initial=design(+button.dataset.preset)
-      const exact=['cut','metal','ct','pave','paveCt','width','size','band','side','mount','gem','solo','east'].every(k=>c[k]===initial[k])
-      button.setAttribute('aria-pressed',String(exact))
+    if(button.dataset.classic!==undefined){
+      const {key,...values}=presets[+button.dataset.classic]
+      c={...defaults,...values,gem:0,side:0,cut:1,coverage:Math.max(0,values.pave-1)}
+      clearTimeout(timer);playing=false;step=5;paint(true);view.focus()
     }
-    panel3d.querySelector('.cb-live').textContent=el.dataset.mesh==='Studio'?'Studio 3D':'Blender 3D'
+    if(button.dataset.media){
+      const p=matchMesh(c)
+      if(!p||p.metal!==c.metal||c.gem||step!==5)return
+      const film=button.dataset.media==='film'
+      compare.innerHTML=`<div><span>Classic · ${name('ct')} · Cycles</span><button autofocus>${t('Back to 3D|Вернуться в 3D')} ×</button></div>`+
+        (film?'<video src="studio2/Classic.mp4" controls autoplay muted loop playsinline></video>':`<img alt="Classic · Blender Cycles" src="studio2/${p.key}.png">`)
+      compare.querySelector('button').onclick=()=>compare.close()
+      compare.showModal()
+    }
+  }
+  compare.onclose=()=>compare.replaceChildren()
+  compare.onclick=e=>{if(e.target===compare)compare.close()}
+  function sync(){
+    const match=matchMesh(c)
+    const exact=match&&c.metal===match.metal&&!c.gem&&step===5&&!playing
+    for(const b of panel3d.querySelectorAll('[data-classic]'))b.setAttribute('aria-pressed',String(!!exact&&presets[+b.dataset.classic]===match))
+    panel3d.querySelector('[data-media=still]').hidden=!exact
+    panel3d.querySelector('[data-media=film]').hidden=!exact||match.key!=='Classic'
+    panel3d.querySelector('.cb-live').textContent=match||['Classic','Oval','Pear'].includes(el.dataset.mesh)?'Blender 3D':'Studio 3D'
   }
   function fullView(enabled){
     el.classList.toggle('ic-expanded',enabled)
@@ -102,7 +139,6 @@ function mountStudio(el,locale){
   }
   fullView(false)
   const view=viewer(el)
-  el.before(panel3d)
   const controls=$('.ic-tray'),copy=$('.ic-copy'),dialog=$('dialog')
   const go=(i,body,attrs='')=>`<button data-step="${i}" ${attrs}>${body}</button>`
   const action=(key,body,cls='')=>`<button data-action="${key}" class="${cls}">${body}</button>`
@@ -215,7 +251,7 @@ function mountStudio(el,locale){
       }).join('')+'</div>'
     }
     const next=step===5?action('save',t('Save design|Сохранить проект')+svg('arrow'),'ic-primary'):go(step+1,t('Next|Далее')+': '+t(steps[step+1])+svg('arrow'),'class="ic-primary"')
-    const bottom=step===5?go(0,t('Edit|Изменить'))+action('new',t('Start again|Заново')):step?go(step-1,t('Back|Назад')):action('solo',t('Band only|Только основа'))+(valid(saved)?action('load',t('My design|Мой проект')):'')
+    const bottom=step===5?action('new',t('Start again|Начать заново')):step?go(step-1,t('Back|Назад')):action('solo',t('Band only|Только основа'))+(valid(saved)?action('load',t('My design|Мой проект')):'')
     controls.innerHTML=intro+options+`<div class="ic-actions">${playing?action('stop',t('Skip to ring|К результату')+svg('arrow'),'ic-primary'):next+bottom}</div>`
     if(step<5)wire(controls.querySelector('.ic-scroll'))
   }
@@ -270,7 +306,7 @@ function mountStudio(el,locale){
   }
   function paint(instant=false){
     sizeSides(c)
-    draft={entry,step,c:{...c}}
+    draft={step,c:{...c}}
     el.dataset.stage=step
     el.dataset.solo=String(!!c.solo)
     $('.ic-steps').innerHTML=steps.map((s,i)=>go(i,(i<step&&(!c.solo||i===0)?svg('check'):i===step?'<b>✦</b>':'')+t(s),i===step?'aria-current="step"':'')).join('<i></i>')
@@ -415,5 +451,5 @@ function mountStudio(el,locale){
   function escape(e){if(e.key==='Escape'&&!dialog.open)fullView(false)}
   document.addEventListener('keydown',escape)
   paint(true)
-  return ()=>{panel3d.remove();disposed=true;clearTimeout(timer);document.removeEventListener('keydown',escape);view.dispose()}
+  return ()=>{panel3d.remove();compare.remove();disposed=true;clearTimeout(timer);document.removeEventListener('keydown',escape);view.dispose()}
 }

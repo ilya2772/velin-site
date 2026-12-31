@@ -1,6 +1,6 @@
-import * as T from '../lumiere/src/three.module.js'
-import {outline} from '../lumiere/src/cuts.js'
-import {crystal} from '../lumiere/src/materials.js'
+import * as T from './three.module.js'
+import {outline} from './cuts.js'
+import {crystal} from './materials.js'
 import {V,child,rod,grid,claw} from './geometry.js'
 const {sin,cos,PI,max,min,abs}=Math
 const TAU=2*PI

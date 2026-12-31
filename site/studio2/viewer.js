@@ -1,6 +1,7 @@
 import {lumiere} from './lumiere.js'
+import {imported} from './blender.js'
 import {bindTurn} from './controls.js'
-import * as T from '../lumiere/src/three.module.js'
+import * as T from './three.module.js'
 import {assembly,release,stoneWeights} from './ring.js'
 
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
@@ -229,7 +230,7 @@ export function viewer(box){
     measure()
     const previous=ring
     if(previous)mount.remove(previous.root)
-    ring=lumiere(c,step)||assembly(c,step)
+    ring=lumiere(c,step)||imported(c,step)||assembly(c,step)
     box.dataset.mesh=ring.source||'Studio'
     ring.weights=stoneWeights(ring.parts)
     ring.back=c.width*(c.band===10?1.55:.65)+(c.band>=8?.66:0)

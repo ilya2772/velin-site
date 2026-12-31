@@ -1,4 +1,4 @@
-import {dimensions,roundCarats,roundRadius,sideCuts} from '../lumiere/src/catalog.js'
+import {dimensions,roundCarats,roundRadius,sideCuts} from './catalog.js'
 import {height} from './bands.js'
 
 // Equivalent round area gives an estimate only, not a measured weight.

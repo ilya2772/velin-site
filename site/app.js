@@ -1786,28 +1786,6 @@
     return entry;
   }
 
-  function renderRingStudio() {
-    const mount = document.createElement('section');
-    mount.id = 'ic-studio';
-    const locale = getLocale();
-    const ru = locale === 'ru';
-    const unavailable = () => {
-      if (!mount.isConnected) return;
-      mount.innerHTML = `<div class="ic-loading" role="status">
-        ${ru ? 'Для конструктора нужен WebGL 2. Проверьте настройки браузера и обновите страницу.' : 'The designer requires WebGL 2. Check your browser settings and reload.'}
-        <a href="#/bespoke">← Lumière</a></div>`;
-    };
-    document.title = (ru ? 'Создать кольцо' : 'Design your ring') + ' | ICE CULT';
-    mount.innerHTML = `<div class="ic-loading" role="status">${ru ? 'Загружаем кольцо…' : 'Loading your ring…'}</div>`;
-    main.replaceChildren(mount);
-    import('./studio2/index.js').then(({ studio }) => {
-      if (mount.isConnected) releaseRingViewer = studio(mount, locale, unavailable);
-    }).catch(error => {
-      console.error(error);
-      unavailable();
-    });
-  }
-
   function renderRoute(initial = false, restoredPosition, dissolve = false, staggerCatalog = false) {
     routeFade?.cancel();
     routeFade = null;
@@ -1831,10 +1809,24 @@
     let articleHeading = null;
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
+    else if (path === '/bespoke' && !parameters.has('editor') &&
+        !new URLSearchParams(location.search).has('band') && new URLSearchParams(location.search).get('preset') !== 'sides') {
+      activeSection = 'bespoke';
+      shop.renderBespoke(main, { editor: true });
+    }
     else if (path === '/bespoke') {
       activeSection = 'bespoke';
-      if (parameters.get('editor') === '1') renderRingStudio();
-      else shop.renderBespoke(main, { editor: true });
+      const mount = document.createElement('section');
+      mount.id = 'ic-studio';
+      main.replaceChildren(mount);
+      mount.textContent = 'ICE ♦ CULT';
+      document.title = 'ICE CULT | Ring studio';
+      import('./studio2/index.js?v=lumiere-1').then(({ studio }) => {
+        if (mount.isConnected) releaseRingViewer = studio(mount, getLocale());
+      }).catch(e => {
+        console.error(e);
+        mount.textContent = getLocale() === 'ru' ? 'Не удалось загрузить 3D. Проверьте поддержку WebGL 2.' : 'Unable to load 3D. Check WebGL 2 support.';
+      });
     }
     else if (path === '/favourites') shop.renderFavourites(main);
     else if (path === '/shop') {

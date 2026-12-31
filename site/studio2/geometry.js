@@ -1,4 +1,4 @@
-import * as T from '../lumiere/src/three.module.js'
+import * as T from './three.module.js'
 export const V=(...v)=>new T.Vector3(...v)
 export function child(parent,obj,x=0,y=0,z=0){
   parent.add(obj)

@@ -1,7 +1,7 @@
 import {
 	BoxGeometry,
 	Vector3
-} from '../lumiere/src/three.module.js';
+} from './three.module.js';
 
 const _tempNormal = new Vector3();
 

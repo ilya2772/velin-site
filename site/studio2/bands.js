@@ -1,6 +1,6 @@
-import * as T from '../lumiere/src/three.module.js'
+import * as T from './three.module.js'
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js'
-import {crystal} from '../lumiere/src/materials.js'
+import {crystal} from './materials.js'
 import {V,child,around,rod,grid} from './geometry.js'
 const {cos,sin,PI,pow,abs,min,max}=Math
 const TAU=2*PI
@@ -131,3 +131,4 @@ function articulated(group,shape,R,W,mat){
     }
   }
 }
+
