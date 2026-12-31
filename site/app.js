@@ -258,7 +258,6 @@
   function showMenu(id, trigger, fromHover = false) {
     if (activeMenu === id) return;
     clearMenuExit();
-    stopWheelGlide();
     if (!activeMenu || trigger.dataset.context === 'desktop') menuTrigger = trigger;
 
     header.classList.toggle('menu-opening', !activeMenu);
@@ -332,7 +331,6 @@
     if (link.hash === location.hash || (link.hash === '#/' && !location.hash)) {
       event.preventDefault();
       closeMenu(false, true);
-      stopWheelGlide();
       window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       main.focus({ preventScroll: true });
     } else {
@@ -462,18 +460,15 @@
     header.querySelector('.menu-close').addEventListener('click', () => closeMenu(true));
     header.querySelector('.menu-backdrop').addEventListener('click', () => closeMenu(true));
     header.querySelector('[data-search]').addEventListener('click', () => {
-      stopWheelGlide();
       closeMenu(false, true);
       shop.openSearch();
     });
     shop.syncCountry();
     header.querySelector('[data-country]').addEventListener('click', () => {
-      stopWheelGlide();
       closeMenu(false, true);
       shop.openCountry();
     });
     bagButton.addEventListener('click', () => {
-      stopWheelGlide();
       closeMenu(false, true);
       shop.openBag();
     });
@@ -487,7 +482,6 @@
 
   header.addEventListener('click', event => {
     if (!event.target.closest('[data-language]')) return;
-    stopWheelGlide();
     const position = window.scrollY;
     const openSections = new Set([...main.querySelectorAll('.piece-info[open]')].map(item => item.dataset.section));
     const pieceForm = main.querySelector('.piece-form');
@@ -556,82 +550,6 @@
     bagButton.setAttribute('aria-label', count ? t('Bag, {count}', { count: countLabel('items', count) }) : t('Bag'));
   });
 
-  let wheelFrame = 0;
-  let wheelPosition = 0;
-  let wheelTarget = 0;
-  let lastWheelTime = 0;
-
-  function stopWheelGlide() {
-    if (wheelFrame) window.cancelAnimationFrame(wheelFrame);
-    wheelFrame = 0;
-  }
-
-  function glideWheel(now) {
-    const elapsed = Math.min(48, now - lastWheelTime);
-    const distance = wheelTarget - wheelPosition;
-    // Keep fast gestures responsive and leave a softer tail near the destination.
-    const response = Math.abs(distance) > 180 ? 68 : 96;
-    lastWheelTime = now;
-    wheelPosition += distance * (1 - Math.exp(-elapsed / response));
-    if (Math.abs(wheelTarget - wheelPosition) < .75) {
-      wheelFrame = 0;
-      window.scrollTo({ top: wheelTarget, behavior: 'instant' });
-      return;
-    }
-    window.scrollTo({ top: wheelPosition, behavior: 'instant' });
-    wheelFrame = window.requestAnimationFrame(glideWheel);
-  }
-
-  function glideVerticalWheel(event) {
-    const { deltaX, deltaY, deltaMode } = event;
-    const horizontalRail = Math.abs(deltaX) > 1 && event.target.closest?.('.selected-rail');
-    if (!event.cancelable || event.defaultPrevented || !deltaY ||
-        activeMenu || event.ctrlKey || event.metaKey || event.shiftKey ||
-        horizontalRail || Math.abs(deltaY) <= Math.abs(deltaX) * 1.25 ||
-        document.querySelector('.shop-dialog[open]') ||
-        event.target.closest?.('input, select, textarea, [contenteditable]')) {
-      stopWheelGlide();
-      return;
-    }
-
-    const viewport = pageRoot.clientHeight;
-    const maximum = Math.max(0, pageRoot.scrollHeight - viewport);
-    const delta = deltaY * (deltaMode === 1 ? 18 : deltaMode === 2 ? viewport : 1);
-    if (!wheelFrame) {
-      wheelPosition = wheelTarget = window.scrollY;
-    } else if ((wheelTarget - wheelPosition) * delta < 0) {
-      // A reversal should follow the new gesture immediately.
-      wheelPosition = wheelTarget = window.scrollY;
-    }
-    const target = Math.max(0, Math.min(maximum, wheelTarget + delta));
-    if (target === wheelTarget) {
-      if (wheelFrame) event.preventDefault();
-      return;
-    }
-    event.preventDefault();
-    wheelTarget = target;
-    if (!wheelFrame) {
-      lastWheelTime = performance.now();
-      wheelFrame = window.requestAnimationFrame(glideWheel);
-    }
-  }
-
-  function syncWheelInput() {
-    if (finePointer.matches && !reducedMotion.matches) {
-      window.addEventListener('wheel', glideVerticalWheel, { passive: false });
-    } else {
-      window.removeEventListener('wheel', glideVerticalWheel);
-      stopWheelGlide();
-    }
-  }
-
-  syncWheelInput();
-  finePointer.addEventListener('change', syncWheelInput);
-  reducedMotion.addEventListener('change', syncWheelInput);
-  window.addEventListener('pointerdown', stopWheelGlide, { passive: true });
-  window.addEventListener('keydown', stopWheelGlide);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopWheelGlide(); });
-
   function updateHeader(reset = false) {
     const y = Math.max(0, window.scrollY);
     syncFooterEdge(y);
@@ -685,13 +603,11 @@
     scheduleHeaderUpdate();
   }, { passive: true });
   window.addEventListener('resize', () => {
-    stopWheelGlide();
     measureFooterEdge();
     scheduleHeaderUpdate();
   }, { passive: true });
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) {
-      stopWheelGlide();
       routeTransition?.skipTransition();
       routeFade?.cancel();
     }
@@ -1891,7 +1807,6 @@
     isHome = path === '/';
     activeSection = '';
     let articleHeading = null;
-    stopWheelGlide();
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
     else if (path === '/bespoke') {
@@ -1949,7 +1864,6 @@
     // History traversal can fire both popstate and hashchange for the same entry.
     if (next === requestedEntry) return;
     requestedEntry = next;
-    stopWheelGlide();
     const restoredPosition = scrollPositions.get(next);
     const request = ++routeRequest;
     routeTransition?.skipTransition();
