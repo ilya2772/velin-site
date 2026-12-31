@@ -1,6 +1,7 @@
 import * as T from './three.module.js'
 import {metal,crystal} from './materials.js'
 import encoded from './meshes.js'
+import {roundCarats} from './catalog.js'
 
 const raw=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
 let library,lights
@@ -85,28 +86,33 @@ function faceted(g,gem,small){
  return m
 }
 export function imported(c,upto){
- const preset={key:c.key}
+ if(!library?.[c.key])return null
  lights=maps[c.key]
- if(!preset||!library)return null
- const {nodes,shapes}=library[preset.key],root=new T.Group(),parts=[],cache=new Map()
+ const {nodes,shapes,frames}=library[c.key],root=new T.Group(),parts=[],cache=new Map()
  const mat=alloy(c.metal)
  let y=0,stones=0
  const w=3.96*Math.cbrt(c.ct/2),R=c.size/2+.82
- const [qw,qx,qy,qz]=library.pose
+ const [qw,qx,qy,qz]=frames[1][0]
  const pose=new T.Quaternion(qx,qy,qz,qw).normalize()
- for(const [shape,step,name,transform,diamond] of nodes){
+ for(const [shape,group,name,transform,diamond] of nodes){
+  // The hidden halo belongs to the setting and stays in place before pavé.
+  const step=/halo/i.test(name)?1:group
   const matrix=new T.Matrix4().fromArray(transform).transpose()
   if(step===2)y=matrix.elements[13]
   if(step>upto)continue
   if(!cache.has(shape)){
    const g=geometry(library.blocks[shapes[shape]],diamond)
-   cache.set(shape,[g,diamond?faceted(g,step===2?c.gem:0,step===4):mat])
+   cache.set(shape,[g,diamond?faceted(g,step===2?c.gem:0,group===4):mat])
   }
   const mesh=new T.Mesh(...cache.get(shape))
   mesh.name=name
   mesh.applyMatrix4(matrix)
   if(diamond){
-   mesh.userData.ct=step===2?c.ct:c.paveCt
+   if(step===1){
+    const g=mesh.geometry
+    if(!g.boundingBox)g.computeBoundingBox()
+    mesh.userData.ct=roundCarats(g.boundingBox.getSize(new T.Vector3()).x/2)
+   }else mesh.userData.ct=step===2?c.ct:c.paveCt
    if(step===4)stones++
   }
   const node=new T.Group()
@@ -115,5 +121,6 @@ export function imported(c,upto){
   const delay=step===4?Math.abs(Math.atan2(node.position.x,node.position.y))/(c.pave===4?Math.PI:Math.PI/2):0
   parts.push({node,step,delay,home:node.position.clone()})
  }
- return {frames:library[c.key].frames,root,parts,mat,R,w,d:w,y,pose,source:preset.key,stones}
+ const d=c.key==='Pear'?5.59:c.key==='Oval'?5.08:w
+ return {frames,root,parts,mat,R,w,d,y,pose,source:c.key,stones}
 }

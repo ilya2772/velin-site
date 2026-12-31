@@ -1786,6 +1786,28 @@
     return entry;
   }
 
+  function renderRingStudio() {
+    const mount = document.createElement('section');
+    mount.id = 'ic-studio';
+    const locale = getLocale();
+    const ru = locale === 'ru';
+    const unavailable = () => {
+      if (!mount.isConnected) return;
+      mount.innerHTML = `<div class="ic-loading" role="status">
+        ${ru ? 'Для конструктора нужен WebGL 2. Проверьте настройки браузера и обновите страницу.' : 'The designer requires WebGL 2. Check your browser settings and reload.'}
+        <a href="#/bespoke">← Lumière</a></div>`;
+    };
+    document.title = (ru ? 'Создать кольцо' : 'Design your ring') + ' | ICE CULT';
+    mount.innerHTML = `<div class="ic-loading" role="status">${ru ? 'Загружаем кольцо…' : 'Loading your ring…'}</div>`;
+    main.replaceChildren(mount);
+    import('./studio2/index.js').then(({ studio }) => {
+      if (mount.isConnected) releaseRingViewer = studio(mount, locale, unavailable);
+    }).catch(error => {
+      console.error(error);
+      unavailable();
+    });
+  }
+
   function renderRoute(initial = false, restoredPosition, dissolve = false, staggerCatalog = false) {
     routeFade?.cancel();
     routeFade = null;
@@ -1811,7 +1833,8 @@
     if (isHome) renderHome();
     else if (path === '/bespoke') {
       activeSection = 'bespoke';
-      shop.renderBespoke(main);
+      if (parameters.get('editor') === '1') renderRingStudio();
+      else shop.renderBespoke(main, { editor: true });
     }
     else if (path === '/favourites') shop.renderFavourites(main);
     else if (path === '/shop') {
