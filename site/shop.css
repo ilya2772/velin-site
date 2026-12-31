@@ -117,6 +117,14 @@
 }
 .filter-stone img { height: 100%; max-width: 94%; object-fit: contain; }
 .filter-stone img:not(:only-child) { height: 76%; max-width: 48%; }
+.filter-all-art {
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+  width: var(--stone-size);
+  height: var(--stone-size);
+  gap: 6%;
+}
+.filter-all-art img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
 .catalog-filters img {
   pointer-events: none;
   filter: url(#filter-art-alpha);
@@ -593,6 +601,7 @@ select {
   .filter-page { width: 100%; flex-wrap: wrap; row-gap: 1rem; }
   [data-options="cut"] .filter-page { width: calc(100% - 4.5rem); }
   .filter-choice, [data-options="category"] .filter-choice { flex-basis: 25%; }
+  [data-options="category"]:has(.filter-choice:nth-child(5):last-child) .filter-choice { flex-basis: 20%; }
   [data-options="origin"] .filter-choice { flex-basis: 42%; }
   .filter-turn { top: 50%; }
   .filter-full { display: none; }
@@ -614,7 +623,7 @@ select {
     overflow-wrap: anywhere;
   }
   [data-options="origin"] .filter-choice { flex-basis: 50%; }
-  [data-options="category"]:has(.filter-choice:nth-child(5)) .filter-choice { flex-basis: 33.333%; }
+  [data-options="category"]:has(.filter-choice:nth-child(5):last-child) .filter-choice { flex-basis: 33.333%; }
   [data-options="metal"] .filter-choice > span:last-child { padding-inline: .2rem; }
   [data-options="origin"] .filter-choice > span:last-child { max-width: 10em; }
   .filter-choice > span:last-child { max-width: 100%; }

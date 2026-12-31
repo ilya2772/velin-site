@@ -810,7 +810,7 @@
           ${short ? `<span class="filter-short">${short}</span>` : ''}
         </button>`);
 
-      const options = [...field.options].filter(o => o.value);
+      const options = [...field.options].filter(o => key === 'category' || o.value);
       const pages = key === 'cut' ? [
         featuredCuts.map(cut => options.find(o => o.value === cut)).filter(Boolean),
         options.filter(o => !featuredCuts.includes(o.value))
@@ -820,7 +820,9 @@
         return `<div class="filter-page" ${index ? 'hidden' : ''}>
           ${page.map(({value, text}) => `
             <button type="button" class="filter-choice" value="${escapeHTML(value)}" aria-pressed="false">
-              <span class="filter-stone">${value.split(' & ').map(filterImage).join('')}</span>
+              ${value
+                ? `<span class="filter-stone">${value.split(' & ').map(filterImage).join('')}</span>`
+                : `<span class="filter-all-art">${categories.map(item => filterImage(item.id)).join('')}</span>`}
               <span>${escapeHTML(text).replace(/(\d{3}) пробы$/, '$1&nbsp;пробы')}</span>
             </button>`).join('')}
           ${pages.length > 1 ? `<button type="button" class="filter-turn" aria-label="${pageLabel}" title="${pageLabel}">
@@ -1273,7 +1275,7 @@
 
     filters.addEventListener('change', event => {
       const { name, value } = event.target;
-      if (name === 'category') {
+      if (name === 'category' && value) {
         for (const key of Object.keys(campaignFilters)) parameters.delete(key);
       }
       if (name === 'color') parameters.delete('colored');
