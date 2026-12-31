@@ -1118,7 +1118,7 @@ select {
 .order-costs { display: grid; gap: .55rem; font-size: .875rem; }
 .order-costs .bag-subtotal { margin: 0; gap: .25rem .75rem; flex-wrap: wrap; }
 .order-costs strong { margin-left: auto; font-weight: 500; }
-.order-costs :is([data-cost="total"],[data-cost="subtotal"]) { border-top: 1px solid var(--line); padding-top: .65rem; font-size: 1rem; }
+.order-costs :is([data-cost="total"],[data-cost="partial"],[data-cost="subtotal"]) { border-top: 1px solid var(--line); padding-top: .65rem; font-size: 1rem; }
 .order-costs [data-cost="total"] strong { font-weight: 600; }
 .order-costs p, .delivery-note { font-size: .835rem; line-height: 1.48; color: var(--muted); }
 @media (max-height: 660px) {
@@ -1981,3 +1981,8 @@ img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-
   .bag-dialog .dialog-shell { height: auto; min-height: 100%; }
   .bag-list { overflow: visible; }
 }
+
+.customs-basis { font-size: .82rem; }
+.customs-basis summary { cursor: pointer; padding-block: .28rem; text-decoration: underline; text-underline-offset: .22em; }
+.customs-basis p + p { margin-top: .35rem; }
+.order-costs [data-cost="partial"] strong { font-weight: 600; }

@@ -258,6 +258,7 @@
   }
 
   const pending = new WeakMap();
+  const displayed = new WeakMap();
   const cache = new Map();
   async function mount(img, p, small = false) {
     if (!img || !img.isConnected) return;
@@ -265,10 +266,26 @@
     const request = {};
     pending.set(img, request);
     const active = () => img.isConnected && pending.get(img) === request;
-    const previous = img.nextElementSibling;
-    if (previous?.classList.contains('stone-view')) previous.remove();
-    img.classList.remove('stone-source');
-    if (!layout || layout.kind === 'photo' || (layout.sx === 1 && layout.sy === 1)) return;
+    const previous = displayed.get(img);
+    const original = () => {
+      if (!active()) return;
+      previous?.canvas.remove();
+      displayed.delete(img);
+      img.classList.remove('stone-source');
+    };
+    if (!layout || layout.kind === 'photo' || (layout.sx === 1 && layout.sy === 1)) {
+      if (previous && !img.complete) await img.decode().catch(() => {});
+      original();
+      return;
+    }
+    // Adjacent weights can share both the studio image and the exact stone size.
+    const source = img.src;
+    if (previous && previous.canvas === img.nextElementSibling && previous.source === source &&
+        previous.layout.kind === 'pair' && layout.kind === 'pair' &&
+        previous.layout.sx === layout.sx && previous.layout.sy === layout.sy) {
+      previous.canvas.dataset.reference = p.sku;
+      return;
+    }
     try {
       await img.decode();
       if (!active()) return;
@@ -286,16 +303,21 @@
       canvas.className = 'stone-view';
       canvas.dataset.reference = p.sku;
       canvas.getContext('2d').drawImage(texture, 0, 0);
+      // Keep the current frame visible while decoding and rendering its replacement.
+      canvas.style.visibility = 'hidden';
       img.after(canvas);
-      window.VelinStudio?.apply(canvas);
-      // Keep the masked studio photo if the browser blocks canvas readback.
-      if (!canvas.style.maskImage) {
-        canvas.remove();
-        return;
+      try {
+        window.VelinStudio?.apply(canvas);
+        if (!canvas.style.maskImage) return original();
+        previous?.canvas.remove();
+        displayed.set(img, {canvas, layout, source});
+        img.classList.add('stone-source');
+        canvas.style.visibility = '';
+      } finally {
+        if (canvas.style.visibility === 'hidden') canvas.remove();
       }
-      img.classList.add('stone-source');
     } catch {
-      // Preserve the actual product photograph if the texture cannot be read.
+      original();
     }
   }
 

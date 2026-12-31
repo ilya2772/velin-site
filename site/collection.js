@@ -663,5 +663,11 @@
       });
     }
   }
+  // Provisional HS6 classification for finished jewellery. Keep stone origin separate.
+  for (const piece of items) {
+    piece.countryOfOrigin = 'CN';
+    piece.dispatchCountries = ['CN', 'HK'];
+    piece.hsCode = piece.metal === 'Silver' ? '711311' : /^(14|18)k .* Gold$/.test(piece.metal) ? '711319' : null;
+  }
   window.VelinData.products.unshift(...items);
 })();

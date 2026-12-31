@@ -1351,8 +1351,8 @@
     `Standard delivery is ${euros(delivery.standardRate)}, free on orders of ${euros(delivery.freeFrom)} or more before tax.`,
     `Стандартная доставка стоит ${euros(delivery.standardRate)}. От ${euros(delivery.freeFrom)} за изделия без налога доставка бесплатна.`);
   const dispatchTerms = () => local(
-    'We ship from Hong Kong or mainland China.',
-    'Отправляем из Гонконга или материкового Китая.');
+    'We assume mainland China as the country of manufacture. We ship from mainland China or Hong Kong.',
+    'Для расчёта считаем, что изделие произведено в материковом Китае. Отправляем из материкового Китая или Гонконга.');
   const importTerms = () => local(
     'We confirm the delivery date and total, including any taxes and duties, before payment.',
     'Срок и сумму с учётом налогов и пошлин подтвердим до оплаты.');
@@ -2220,10 +2220,10 @@
 
   function taxLabel(estimate, country, inline = false) {
     const rate = estimate.percent.toLocaleString(getLocale() === 'ru' ? 'ru-RU' : 'en-US');
-    const name = estimate.eu || ['CH','GB','RU','NO','LI'].includes(country) ? local('VAT','НДС')
+    const name = country === 'BR' ? 'ICMS' : estimate.eu || ['CH','GB','RU','NO','LI'].includes(country) ? local('VAT','НДС')
       : country === 'US' ? local('State tax','Налог штата') : local('Tax','Налог');
     if (!inline) return `${name} · ${rate}%`;
-    const label = name === local('VAT','НДС') ? name : name.toLowerCase();
+    const label = name === 'ICMS' || name === local('VAT','НДС') ? name : name.toLowerCase();
     return `${label} ${rate}%`;
   }
 
@@ -2233,13 +2233,13 @@
   function priceNotice() {
     const {country, region} = bagDestination;
     const estimate = taxPreview.estimate(100, bagDestination);
+    if (estimate?.percent === 0 && !['US','HK'].includes(country)) return local('No general VAT. Import fees to be confirmed', 'Общего НДС нет. Сборы при ввозе уточним');
     if (estimate) {
       const rate = taxLabel(estimate, country, true);
       return local(`Prices include estimated ${rate}`, `В цену включён расчётный ${rate}`);
     }
     if (!country) return local('Prices before tax', 'Цены без налога');
-    if (regionOptions(country).length && !region) return local('Prices before tax. Select a state or province',
-      'Цены без налога. Выберите штат или провинцию');
+    if (regionOptions(country).length && !region) return local('Prices before tax. Select your region', 'Цены без налога. Выберите регион');
     return local('Prices before tax. Tax confirmed before payment',
       'Цены без налога. Налог уточним до оплаты');
   }
@@ -2306,7 +2306,7 @@
       if (!inForm) return '';
       return `<label>${t('State or province (optional)')}<input name="region" type="text" autocomplete="address-level1" maxlength="120"></label>`;
     }
-    const label = country === 'US' ? local('State','Штат') : local('Province or territory','Провинция или территория');
+    const label = ['TZ','BQ'].includes(country) ? local('Region','Регион') : ['BR','US'].includes(country) ? local('State','Штат') : local('Province or territory','Провинция или территория');
     const options = places.map(([code, name]) =>
       `<option value="${code}"${region === code ? ' selected' : ''}>${escapeHTML(name)}</option>`);
     return `<label class="destination">${label}<select name="region" autocomplete="address-level1"${inForm ? ' required' : ''}>
@@ -2319,7 +2319,7 @@
     ru: new Intl.NumberFormat('ru-RU', {style:'currency', currency:'EUR'}),
   };
   const preciseEuros = value => Number.isInteger(value) ? euros(value) : euroCents[getLocale()].format(value);
-  function orderSummary(totals, address) {
+  function orderSummary(totals, address, lines) {
     const {country, delivery:method} = address;
     const {delivery:fee, amount} = delivery.quote(totals, method);
     const row = (label, value, kind) => `<div class="bag-subtotal" data-cost="${kind}"><span>${label}</span><strong>${value}</strong></div>`;
@@ -2328,24 +2328,41 @@
     if (!totals.has('EUR')) return parts[0] + `<p>${quoteLater()}</p>`;
     const transport = fee == null ? local('By arrangement', 'По согласованию') : fee === 0 ? local('Free', 'Бесплатно') : euros(fee);
     parts.push(row(t(method === 'express' ? 'Express delivery' : 'Standard delivery'), transport, 'delivery'));
-    const estimate = totals.size === 1 && taxPreview.estimate(amount, address);
-    if (estimate) {
-      parts.push(row(taxLabel(estimate, country), preciseEuros(estimate.tax), 'tax'));
-      parts.push(row(local('Estimated total','Предварительный итог'), preciseEuros(estimate.total), 'total'));
-      const note = country === 'US'
-        ? local('State rate only. Local taxes and import duties may apply.', 'Учтена ставка штата. Местные налоги и пошлины уточним по адресу.')
-        : local('Estimate on goods and shipping. Customs duties and other fees are excluded.', 'Налог рассчитан на изделия и доставку. Возможные пошлины и сборы уточним отдельно.');
+    const quote = totals.size === 1 && taxPreview.landed(lines, fee, address);
+    const pending = local('To be confirmed','Уточним до оплаты');
+    const dutyTitle = quote?.kind === 'base' ? local('Base customs duty','Базовая пошлина') : local('Customs duty','Таможенная пошлина');
+    const dutyRate = quote?.rate != null ? ' · ' + quote.rate.toLocaleString(getLocale()) + '%' : '';
+    if (country) parts.push(row(dutyTitle + dutyRate, quote?.duty == null ? pending : preciseEuros(quote.duty), 'duty'));
+    if (quote?.tax) {
+      const tax = quote.tax;
+      const label = !tax.percent && !['US','HK'].includes(country) ? local('VAT','НДС') : taxLabel(tax, country);
+      parts.push(row(label, preciseEuros(tax.tax), 'tax'));
+      const title = quote.partial ? local('Known charges only','Учтённые расходы') : local('Estimated total','Предварительный итог');
+      parts.push(row(title, preciseEuros(quote.total), quote.partial ? 'partial' : 'total'));
+      let note = local('Any carrier fees are separate.', 'Возможные сборы перевозчика не включены.');
+      if (quote.kind === 'base') note = local('Only the base duty and state rate are shown. Additional tariffs on Chinese goods and local taxes may apply.',
+        'Учтены базовая пошлина и налог штата. Возможны дополнительные тарифы на товары из Китая и местные налоги.');
+      else if (quote.kind === 'parcel') note = local('Estimated for a standard parcel and a non-luxury classification. Subject to review.', 'Оценка для обычной посылки. Проверим, применяется ли режим для предметов роскоши.');
+      else if (quote.kind === 'rts') note = local('Estimated under the simplified import scheme outside Remessa Conforme. ICMS includes import duty.', 'Оценка по упрощённой схеме вне Remessa Conforme. В базе ICMS учтена пошлина.');
+      else if (quote.partial) note = local('Import duty and other fees are not included. Tax may change.', 'Пошлина и другие сборы не включены. Налог может измениться.');
+      else if (quote.kind === 'small') note = local('€3 per tariff category for a consignment up to €150.', 'Для посылки до 150 € учтено 3 € за каждую товарную категорию.');
+      else if (tax.eu || country === 'GB') note = local('VAT includes shipping and duty in its base. Carrier fees excluded.',
+        'НДС рассчитан с учётом доставки и пошлины. Сборы перевозчика не включены.');
       parts.push(`<p>${note}</p>`);
     } else {
       const needRegion = regionOptions(country).length && !address.region;
       const status = !country ? local('Select destination','Выберите страну')
-        : needRegion ? local('Select region','Выберите регион') : local('To be confirmed','Уточним до оплаты');
+        : needRegion ? local('Select region','Выберите регион') : pending;
       parts.push(row(local('Tax','Налог'), status, 'tax'));
-      if (amount != null) parts.push(row(local('Before taxes and duties','До налогов и пошлин'), euros(amount), 'subtotal'));
-      if (country && !needRegion && amount != null && totals.size === 1) {
-        parts.push(`<p>${local('We will confirm taxes and duties for this address before payment.',
-          'Подтвердим налог, пошлины и итог по этому адресу до оплаты.')}</p>`);
-      }
+      if (amount != null && totals.size === 1) parts.push(row(local('Before taxes and duties','До налогов и пошлин'), euros(amount), 'subtotal'));
+    }
+    if (quote?.kind === 'stale') parts.push(`<p>${local('Tariff data is due for review.', 'Проверяем актуальность тарифов.')}</p>`);
+    if (country && quote && lines.every(item => item.hsCode)) {
+      const codes = [...new Set(lines.map(item => item.hsCode))].join(', ');
+      parts.push(`<details class="customs-basis"><summary>${local('How we estimate charges','Как рассчитана сумма')}</summary>
+        <p>${dispatchTerms()}</p><p>${local('Provisional HS codes','Предварительные коды HS')} · ${codes}</p>
+        <p>${local('Tariff reference date','Дата проверки тарифов')} · ${globalThis.VelinTariffs.checked}</p>
+        <p>${importTerms()}</p></details>`);
     }
     if (totals.size > 1) parts.push(`<p>${local('Delivery applies to EUR items only. USD examples are excluded.',
       'Доставка рассчитана только для изделий в евро. Примеры в долларах не учитываются.')}</p>`);
@@ -2423,6 +2440,7 @@
       }
 
       const pieces = bag.map(item => configuredPiece(productById.get(item.id), item.metal, item.color, item.clarity));
+      const lines = pieces.map((piece,index) => ({...piece, quantity:bag[index].quantity}));
       const totals = new Map();
       pieces.forEach(({price, currency = 'USD'}, index) => {
         totals.set(currency, (totals.get(currency) || 0) + price * bag[index].quantity);
@@ -2435,7 +2453,7 @@
           const {country, region, postal, delivery} = form.elements;
           chooseDestination(country.value, region.value);
           const destination = {...bagDestination, postal:postal.value, delivery:delivery.value};
-          form.querySelector('.order-costs').innerHTML = orderSummary(totals, destination);
+          form.querySelector('.order-costs').innerHTML = orderSummary(totals, destination, lines);
         };
         updateCosts();
         form.addEventListener('change', event => {
@@ -2482,7 +2500,7 @@
       const countryLabel = countryName(address.country);
       if (checkout && notifications) orderItems = pieces.map((piece, index) => {
         const item = bag[index];
-        return { id: piece.id, name: piece.name, origin: piece.origin || "—", weight: piece.weight, currency: piece.currency || "USD",
+        return { id: piece.id, hsCode:piece.hsCode, countryOfOrigin:piece.countryOfOrigin, name: piece.name, origin: piece.origin || "—", weight: piece.weight, currency: piece.currency || "USD",
           metal: piece.family ? productText(piece).metal : piece.metal, grade: grade(piece), size: bagSize(piece, item.size) || '—',
           quantity: item.quantity, price: piece.price };
       });
@@ -2525,7 +2543,7 @@
             ${destinationField(address.country, false)}
             <div data-region>${regionField(address.country, address.region, false)}</div>
           </div>` : ''}
-          <div class="order-costs" aria-live="polite">${orderSummary(totals, address)}</div>
+          <div class="order-costs" aria-live="polite">${orderSummary(totals, address, lines)}</div>
           ${checkout ? `<p class="delivery-note">${returnTerms()}</p>
             <section class="checkout-notice">
               <h3>${t('Test payment')}</h3>
@@ -2552,7 +2570,7 @@
           destination.querySelector('[data-region]').innerHTML = regionField(address.country, '', false);
         } else if (target.name === 'region') address.region = target.value;
         chooseDestination(address.country, address.region);
-        contents.querySelector('.order-costs').innerHTML = orderSummary(totals, address);
+        contents.querySelector('.order-costs').innerHTML = orderSummary(totals, address, lines);
       });
       previewList(contents, pieces, '.bag-thumbnail');
     }
@@ -2579,7 +2597,7 @@
           receipt = [
             t('Test receipt'), orderNumber, new Date().toISOString(), t('No money was charged.'),
             ...Array.from(contents.querySelectorAll('.bag-item'), item => item.innerText),
-            contents.querySelector('.order-costs').innerText,
+            Array.from(contents.querySelectorAll('[data-cost]'), row => row.innerText).join('\n'),
             dispatchTerms(), importTerms(), returnTerms()
           ].join('\n\n');
         }

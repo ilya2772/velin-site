@@ -3,13 +3,16 @@
 (() => {
   'use strict';
   // Thousandths of a percentage point so rates such as 14.975% remain exact.
-  const eu = {
-    AT:20000, BE:21000, BG:20000, HR:25000, CY:19000, CZ:21000, DK:25000, EE:24000, FI:25500,
-    FR:20000, DE:19000, GR:24000, HU:27000, IE:23000, IT:22000, LV:21000, LT:21000, LU:17000,
-    MT:18000, NL:21000, PL:23000, PT:23000, RO:21000, SK:23000, SI:22000, ES:21000, SE:25000,
-  };
+  const eu = globalThis.VelinTariffs.eu;
   const rates = {
     ...eu,
+    // General consumption tax estimates only, see TAX-PREVIEW.md for limitations.
+    ID:11000, AI:13000, AW:7000, BT:5000, DJ:10000, GH:20000, GW:15000, HT:10000,
+    KM:10000, MM:5000, MW:17500, SB:15000, SO:5000, SS:15000,
+    SD:17000, TL:2500, VN:10000, VC:16000,
+    // No general VAT. Other taxes and duty remain unconfirmed.
+    QA:0, KW:0, BM:0, BN:0, KY:0, GI:0, GL:0, GG:0, LY:0, MO:0, MS:0, AS:0,
+    FK:0, MP:0, VG:0, TC:0, MH:0, GF:0, YT:0,
     AL:20000, AO:14000, AR:21000, AM:20000, AU:10000, AZ:18000, BS:10000, BH:10000, BD:15000,
     BB:17500, BO:13000, BA:17000, BW:14000, CV:15000, KH:10000, CM:19250, TD:18000, CL:19000,
     CO:19000, CD:16000, CG:18900, CR:13000, DO:18000, EC:15000, EG:14000, SV:13000, GQ:15000,
@@ -29,6 +32,17 @@
   };
   // Only state-wide rates in the US. Province estimates include GST/HST plus PST or QST in Canada.
   const regions = {
+    BQ: { BON:['Bonaire',8000], EUX:['Sint Eustatius',6000], SAB:['Saba',6000] },
+    BR: {
+      AC:['Acre',20000], AL:['Alagoas',20000], AP:['Amapá',18000], AM:['Amazonas',17000],
+      BA:['Bahia',20000], CE:['Ceará',20000], DF:['Distrito Federal',17000], ES:['Espírito Santo',17000],
+      GO:['Goiás',17000], MA:['Maranhão',17000], MT:['Mato Grosso',17000], MS:['Mato Grosso do Sul',17000],
+      MG:['Minas Gerais',17000], PA:['Pará',19000], PB:['Paraíba',20000], PR:['Paraná',17000],
+      PE:['Pernambuco',17000], PI:['Piauí',20000], RJ:['Rio de Janeiro',17000], RN:['Rio Grande do Norte',20000],
+      RS:['Rio Grande do Sul',17000], RO:['Rondônia',17000], RR:['Roraima',20000], SC:['Santa Catarina',17000],
+      SP:['São Paulo',17000], SE:['Sergipe',20000], TO:['Tocantins',17000],
+    },
+    TZ: { MAIN:['Tanzania Mainland',18000], ZNZ:['Zanzibar',15000] },
     US: {
       AL:['Alabama',4000], AK:['Alaska',0], AZ:['Arizona',5600], AR:['Arkansas',6500],
       CA:['California',7250], CO:['Colorado',2900], CT:['Connecticut',6350], DE:['Delaware',0],
@@ -69,14 +83,85 @@
     if (amount == null || !country || specialZone(country,postal)) return null;
     const rate = Object.hasOwn(regions, country) ? regions[country][region]?.[1] : rates[country];
     if (!Number.isInteger(rate)) return null;
-    // The bag uses net items plus standard shipping. Item prices exclude shipping.
-    // Duty, brokerage, product exemptions and local sales taxes are not modelled.
+    // The caller supplies the relevant taxable base, including any applicable duty.
+
     if (!Number.isFinite(amount) || amount <= 0) return null;
     const cents = Math.round(amount * 100);
     if (!Number.isSafeInteger(cents * Math.max(rate, 1))) return null;
-    const tax = Math.round(cents * rate / 100000);
+    // ICMS is included in its own assessment base.
+    const tax = Math.round(cents * rate / (country === 'BR' ? 100000 - rate : 100000));
     if (!Number.isSafeInteger(cents + tax)) return null;
     return {percent:rate / 1000, tax:tax / 100, total:(cents + tax) / 100, eu:Object.hasOwn(eu, country)};
   }
-  globalThis.VelinTaxPreview = Object.freeze({ estimate, regionOptions });
+  // Single parcel, direct to consumer. The shop never collects this estimate.
+  function landed(items, shipping, address, now = new Date()) {
+    const {country, postal} = address;
+    if (!Number.isSafeInteger(shipping) || shipping < 0 || !items.length) return null;
+    const values = new Map();
+    for (const line of items) {
+      if (line.currency !== 'EUR' || !Number.isSafeInteger(line.price) || line.price <= 0 ||
+          !Number.isSafeInteger(line.quantity) || line.quantity < 1) return null;
+      const key = line.countryOfOrigin === 'CN' ? line.hsCode : null;
+      values.set(key, (values.get(key) || 0) + line.price * line.quantity);
+    }
+    const goods = [...values.values()].reduce((sum,value) => sum + value, 0);
+    const amount = goods + shipping;
+    if (!Number.isSafeInteger(amount * 1000000)) return null;
+    const table = globalThis.VelinTariffs;
+    const day = now.toISOString().slice(0,10);
+    const market = Object.hasOwn(eu,country) ? 'EU' : country;
+    const recognized = [...values.keys()].every(code => ['711311','711319'].includes(code));
+    const exception = specialZone(country,postal) ||
+      (country === 'GB' && /^BT/i.test(String(postal || '').trim()));
+    const fresh = table && day >= table.checked && now - Date.parse(table.checked) < 31 * 86400000;
+    let cents = null, rate = null, kind = 'pending';
+    if (recognized && fresh && !exception) {
+      const ratesByCode = market === 'US' && day > '2027-01-30' ? null : table.duty[market];
+      if (market === 'ID') {
+        // Standard parcel regime, non-luxury VAT base. The threshold is FOB.
+        if (now - Date.parse(table.fxDate) <= 8 * 86400000 && goods * table.usd <= 1500) {
+          rate = goods * table.usd > 3 ? 7.5 : 0;
+          cents = Math.round(amount * rate);
+          kind = 'parcel';
+        }
+      } else if (market === 'BR') {
+        // Simplified non-PRC scenario. Withhold estimates above the parcel threshold.
+        if (now - Date.parse(table.fxDate) <= 8 * 86400000 && amount * table.usd <= 3000) {
+          cents = amount * 60;
+          rate = 60;
+          kind = 'rts';
+        }
+      } else if (market === 'EU' && goods <= 150) {
+        if (day >= '2026-07-01' && day < '2028-07-01') {
+          cents = 300 * values.size;
+          kind = 'small';
+        }
+      } else if (['HK','CH','SG'].includes(country)) {
+        cents = 0;
+        kind = 'free';
+      } else if (market === 'GB' && now - Date.parse(table.fxDate) > 8 * 86400000) {
+        kind = 'stale';
+      } else if (market === 'GB' && goods * table.gbp <= 135) {
+        cents = 0;
+        kind = 'threshold';
+      } else if (ratesByCode && [...values.keys()].every(code => Number.isInteger(ratesByCode[code]))) {
+        const freight = ['EU','GB'].includes(market) ? shipping : 0;
+        // Rates in basis points. Allocate freight by net value and round once.
+        let weighted = 0;
+        for (const [code,value] of values) weighted += value * ratesByCode[code];
+        cents = Math.round(weighted * ((goods + freight) / goods) / 100);
+        const bands = new Set([...values.keys()].map(code => ratesByCode[code]));
+        if (bands.size === 1) rate = [...bands][0] / 100;
+        kind = market === 'US' ? 'base' : 'regular';
+      }
+    } else if (!fresh) kind = 'stale';
+    const duty = cents === null ? null : cents / 100;
+    const taxable = country === 'US' ? amount : (country === 'CA' ? goods : amount) + (duty ?? 0);
+    const unpriced = exception || (country === 'BR' && kind !== 'rts') ||
+      (country === 'ID' && kind !== 'parcel');
+    const tax = unpriced ? null : estimate(taxable, address);
+    const total = tax ? (amount * 100 + (cents ?? 0) + Math.round(tax.tax * 100)) / 100 : null;
+    return {duty, rate, kind, tax, total, partial:duty === null || kind === 'base' || !tax};
+  }
+  globalThis.VelinTaxPreview = Object.freeze({ estimate, regionOptions, landed });
 })();
