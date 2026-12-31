@@ -469,6 +469,11 @@
       const strip = choices.querySelector('.weight-strip');
       if (strip) stripObserver = bindWeightStrip(strip, previousLeft);
       choices.querySelector('.tennis-total').append(priceElement);
+      // Keep optional details below the action so they cannot move it.
+      if (quick) {
+        form.querySelectorAll(':scope > .tennis-references, :scope > [data-standard]').forEach(node => node.remove());
+        form.append(...choices.querySelectorAll('.tennis-references, [data-standard]'));
+      }
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
         container.querySelector('.favourite-button').outerHTML = favouriteButton(p);
@@ -500,7 +505,7 @@
       show(current, {...dimensions, measure});
       choices.querySelector('[data-length][aria-pressed=true]')?.focus({preventScroll:true});
     }
-    choices.addEventListener('click', e => {
+    form.addEventListener('click', e => {
       const button = e.target.closest('button');
       if (!button) return;
       const { choice, length, weightSku, tennisSku } = button.dataset;
@@ -525,11 +530,11 @@
       } else if (weightSku || tennisSku) {
         const offer = families.get(current.family).find(o => o.sku === (weightSku || tennisSku));
         show(offer, {measure:dimensions.measure});
-        if (tennisSku) choices.querySelector('.tennis-references').open = true;
+        if (tennisSku) form.querySelector('.tennis-references').open = true;
       } else return;
       const selector = choice ? '[data-choice][aria-pressed=true]'
         : weightSku ? '[data-weight-sku][aria-pressed=true]' : `[data-tennis-sku="${tennisSku}"]`;
-      choices.querySelector(selector)?.focus({preventScroll:true});
+      form.querySelector(selector)?.focus({preventScroll:true});
     });
     advisor?.addEventListener('click', () => openAdvisor(selectedProduct()));
     form.addEventListener('submit', event => {
@@ -1850,13 +1855,13 @@
         <div><p>${escapeHTML(name)}</p><p class="piece-weight">${escapeHTML(productText(product).metal)}</p>
           <p class="piece-price" aria-live="polite">${priceMarkup(product, true)}</p></div>
       </div>
-      ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}
       ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
       <form class="piece-form">
         ${product.family ? '<div class="stock-choices"></div>' : demoControls(product)}
         <button class="solid-button" type="submit">${t('Add to Bag')}</button>
         ${product.family ? '' : materialNote(product)}
-      </form>`);
+      </form>
+      ${tennis.classic(product) ? '<div data-tennis-caption class="tennis-caption"><strong></strong><span></span></div>' : ''}`);
     const form = dialog.querySelector('form');
     if (product.family) return bindStock(dialog, product, trigger);
     bindOptions(dialog, product, (chosen, repaint) => {

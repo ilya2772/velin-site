@@ -1990,3 +1990,18 @@ img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-
 .customs-basis summary { cursor: pointer; padding-block: .28rem; text-decoration: underline; text-underline-offset: .22em; }
 .customs-basis p + p { margin-top: .35rem; }
 .order-costs [data-cost="partial"] strong { font-weight: 600; }
+
+/* Keep the quick view still across long metal names and changing weight counts. */
+.quick-add-dialog .piece-weight { min-height: 2lh; }
+.quick-add-dialog .weight-strip:not(.overflowing) .weight-scroll {
+  display: block;
+  visibility: hidden;
+  grid-column: 1;
+}
+.quick-add-dialog .carat-editor .weight-strip:not(.overflowing) + .tennis-total { margin-top: .4rem; }
+.quick-add-dialog .tennis-picker .tennis-total { flex-wrap: nowrap; }
+.quick-add-dialog .tennis-total .piece-price { flex-shrink: 0; }
+.quick-add-dialog .piece-form > [data-standard] { min-height: 2.75rem; }
+@media (max-width: 380px) {
+  .quick-add-dialog .tennis-total small { min-height: 2lh; }
+}
