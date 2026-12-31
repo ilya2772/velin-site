@@ -1965,7 +1965,7 @@
           </span>
         </a></li>`;
       }).join('')
-        : categories.map(category => `<li><a href="${categoryURL(category.id)}${product.family ? '&stock=1' : ''}">${escapeHTML(t(category.label))}</a></li>`).join('');
+        : categories.map(category => `<li><a href="${categoryURL(category.id)}">${escapeHTML(t(category.label))}</a></li>`).join('');
       previewList(suggestions, results, '.search-piece img');
     }
 
