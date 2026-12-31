@@ -60,11 +60,11 @@
   const openingStories = [
     {
       title: 'Bracelets', category: 'bracelets', image: 'images/hero-stone-yellow-bracelets.webp',
-      cognac: 'images/hero-stone-cognac-bracelets.webp', tennis: 'images/hero-paraiba-neon-bracelets.webp?v=3'
+      cognac: 'images/hero-stone-cognac-bracelets.webp?v=rose-1', tennis: 'images/hero-paraiba-neon-bracelets.webp?v=3'
     },
     {
       title: 'Earrings', category: 'earrings', image: 'images/hero-stone-yellow-earrings.webp',
-      cognac: 'images/hero-stone-cognac-earrings.webp?v=2', tennis: 'images/hero-paraiba-neon-studs.webp?v=3'
+      cognac: 'images/hero-stone-cognac-earrings.webp?v=rose-1', tennis: 'images/hero-paraiba-neon-studs.webp?v=3'
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
