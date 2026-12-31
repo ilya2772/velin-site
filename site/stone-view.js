@@ -260,64 +260,101 @@
   const pending = new WeakMap();
   const displayed = new WeakMap();
   const cache = new Map();
-  async function mount(img, p, small = false) {
-    if (!img || !img.isConnected) return;
+  async function readyMask(node) {
+    const url = getComputedStyle(node).maskImage.match(/^url\(["']?(.*?)["']?\)$/);
+    if (!url) return;
+    const mask = new Image();
+    mask.src = url[1];
+    await mask.decode();
+  }
+
+  async function mount(img, p, small = false, source = img?.getAttribute('src')) {
+    if (!img) return;
+    const changed = img.getAttribute('src') !== source;
+    if (!img.isConnected) {
+      if (changed) img.src = source;
+      return;
+    }
+
     const layout = layouts.get(p.sku);
     const request = {};
     pending.set(img, request);
     const active = () => img.isConnected && pending.get(img) === request;
     const previous = displayed.get(img);
-    const original = () => {
-      if (!active()) return;
-      previous?.canvas.remove();
-      displayed.delete(img);
-      img.classList.remove('stone-source');
-    };
-    if (!layout || layout.kind === 'photo' || (layout.sx === 1 && layout.sy === 1)) {
-      if (previous && !img.complete) await img.decode().catch(() => {});
-      original();
-      return;
-    }
-    // Adjacent weights can share both the studio image and the exact stone size.
-    const source = img.src;
-    if (previous && previous.canvas === img.nextElementSibling && previous.source === source &&
-        previous.layout.kind === 'pair' && layout.kind === 'pair' &&
-        previous.layout.sx === layout.sx && previous.layout.sy === layout.sy) {
+    const scaled = layout && layout.kind !== 'photo' && (layout.sx !== 1 || layout.sy !== 1);
+    // Geometry is shared only within the same family, photo and projection.
+    const key = scaled && [p.family, profile(p), layout.kind, layout.sx, layout.sy, small, source].join('|');
+    if (!changed && previous && previous.key === key && previous.canvas.isConnected) {
       previous.canvas.dataset.reference = p.sku;
       return;
     }
+
+    // Decode the new finish and its mask without changing the displayed frame.
+    // The original img remains the request owner until the entire swap is ready.
+    let photo = img;
+    let canvas;
     try {
-      await img.decode();
-      if (!active()) return;
-      const side = Math.min(img.naturalWidth, small ? 240 : 1120);
-      const key = p.sku + '/' + side;
-      let texture = cache.get(key);
-      if (!texture) {
-        texture = render(img, p, layout, side);
-        if (cache.size >= 12) cache.delete(cache.keys().next().value);
-        cache.set(key, texture);
+      if (changed) {
+        photo = img.cloneNode();
+        photo.removeAttribute('data-stock-photo');
+        photo.classList.remove('stone-source');
+        photo.dataset.previewPending = '';
+        photo.style.maskImage = '';
+        photo.style.visibility = 'hidden';
+        photo.style.position = 'absolute';
+        photo.src = source;
+        img.parentElement.append(photo);
       }
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = side;
-      canvas.setAttribute('aria-hidden', 'true');
-      canvas.className = 'stone-view';
-      canvas.dataset.reference = p.sku;
-      canvas.getContext('2d').drawImage(texture, 0, 0);
-      // Keep the current frame visible while decoding and rendering its replacement.
-      canvas.style.visibility = 'hidden';
-      img.after(canvas);
-      try {
+      if (changed || scaled || !img.complete) {
+        await photo.decode();
+        if (!active()) return;
+      }
+      if (scaled) {
+        const side = Math.min(photo.naturalWidth, small ? 240 : 1120);
+        let texture = cache.get(key);
+        if (!texture) {
+          texture = render(photo, p, layout, side);
+          if (cache.size >= 12) cache.delete(cache.keys().next().value);
+          cache.set(key, texture);
+        }
+        canvas = document.createElement('canvas');
+        canvas.width = canvas.height = side;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.className = 'stone-view';
+        canvas.dataset.reference = p.sku;
+        canvas.getContext('2d').drawImage(texture, 0, 0);
+        canvas.style.visibility = 'hidden';
+        img.parentElement.append(canvas);
         window.VelinStudio?.apply(canvas);
-        if (!canvas.style.maskImage) return original();
-        previous?.canvas.remove();
-        displayed.set(img, {canvas, layout, source});
-        img.classList.add('stone-source');
+        if (!canvas.style.maskImage) {
+          canvas.remove();
+          canvas = null;
+        }
+      }
+      if (canvas || changed) await readyMask(canvas || photo);
+      if (!active()) return;
+      previous?.canvas.remove();
+      displayed.delete(img);
+      if (changed) {
+        photo.alt = img.alt;
+        photo.removeAttribute('data-preview-pending');
+        photo.setAttribute('data-stock-photo','');
+        photo.style.position = '';
+        photo.style.visibility = '';
+        img.replaceWith(photo);
+      }
+      photo.classList.toggle('stone-source', !!canvas);
+      if (canvas) {
+        photo.after(canvas);
+        displayed.set(photo, {canvas, key});
         canvas.style.visibility = '';
-      } finally {
-        if (canvas.style.visibility === 'hidden') canvas.remove();
       }
     } catch {
-      original();
+      // A failed decode must never clear a working preview.
+      if (active() && changed) img.dispatchEvent(new CustomEvent('previewerror', { bubbles:true }));
+    } finally {
+      if (changed && photo.hasAttribute('data-preview-pending')) photo.remove();
+      if (canvas?.style.visibility === 'hidden') canvas.remove();
     }
   }
 

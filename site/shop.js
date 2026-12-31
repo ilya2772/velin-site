@@ -389,6 +389,7 @@
     const form = container.querySelector('.piece-form');
     const choices = container.querySelector('.stock-choices');
     const caption = container.querySelector('[data-tennis-caption]');
+    const reserveNote = families.get(initial.family).some(item => stones.layout(item));
     const remembered = new Map();
     let stripObserver;
     const priceElement = container.querySelector('.piece-price');
@@ -397,8 +398,7 @@
       const p = current;
       const display = productText(p);
       const img = container.querySelector('[data-stock-photo]');
-      if (img.getAttribute('src') !== visual.image) img.src = visual.image;
-      stones.mount(img, example, quick);
+      stones.mount(img, example, quick, visual.image);
       img.alt = [display.name, display.metal].join(' · ');
       const sizeNote = container.querySelector('[data-stone-note]');
       if (sizeNote) {
@@ -414,7 +414,8 @@
           const mm = example.diameter.split(' mm')[0].replaceAll('.',local('.',','));
           note = label + ' · ' + mm + local(' mm', ' мм');
         }
-        sizeNote.hidden = !note;
+        sizeNote.hidden = !note && !reserveNote;
+        sizeNote.style.visibility = note ? '' : 'hidden';
         sizeNote.textContent = note;
         if (note) img.alt += ' · ' + note;
       }

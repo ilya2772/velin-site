@@ -739,9 +739,9 @@
       if (pending.get(image) !== request || !image.isConnected) return;
       const stage = image.closest('.piece-stage');
       if (stage && stage.dataset.view === image.dataset.galleryView && image.src !== next.src &&
-          image.naturalWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        stage.querySelector('.finish-fade')?.remove();
+          image.naturalWidth && !stage.querySelector('.finish-fade') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const previous = image.cloneNode();
+        previous.style.maskImage = getComputedStyle(image).maskImage;
         previous.removeAttribute('data-gallery-view');
         previous.className = 'piece-photo finish-fade';
         previous.setAttribute('aria-hidden', 'true');

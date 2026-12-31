@@ -417,6 +417,8 @@ select {
 }
 .stock-card .card-image img, .stock-layout .piece-photo, .piece-sample img, .stone-view { mask-size: contain; }
 .stock-layout .gallery-scale { text-align: center; }
+[data-stone-note] { min-height: 1lh; }
+.quick-photo > img[data-preview-pending] { mask-image: var(--studio-mask, none); }
 .quick-add-dialog [data-stone-note] { margin: -.5rem 0 1rem; }
 
 .piece-content, .piece-summary { min-width: 0; }
