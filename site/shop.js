@@ -1581,7 +1581,7 @@
 
   // Keep the draft in this tab only, including across language switches.
   const briefDraft = new Map();
-  function renderBespoke(outlet) {
+  function renderBespoke(outlet, { editor = false } = {}) {
     const ru = getLocale() === 'ru';
     const L = (en, russian) => ru ? russian : en;
     const groups = [
@@ -1614,7 +1614,13 @@
       'M24 2Q39 2 39 15V33Q39 46 24 46T9 33V15Q9 2 24 2Z',
       'M10 8Q24 1 38 8Q47 24 38 40Q24 47 10 40Q1 24 10 8Z'
     ];
-    outlet.innerHTML = `<section class="bespoke-intro">
+    const preset = new URLSearchParams(location.search).get('preset');
+    const shape = ['classic', 'oval', 'pear'].includes(preset) ? preset : 'classic';
+    const live = preset === shape ? 1 : 0;
+    outlet.innerHTML = `<iframe title="${L('Lumière ring designer','Конструктор колец Lumière')}"
+      src="lumiere/?lang=${ru ? 'ru' : 'en'}&amp;preset=${shape}&amp;live=${live}"
+      style="display:block;width:100%;height:calc(100svh - var(--header-height));border:none" ${editor ? 'data-editor' : ''}></iframe>
+    <section class="bespoke-intro">
       <div>
         <a class="brief-tag" href="#/atelier">${escapeHTML(brand)} · ${t('Atelier')}</a>
         <h1 tabindex="-1">${L('Diamond jewellery,','Украшения с бриллиантами')} <em>${L('made to order','на заказ')}</em></h1>
@@ -1663,6 +1669,25 @@
     </section>`;
     const form = outlet.querySelector('form');
     const scrollTo = el => el.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
+    const viewer = outlet.querySelector('iframe');
+    viewer.addEventListener('lumiere-select', ({ detail }) => {
+      const cut = ['Classic', 'Oval', 'Pear'].indexOf(detail.key);
+      const metal = detail.metal;
+      if (cut < 0 || ![0, 1, 2].includes(metal)) return;
+      if (editor && detail.edit) {
+        location.hash = '/bespoke?editor=1&cut=' + (cut + 1) + '&metal=' + metal;
+        return;
+      }
+      // Only carry over the visual choices. Keep all personal fields and notes intact.
+      form.elements.q0.value = String(cut);
+      form.elements.q1.value = '2';
+      form.elements.q2.value = '1';
+      form.elements.q3.value = String(metal + 3);
+      if (!form.elements.size.value) form.elements.size.value = '17 mm';
+      update();
+      outlet.querySelector('.brief h2').focus({ preventScroll: true });
+      scrollTo(outlet.querySelector('.brief'));
+    });
     const shapes = outlet.querySelector('#shape-list');
     const toggle = outlet.querySelector('.shape-toggle');
     toggle.onclick = () => {
