@@ -579,7 +579,9 @@
     const view = product.id + (worn ? '-wear' : '');
     const setting = settings[view];
     const silhouette = !worn && bands[product.id];
-    if (setting) traceSetting(ctx, setting);
+    const calibrated = worn && product.alternate.startsWith('wear/');
+    if (calibrated) window.drawWearSetting(ctx, product.id);
+    else if (setting) traceSetting(ctx, setting);
     else if (worn) traceOnBody(ctx, product.id);
     else if (!silhouette) for (const [width, path] of guides[product.id]) {
       // Allow the colour key to follow narrow gold links beyond the line centre.
@@ -600,7 +602,7 @@
       for (const part of path.match(/M[^M]+/g)) ctx.fill(new Path2D(part));
       ctx.restore();
     }
-    if (bezels[view]) traceBezels(ctx, bezels[view]);
+    if (!calibrated && bezels[view]) traceBezels(ctx, bezels[view]);
     const mask = ctx.getImageData(0, 0, side, side).data;
     ctx.drawImage(source, 0, 0, 200, 200);
     if (softShadow(product, worn)) softenMarquiseShadow(ctx);
@@ -624,7 +626,12 @@
       const contrast = Math.max(Math.abs(g - original[i-7]), Math.abs(g - original[i+9]),
         Math.abs(g - original[i-8*side+1]), Math.abs(g - original[i+8*side+1])) || 0;
       let coverage;
-      if (mask[i+2] === 255) {
+      if (calibrated) {
+        // Rose gold shares skin tones. Use the tight prong mask and local contrast there.
+        const metalKey = yellow ? clamp((g-b-(r-g)*.66-2)/18)
+          : warm ? clamp((contrast-10)/20) : clamp((48-r+g)/25);
+        coverage = metalKey * clamp((contrast-3)/12) * clamp((light-35)/38);
+      } else if (mask[i+2] === 255) {
         coverage = 1;
       } else if (studioGold) {
         // Fade only mixed edge pixels, and keep smooth beige shadows off links.

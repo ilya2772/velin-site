@@ -2006,3 +2006,5 @@ img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-
 @media (max-width: 380px) {
   .quick-add-dialog .tennis-total small { min-height: 2lh; }
 }
+
+.piece-stage[data-view="studio"] ~ .model-note { display: none; }

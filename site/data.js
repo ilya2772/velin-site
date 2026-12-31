@@ -209,7 +209,7 @@
     }
   ].map(product => ({
     image: `images/${product.id}.webp`,
-    alternate: `images/${product.id}-wear.webp`,
+    alternate: `wear/${product.id}-wear.webp`,
     ...categorySizing[product.category],
     ...product
   }));

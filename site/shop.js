@@ -1426,6 +1426,7 @@
             </div>`}
             ${product.family ? '<p class="gallery-scale" data-stone-note aria-live="polite" hidden></p>' : ''}
             ${scale ? `<p class="gallery-scale">${escapeHTML(scale)}</p>` : ''}
+            ${product.family ? '' : `<p class="gallery-scale model-note">${local('Approximate scale based on the listed carat weight.', 'Масштаб ориентировочный, рассчитан по указанной каратности.')}</p>`}
           </div>
           <div class="piece-content">
             <div class="piece-summary">
@@ -1486,6 +1487,7 @@
         }
       });
     }
+    if (parameters.get('view') === 'wear') gallery.querySelector('[data-view="on-body"]').click();
     const form = outlet.querySelector('.piece-form');
     outlet.querySelector('.ask-advisor').addEventListener('click', () => {
       openAdvisor(selected, form.elements.namedItem('size')?.value);
