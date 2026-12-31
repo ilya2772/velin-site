@@ -59,12 +59,12 @@
 
   const openingStories = [
     {
-      title: 'Bracelets', category: 'bracelets', image: 'images/hero-yellow-white-gold-bracelets.webp',
-      cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
+      title: 'Bracelets', category: 'bracelets', image: 'images/hero-stone-yellow-bracelets.webp',
+      cognac: 'images/hero-stone-cognac-bracelets.webp', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
-      title: 'Earrings', category: 'earrings', image: 'images/hero-yellow-white-gold-earrings.webp',
-      cognac: 'images/hero-opening-cognac-studs.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
+      title: 'Earrings', category: 'earrings', image: 'images/hero-stone-yellow-earrings.webp',
+      cognac: 'images/hero-stone-cognac-earrings.webp', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
@@ -1156,7 +1156,7 @@
       const palette = crop === 'tennis' ? 'tennis' :
         crop === 'film' ? 'yellow' : 'cognac';
       for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
-        if (image.classList.contains("opening-story-yellow")) {
+        if (image.matches('.opening-story-yellow, .opening-story-bracelets .opening-story-cognac, .opening-story-earrings .opening-story-cognac')) {
           const picture = document.createElement("picture");
           const desktop = document.createElement("source");
           desktop.media = "(min-width: 1021px) and (orientation: landscape)";

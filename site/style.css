@@ -678,24 +678,6 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
 .opening-story:nth-child(2) img { object-position: 48% 47%; }
 .opening-story:nth-child(3) img { object-position: 52% 47%; }
 
-.hero:has(.campaign-film.current) + .opening-stories :is(.opening-story-bracelets, .opening-story-earrings) {
-  --story-background: #f8f5f0;
-  --story-shade: linear-gradient(0deg, #231d18ef, #2c241b91 19%, transparent 42%);
-}
-
-:is(.opening-story-bracelets, .opening-story-earrings) .opening-story-yellow {
-  filter: none;
-}
-
-/* Centre the pair in the ivory studio frame and leave room for the label. */
-.opening-story-earrings .opening-story-yellow {
-  width: 93%;
-  height: 93%;
-  left: -3.7%;
-  top: -1.2%;
-  mask-image: linear-gradient(to left, transparent, black 8%);
-}
-
 .opening-story .opening-story-alternate {
   filter: none;
   opacity: 0;
