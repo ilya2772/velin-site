@@ -68,7 +68,7 @@
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
-      cognac: 'images/hero-cognac-rings-card.webp?v=2', tennis: 'images/hero-paraiba-neon-rings.webp?v=3'
+      cognac: 'images/hero-cognac-rings-card.webp?v=stone-1', tennis: 'images/hero-paraiba-neon-rings.webp?v=3'
     }
   ];
 
@@ -1156,7 +1156,7 @@
       const palette = crop === 'tennis' ? 'tennis' :
         crop === 'film' ? 'yellow' : 'cognac';
       for (const image of element.nextElementSibling.querySelectorAll(`.opening-story-${palette}[data-src]`)) {
-        if (image.matches('.opening-story-yellow, .opening-story-bracelets .opening-story-cognac, .opening-story-earrings .opening-story-cognac')) {
+        if (palette === 'yellow' || palette === 'cognac') {
           const picture = document.createElement("picture");
           const desktop = document.createElement("source");
           desktop.media = "(min-width: 1021px) and (orientation: landscape)";
