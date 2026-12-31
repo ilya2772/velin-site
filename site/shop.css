@@ -542,6 +542,7 @@ select {
 .shop-dialog input[readonly] { background: #ece5dc; }
 .bag-empty .link-line { margin-top: 1rem; }
 .bag-item {
+  --image-surface: transparent;
   display: grid;
   grid-template-columns: 3.75rem minmax(0, 1fr) auto;
   gap: .75rem;
