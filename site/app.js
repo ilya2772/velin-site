@@ -64,7 +64,7 @@
     },
     {
       title: 'Earrings', category: 'earrings', image: 'images/hero-stone-yellow-earrings.webp',
-      cognac: 'images/hero-stone-cognac-earrings.webp', tennis: 'images/hero-opening-blue-studs.webp'
+      cognac: 'images/hero-stone-cognac-earrings.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
       title: 'Rings', category: 'rings', image: 'images/hero-yellow-rings-white.webp',
