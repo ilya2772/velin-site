@@ -1858,3 +1858,130 @@ img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-
 @media (hover:hover) {
   .carat-editor .tennis-weights button:hover .carat-value { color: #925b17; }
 }
+
+/* Phone layouts share the same controls and selections as the wider catalogue. */
+.mobile-price { display: none; }
+@media (max-width: 700px) {
+  :root { --header-bar-height: 4.5rem; }
+  .header-rail {
+    --tool-width: min(10vw, 2.75rem);
+    grid-template-rows: 2.75rem 1fr;
+  }
+  .header-rail > .bespoke-nav { min-height: 1.65rem; padding: 0; translate: none; }
+  .header-rail .menu-icon { width: 1.1rem; }
+  .header-rail .wordmark { font-size: min(5.85vw, 2rem); }
+  .header-rail .header-tool-icon, .header-rail .country-toggle svg { width: 1.28rem; height: 1.28rem; }
+  .mega-menu { height: min(45rem, calc(100dvh - var(--header-height))); }
+  .menu-view { padding-block: .6rem; gap: .75rem; }
+  .menu-view[data-menu-view="jewellery"] .menu-links { gap: .1rem; }
+  .menu-view .menu-link { min-height: 2.75rem; }
+  .menu-feature img { height: clamp(6rem, 19svh, 11rem); }
+
+  .shop-page.catalog { padding-top: .8rem; }
+  .catalog .catalog-intro { padding-bottom: .65rem; }
+  .catalog .catalog-intro h1 { font-size: clamp(1.7rem, 7.4vw, 2rem); overflow-wrap: anywhere; }
+  .catalog .catalog-intro > p { display: none; }
+  .catalog-mode:not([hidden]) { margin-top: .25rem; gap: .15rem 1rem; }
+  .catalog-mode nav { width: 100%; justify-content: center; }
+  .catalog-mode a, .sku-search button { min-height: 2.75rem; }
+  .sku-search { margin-bottom: 0; }
+  .filter-headings { width: 100%; margin-inline: 0; }
+  .filter-heading { flex: 1; text-transform: none; font-size: clamp(.78rem, 3.5vw, .94rem); gap: .26rem; }
+  .filter-heading img { height: clamp(2.1rem, 9.5vw, 2.8rem); }
+  .catalog-filters + .delivery-note { margin-top: .4rem; }
+  .catalog .delivery-note [data-select-country] { min-height: 2.5rem; }
+  .catalog-results-bar { padding-block: 0 .25rem; font-size: .9rem; }
+  .catalog-grid .product-card > a, .catalog-grid .card-caption {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .catalog-grid .card-image { flex-shrink: 0; }
+  .catalog-grid .card-caption h3 { min-height: 2lh; }
+  .catalog-grid .card-spec { margin-top: .35rem; padding-bottom: .5rem; }
+  .catalog-grid .card-price { margin-top: auto; font-size: .97rem; }
+  .catalog-grid .favourite-button { width: 2.75rem; height: 2.75rem; top: 0; right: 0; }
+  .catalog-grid .favourite-button svg { width: 1.2rem; height: 1.2rem; }
+
+  .shop-page.piece-page { padding-top: 0; }
+  .piece-page .crumbs { align-items: center; }
+  .piece-page .crumbs a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .piece-page .piece-crumb { display: none; }
+  .piece-page .piece-layout { margin-top: 0; }
+  .piece-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .7rem; }
+  .piece-summary h1 { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
+  .piece-summary .piece-weight { margin: 0; }
+  .mobile-price { display: block; margin-left: auto; font: 400 1.3rem/1.35 var(--serif); font-variant-numeric: tabular-nums; }
+  .piece-layout .piece-form { margin-top: .65rem; gap: .65rem; }
+  .piece-form > .solid-button[type=submit], .bag-footer > .solid-button {
+    min-height: 3.2rem;
+    color: var(--paper);
+    background: var(--ink);
+    text-decoration: none;
+    letter-spacing: .025em;
+    font-size: .96rem;
+  }
+}
+@media (min-width: 481px) and (max-width: 700px) {
+  .mobile-nav { display: flex; justify-content: space-between; gap: .3rem; }
+}
+@media (max-width: 480px) {
+  .mobile-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0; }
+  .mobile-nav .nav-button { justify-content: center; }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+  .menu-end { padding-block: .2rem; }
+  .menu-feature img { height: 15svh; }
+  .menu-view { align-content: start; }
+  .bag-footer { gap: .55rem; padding-block: .65rem max(.7rem, var(--safe-bottom)); }
+  .order-costs { gap: .35rem; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  :root { --menu-duration: 340ms; --menu-exit-duration: 240ms; }
+  #site-header.menu-sliding-closed { --menu-slide-duration: 270ms; --panel-wait: 40ms; }
+  #site-header:is(.menu-open, .menu-sliding-closed) .menu-view.is-current .menu-label-text {
+    transition-duration: 240ms;
+    transition-delay: calc(var(--row-in) * 22ms);
+  }
+  #site-header.menu-sliding-closed .menu-view.is-current .menu-label-text { transition-delay: 0ms; }
+  .shop-dialog:is(.search-dialog, .bag-dialog),
+  .shop-dialog:is(.search-dialog, .bag-dialog)::backdrop {
+    --drawer-fade-in: 240ms;
+    --drawer-slide-in: 340ms;
+    --drawer-shade-in: 260ms;
+    --drawer-out: 260ms;
+  }
+  .catalog-grid > .catalog-card-enter:not(:focus-within) { animation-duration: 260ms; }
+}
+
+/* Keep all five collections on screen when the phone is rotated. */
+@media (min-width: 481px) and (max-width: 1020px) and (max-height: 480px) {
+  .mega-menu { height: calc(100dvh - var(--header-height)); padding-top: 0; }
+  .menu-view {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+    align-content: start;
+    padding-block: 0;
+  }
+  .menu-view .menu-links, .menu-view[data-menu-view="jewellery"] .menu-links {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 0 1rem;
+  }
+  .menu-view .menu-link, .menu-view[data-menu-view="jewellery"] .menu-link { font-size: 1.15rem; }
+  .menu-feature img { display: none; }
+  .menu-feature figcaption { padding: 0; }
+  .menu-view:has(.menu-link:last-child:nth-child(odd)) > .menu-links { grid-area: 1 / 1; }
+  .menu-view:has(.menu-link:last-child:nth-child(odd)) > .menu-feature {
+    grid-area: 1 / 1;
+    place-self: end;
+    width: calc(50% - .5rem);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: .3em;
+  }
+  .menu-end { padding-block: 0; }
+  .bag-dialog .dialog-shell { height: auto; min-height: 100%; }
+  .bag-list { overflow: visible; }
+}

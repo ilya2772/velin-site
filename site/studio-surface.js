@@ -103,6 +103,11 @@
     // Prefer the shipped masks for studio images. A canvas read can return altered
     // pixels under privacy protection, even when it doesn't throw.
     if (img.matches(selector)) {
+      // File previews cannot use external CSS masks in some browsers.
+      if (location.protocol === 'file:') {
+        img.style.maskImage = 'none';
+        return;
+      }
       img.style.maskImage = '';
       if (getComputedStyle(img).maskImage !== 'none') return;
     }

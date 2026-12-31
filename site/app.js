@@ -546,6 +546,11 @@
   });
 
   document.body.addEventListener('velin:bag', ({ detail: { count } }) => {
+    // Reveal the bag shortcut after an addition without opening the drawer.
+    if (count > Number(bagCount.textContent) && matchMedia('(max-width: 700px)').matches) {
+      scrollAnchor = Math.max(0, window.scrollY);
+      header.classList.remove('header-hidden');
+    }
     bagCount.textContent = String(count);
     bagCount.hidden = count === 0;
     bagButton.setAttribute('aria-label', count ? t('Bag, {count}', { count: countLabel('items', count) }) : t('Bag'));

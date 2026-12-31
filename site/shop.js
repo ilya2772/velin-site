@@ -462,6 +462,7 @@
       drawPhoto(example);
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.innerHTML = selected.price ? priceMarkup(selected) : local('Price on request', 'Цена по запросу');
+      if (!quick) container.querySelector('.mobile-price').innerHTML = priceElement.innerHTML;
       mainButton.textContent = isCustom() && selected.price ? local('Enquire about ordering', 'Обсудить заказ') : isCustom() ? local('Request a quote', 'Запросить цену') : t('Add to Bag');
       if (advisor) advisor.hidden = isCustom();
       const previousLeft = choices.querySelector('.tennis-weights')?.scrollLeft || 0;
@@ -611,6 +612,8 @@
       for (const button of swatches) button.setAttribute('aria-pressed', String(button.dataset.metal === chosen.metal));
       form.querySelector('.weight-price').innerHTML = priceMarkup(chosen, true);
       form.querySelector('.piece-price').innerHTML = priceMarkup(chosen, true);
+      const summaryPrice = container.querySelector('.mobile-price');
+      if (summaryPrice) summaryPrice.innerHTML = priceMarkup(chosen, true);
       if (repaint) {
         container.querySelector('.preview-warning').hidden = true;
         showMetal(form.querySelector('.piece-sample img'), chosen, false, 192);
@@ -649,7 +652,8 @@
   function renderCards(items, shelf = 'catalog', allReferences = false) {
     const source = shelf === 'arrivals' || shelf === 'selected' ? 'data-home-src' : 'src';
     if (shelf !== 'catalog') items = items.map(product => preferredVariant(product));
-    return items.map(product => {
+    const prioritizeRow = shelf === 'catalog' && matchMedia('(max-width: 700px)').matches;
+    return items.map((product, index) => {
       const { name, alt, origin, weight, metal } = productText(product);
       const group = families.get(product.family);
       const available = group?.length;
@@ -663,7 +667,7 @@
         <a href="${pieceURL(product)}" aria-labelledby="piece-name-${cardId}"
            aria-describedby="piece-spec-${cardId} piece-price-${cardId}">
           <div class="card-image">
-            <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" loading="lazy" decoding="async">
+            <img ${source}="${escapeHTML(product.image)}" alt="${escapeHTML(product.original ? name + ' · ' + metal : alt)}" width="640" height="640" ${prioritizeRow && index < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
             ${group ? '' : `<img class="card-alternate" data-src="${escapeHTML(product.alternate)}" alt="" width="640" height="640" decoding="async">`}
           </div>
           <div class="card-caption">
@@ -787,7 +791,10 @@
     const fields = filterFields.filter(({key}) => !form.elements.namedItem(key).hidden);
     const compactLabels = {category: local('Category', 'Тип'), origin: local('Origin', 'Источник')};
     const tabs = form.querySelector('.filter-headings');
-    let active = [...parameters.keys()].reverse().find(name => fields.some(f => f.key === name)) || 'cut';
+    const phone = matchMedia('(max-width: 700px)');
+    // Keep the first row of products in view. Applied values are listed below the icons.
+    let active = phone.matches ? null :
+      [...parameters.keys()].reverse().find(name => fields.some(f => f.key === name)) || 'cut';
 
     for (const {key, label} of fields) {
       const field = form.elements.namedItem(key);
@@ -847,6 +854,10 @@
         const field = form.elements.namedItem(button.closest('[data-options]').dataset.options);
         field.value = field.value === button.value ? '' : button.value;
         field.dispatchEvent(new Event('change', {bubbles:true}));
+        if (phone.matches) {
+          show(null);
+          tabs.querySelector('[data-filter="' + field.name + '"]').focus({preventScroll:true});
+        }
       }
     });
     form.addEventListener('keydown', event => {
@@ -1409,6 +1420,7 @@
             <div class="piece-summary">
               <h1 tabindex="-1">${escapeHTML(display.name)}</h1>
               <p class="piece-weight">${escapeHTML(display.metal)}</p>
+              <p class="mobile-price"></p>
               <p class="piece-price" aria-live="polite">${priceMarkup(selected, true)}</p>
             </div>
             <div class="piece-details">
