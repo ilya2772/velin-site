@@ -699,6 +699,27 @@ body:has(:is(.search-dialog, .bag-dialog)[open]) #site-header.menu-quick-close .
   opacity: 1;
 }
 
+/* Keep the category links active and both halos inside the 4:5 crop. */
+@media (prefers-reduced-motion: no-preference) {
+  .opening-story .opening-story-tennis {
+    transform-origin: 50% 41%;
+    transition: opacity 380ms var(--ease-arrival), transform 650ms var(--ease-arrival);
+  }
+  .opening-story:focus-visible .opening-story-tennis {
+    transform: scale(1.12);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .opening-story:hover .opening-story-tennis {
+      transform: scale(1.12);
+    }
+  }
+  @media (hover: none) {
+    .opening-story .opening-story-tennis {
+      transform: scale(calc(1 + .085 * var(--opening-progress)));
+    }
+  }
+}
+
 .opening-story::before {
   background: #bd916234;
   opacity: var(--story-warmth);
