@@ -1385,6 +1385,12 @@ input[type=search] { appearance: none; }
 }
 .size-grid :is(button, label) { min-height: 3rem; font-size: 1rem; }
 .size-grid :is(button[aria-pressed=true], label:has(:checked)) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.size-error { margin: 0 0 .55rem; color: #983d2c; font-size: .9rem; font-weight: 600; }
+.size-picker .size-grid[aria-invalid=true] :is(button, label) {
+  border-color: #b46756;
+  background-color: #faede7;
+}
+.size-picker .size-grid[aria-invalid=true]:focus-visible { outline: 1px solid #983d2c; outline-offset: 3px; }
 .tennis-weights button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

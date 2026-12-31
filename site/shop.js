@@ -149,14 +149,14 @@
   }
 
   function withMeasure(p, measure) {
-    if (measure === p.measure) return p;
+    if (measure === p.measure || !hasLength(p)) return p;
     // The supplier's US equivalent and gross weight describe the original size.
     return {...p, measure, usSize:null, gross:null};
   }
 
   const { classicTennisPrice } = window.VelinData;
   function customOrder(p, dimensions) {
-    return dimensions.ct !== p.ct || !standardSize(p, dimensions.measure);
+    return dimensions.ct !== p.ct || Boolean(dimensions.measure && !standardSize(p, dimensions.measure));
   }
 
   function offersFor(p, key) {
@@ -211,7 +211,7 @@
 
   function selectionURL(p, dimensions) {
     const params = new URLSearchParams();
-    if (dimensions.measure && dimensions.measure !== p.measure) params.set('size', dimensions.measure);
+    if (numericChoice(dimensions.measure)) params.set('size', dimensions.measure);
     if (dimensions.ct !== p.ct) {
       params.set('ct', dimensions.ct);
       params.set('custom', '1');
@@ -382,7 +382,8 @@
     return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material);
   }
 
-  function bindStock(container, initial, quick = false, parameters = new URLSearchParams()) {
+  function bindStock(container, initial, quickButton = null, parameters = new URLSearchParams()) {
+    const quick = Boolean(quickButton);
     let dimensions;
     let current = initial;
     const form = container.querySelector('.piece-form');
@@ -451,7 +452,7 @@
     }
     function show(p, requested = {}) {
       current = p;
-      dimensions = {measure: requested.measure ?? p.measure, ct: requested.ct ?? p.ct};
+      dimensions = {measure: requested.measure ?? '', ct: requested.ct ?? p.ct};
       const example = dimensions.ct === p.ct || tennis.gold(p) ? p :
         closestOffer(offersFor(p, materialKey(p)), dimensions.ct);
       visual = tennis.view(example, dimensions.ct === p.ct ? p : dimensions);
@@ -495,7 +496,7 @@
       const prior = remembered.get(value);
       const manualWeight = dimensions.ct !== current.ct;
       const next = closestOffer(options, dimensions.ct, prior);
-      show(next, {measure:dimensions.measure === '?' ? next.measure : dimensions.measure, ct:manualWeight ? dimensions.ct : next.ct});
+      show(next, {measure:dimensions.measure, ct:manualWeight ? dimensions.ct : next.ct});
     }
     function applySize(measure) {
       show(current, {...dimensions, measure});
@@ -511,7 +512,7 @@
         return;
       }
       if (button.hasAttribute('data-standard')) {
-        return show(current, {measure:standardSize(current, dimensions.measure) ? dimensions.measure : current.measure});
+        return show(current, {measure:standardSize(current, dimensions.measure) ? dimensions.measure : ''});
       }
       if (choice) {
         if (choice === materialKey(current)) return;
@@ -539,11 +540,12 @@
         openAdvisor(selectedProduct());
         return;
       }
-      addToBag(current, dimensions.measure || 'One size');
+      if (hasLength(current) && !dimensions.measure) return promptForSize(form, current);
+      addToBag(current, dimensions.measure || 'One size', quickButton || mainButton);
       if (quick) container.close();
     });
-    let requestedSize = hasLength(initial) && parameters.get('size') === '?' ? '?' :
-      hasLength(initial) && numericChoice(parameters.get('size'));
+    // Supplier dimensions describe the reference, not the shopper's choice.
+    let requestedSize = hasLength(initial) ? numericChoice(parameters.get('size')) : '';
     // Older links used US sizes for rings.
     if (ringCategory(initial) && requestedSize && Number(requestedSize) < 14) {
       requestedSize = usDiameters[requestedSize] || requestedSize;
@@ -552,7 +554,7 @@
     const offer = closestOffer(offersFor(initial, materialKey(initial)), ct, initial);
     // Old links could carry a weight left over from a different metal.
     const manual = offer.ct !== ct && (parameters.get('custom') === '1' || !families.get(initial.family).some(o => o.ct === ct));
-    show(manual ? initial : offer, {measure:requestedSize || initial.measure, ct:manual ? ct : offer.ct});
+    show(manual ? initial : offer, {measure:requestedSize, ct:manual ? ct : offer.ct});
   }
 
 
@@ -672,7 +674,7 @@
           </div>
         </a>
         ${favouriteButton(product)}
-        <button type="button" class="card-add" data-quick-add="${escapeHTML(product.id)}"
+        <button type="button" class="card-add" aria-live="polite" data-quick-add="${escapeHTML(product.id)}"
             aria-label="${escapeHTML(t('Add to Bag'))} · ${escapeHTML(name)}">${t('Add to Bag')}</button>
       </article>`;
     }).join('');
@@ -1419,7 +1421,7 @@
               <form class="piece-form">
                 ${product.family ? '<div class="stock-choices"></div>' : demoControls(selected, parameters.get('size'))}
                 ${product.currency === 'EUR' ? priceNote() : ''}
-                <button class="solid-button" type="submit" value="bag">${t('Add to Bag')}</button>
+                <button class="solid-button" type="submit" value="bag" aria-live="polite">${t('Add to Bag')}</button>
                 ${product.family ? '' : materialNote(product)}
               </form>
               <button type="button" class="ask-advisor" aria-haspopup="dialog">
@@ -1434,7 +1436,7 @@
         </div>
       </section>`;
 
-    if (product.family) return bindStock(outlet, product, false, parameters);
+    if (product.family) return bindStock(outlet, product, null, parameters);
     const gallery = outlet.querySelector('.piece-gallery');
     const stage = gallery.querySelector('.piece-stage');
     const views = [...stage.querySelectorAll('[data-gallery-view]')];
@@ -1490,7 +1492,7 @@
       event.preventDefault();
       const size = new FormData(form).get('size') ?? 'One size';
       if (!validSize(selected, size)) return;
-      addToBag(selected, size);
+      addToBag(selected, size, form.querySelector('button[type=submit]'));
     });
   }
 
@@ -1738,7 +1740,39 @@
     </div>`;
   }
 
+  function promptForSize(form, product) {
+    const grid = form.querySelector('.size-picker .size-grid');
+    const message = ringCategory(product)
+      ? local('Please select a ring size', 'Выберите размер кольца')
+      : local('Please select a length', 'Выберите длину');
+    if (!grid.hasAttribute('aria-invalid')) {
+      const error = document.createElement('p');
+      error.className = 'size-error';
+      error.id = form.closest('dialog') ? 'quick-size-error' : 'piece-size-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = message;
+      grid.before(error);
+      grid.setAttribute('aria-invalid', 'true');
+      grid.setAttribute('aria-describedby', error.id);
+    }
+    grid.tabIndex = -1;
+    grid.focus({preventScroll:true});
+    grid.closest('.size-picker').scrollIntoView({block:'center', behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+  }
+
   function bindSizePicker(form, current) {
+    form.addEventListener('invalid', event => {
+      if (event.target.name !== 'size') return;
+      event.preventDefault();
+      if (event.target === form.querySelector('input[name=size]')) promptForSize(form, current());
+    }, true);
+    form.addEventListener('change', event => {
+      if (event.target.name !== 'size') return;
+      const grid = event.target.closest('.size-grid');
+      grid.removeAttribute('aria-invalid');
+      grid.removeAttribute('aria-describedby');
+      form.querySelector('.size-error')?.remove();
+    });
     form.querySelector('[data-own-length]')?.addEventListener('click', () => openAdvisor(current(), undefined, 'size'));
     form.querySelector('.size-guide-link')?.addEventListener('click', () => {
       openRingGuide(form.elements.size.value, size => form.querySelector(`input[name=size][value="${size}"]`).click());
@@ -1788,7 +1822,7 @@
     }
   }
 
-  function quickAdd(product) {
+  function quickAdd(product, trigger) {
     if (!product) return;
     let selected = product;
     const { name, image } = productText(product);
@@ -1806,7 +1840,7 @@
         ${product.family ? '' : materialNote(product)}
       </form>`);
     const form = dialog.querySelector('form');
-    if (product.family) return bindStock(dialog, product, true);
+    if (product.family) return bindStock(dialog, product, trigger);
     bindOptions(dialog, product, (chosen, repaint) => {
       if (selected.metal !== chosen.metal) {
         rememberMetal(chosen);
@@ -1821,7 +1855,7 @@
       event.preventDefault();
       const size = new FormData(form).get('size') ?? 'One size';
       if (!validSize(selected, size)) return;
-      addToBag(selected, size);
+      addToBag(selected, size, trigger);
       dialog.close();
     });
   }
@@ -2075,7 +2109,9 @@
     syncBag();
   }
 
-  function addToBag(product, size) {
+  const addedTimers = new WeakMap();
+  function addToBag(product, size, button) {
+    if (product.family && hasLength(product) && !numericChoice(size)) return;
     if (!validSize(product, size) || !metalOptions.includes(product.metal)) return;
     const color = colorOf(product);
     const existing = bag.find(item => item.id === product.id && item.size === size && item.metal === product.metal &&
@@ -2083,6 +2119,20 @@
     if (existing) existing.quantity += 1;
     else bag.push({ id: product.id, metal: product.metal, color, clarity: product.clarity, size, quantity: 1 });
     saveBag();
+    const added = t('Added to Bag');
+    function setLabel(label) {
+      button.textContent = label;
+      if (button.hasAttribute('data-quick-add')) {
+        button.setAttribute('aria-label', label + ' · ' + productText(product).name);
+      }
+    }
+    clearTimeout(addedTimers.get(button));
+    setLabel(added);
+    addedTimers.set(button, setTimeout(() => {
+      addedTimers.delete(button);
+      // Changing the selection may have switched the action to a quote request.
+      if (button.textContent === added) setLabel(t('Add to Bag'));
+    }, 2000));
   }
 
   const notifications = document.documentElement.hasAttribute('data-order-notifications');
@@ -2541,7 +2591,7 @@
     const heartButton = event.target.closest('[data-favourite]');
     if (heartButton) return toggleFavourite(heartButton);
     const button = event.target.closest('[data-quick-add]');
-    if (button) quickAdd(variant(productById.get(button.dataset.quickAdd), button.closest('[data-piece]').dataset.finish));
+    if (button) quickAdd(variant(productById.get(button.dataset.quickAdd), button.closest('[data-piece]').dataset.finish), button);
   });
 
   window.VelinShop = { renderBespoke, heart, renderFavourites, syncFavourites, renderCatalog, renderProduct, openSearch, openBag, openCountry, syncCountry, renderCards, prepareCardImages, syncBag };

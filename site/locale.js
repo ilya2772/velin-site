@@ -168,6 +168,7 @@
     "About": "О бренде",
     "About {brand}": "О бренде {brand}",
     "Add to Bag": "В корзину",
+    "Added to Bag": "Добавлено в корзину",
     "All": "Все",
     "All Jewellery": "Все украшения",
     "Alternating emerald-cut and round diamond tennis bracelet on grey-blue silk": "Теннисный браслет с круглыми и изумрудными огранками на серо-голубом шёлке",
