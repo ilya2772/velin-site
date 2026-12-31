@@ -1053,6 +1053,15 @@
                 ${field.values.map(({ value, label }) => `<option value="${escapeHTML(value)}">${escapeHTML(t(label))}</option>`).join('')}
               </select>`).join('')}
           </div>
+          <!-- Fade the pale paper in the artwork to transparent without blending the labels or page. -->
+          <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+            <filter id="filter-art-alpha" color-interpolation-filters="sRGB">
+              <feColorMatrix values="1 0 0 0 0
+                                     0 1 0 0 0
+                                     0 0 1 0 0
+                                     0 -12 0 11.4 0"/>
+            </filter>
+          </svg>
           <div class="filter-headings"></div>
         </form>
         ${priceNote()}

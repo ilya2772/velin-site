@@ -117,13 +117,9 @@
 }
 .filter-stone img { height: 100%; max-width: 94%; object-fit: contain; }
 .filter-stone img:not(:only-child) { height: 76%; max-width: 48%; }
-/* Keep blending on a stationary layer. Safari can drop it on a moving image. */
-.catalog-filters {
-  mix-blend-mode: multiply;
-}
 .catalog-filters img {
   pointer-events: none;
-  filter: brightness(1.075);
+  filter: url(#filter-art-alpha);
   position: relative;
   top: 0;
   transition: top var(--motion-control) var(--ease-arrival);
