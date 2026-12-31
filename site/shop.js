@@ -420,26 +420,22 @@
         if (note) img.alt += ' · ' + note;
       }
       if (caption) {
-        const sample = visual.reference;
+        // The illustration's sample diameter is not a specification of the selected SKU.
+        caption.hidden = Boolean(visual.reference);
+        if (caption.hidden) {
+          caption.querySelector('strong').textContent = '';
+          caption.querySelector('span').textContent = '';
+          return;
+        }
         const base = isCustom() ? local('Base reference', 'Базовый артикул') : local('Ref.', 'Арт.');
         const identifier = base + ' ' + p.sku;
-        const diameter = sample && 'Ø ' + numberText(sample.diameter) + local(' mm', ' мм');
-        let headline, detail;
-        if (sample) {
-          headline = p.nominal ? local('Sample', 'Образец') + ' ' + diameter : isCustom()
-            ? local('Sample', 'Образец') + ' ' + diameter + ' · ' + local('Ref. ', 'Арт. ') + sample.sku
-            : local('Stone diameter', 'Диаметр камня') + ' ' + diameter;
-          detail = local('Design example. Stone size may vary.', 'Пример дизайна. Размер камней может отличаться.');
-        } else {
-          headline = identifier;
-          detail = isCustom() ? local('This photo shows the base piece, before custom changes.',
-            'На фото базовое изделие без индивидуальных изменений.') : '';
-          if (p.tone) detail += local(' The silver setting has not been verified against the gold model.',
-            ' Соответствие закрепки серебряного браслета золотой модели не подтверждено.');
-        }
-        caption.querySelector('strong').textContent = headline;
+        let detail = isCustom() ? local('This photo shows the base piece, before custom changes.',
+          'На фото базовое изделие без индивидуальных изменений.') : '';
+        if (p.tone) detail += local(' The silver setting has not been verified against the gold model.',
+          ' Соответствие закрепки серебряного браслета золотой модели не подтверждено.');
+        caption.querySelector('strong').textContent = identifier;
         caption.querySelector('span').textContent = detail.trim();
-        img.alt += ' · ' + headline;
+        img.alt += ' · ' + identifier;
       }
     }
     const mainButton = form.querySelector('button[type=submit]');

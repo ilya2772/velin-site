@@ -1466,7 +1466,8 @@ input[type=search] { appearance: none; }
 
 
 /* Centred catalogue, compact illustrated controls and gallery. */
-.shop-page.catalog, .piece-page, .quick-add-dialog { --image-surface: #f0e9e3; }
+.shop-page.catalog, .quick-add-dialog { --image-surface: #f0e9e3; }
+.piece-page { --image-surface: transparent; }
 .shop-page.catalog {
   padding: clamp(1.25rem, 2vw, 2.2rem) max(3vw, 1rem) 5rem;
   color: #423328;
