@@ -11,6 +11,7 @@
     return estimate ? preciseEuros(estimate.total) : euros(net);
   }
   function priceMarkup(product, withCode = false) {
+    if (product.specialFinish) return local('On request', 'По запросу');
     if (product.currency !== 'EUR') return escapeHTML(formatMoney(product.price, withCode, product.currency));
     return `<span data-net-eur="${Number(product.price)}">${displayEuros(product.price)}</span>`;
   }
@@ -92,6 +93,16 @@
     if (!families.has(product.family)) families.set(product.family, []);
     families.get(product.family).push(product);
   }
+  const catalogViews = window.catalogueViews || { finishes: {}, onBody: {} };
+  // Do not register request-only colours as additional stock references.
+  function availableFinishes(p) {
+    const base = families.get(p.family);
+    const colors = catalogViews.finishes[p.family];
+    if (!colors) return base;
+    return base.concat(Object.entries(colors).flatMap(([metal, source]) =>
+      base.filter(item => item.metal === source && !base.some(o => o.metal === metal && o.ct === item.ct))
+        .map(item => ({...item, metal, specialFinish:true, price:null, gross:null}))));
+  }
   function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
   const numberText = n => String(n).replace('.', local('.', ','));
   const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
@@ -156,11 +167,11 @@
 
   const { classicTennisPrice } = window.VelinData;
   function customOrder(p, dimensions) {
-    return dimensions.ct !== p.ct || Boolean(dimensions.measure && !standardSize(p, dimensions.measure));
+    return p.specialFinish || dimensions.ct !== p.ct || Boolean(dimensions.measure && !standardSize(p, dimensions.measure));
   }
 
   function offersFor(p, key) {
-    return families.get(p.family).filter(o => materialKey(o) === key).sort((a,b) => a.price - b.price);
+    return availableFinishes(p).filter(o => materialKey(o) === key).sort((a,b) => a.price - b.price);
   }
 
   function closestOffer(options, ct, prior) {
@@ -216,7 +227,8 @@
       params.set('ct', dimensions.ct);
       params.set('custom', '1');
     }
-    return pieceURL(p) + (params.size ? '?' + params : '');
+    if (p.specialFinish) params.set('metal', p.metal);
+    return pieceURL(productById.get(p.id)) + (params.size ? '?' + params : '');
   }
 
   function sizePicker(p, selected) {
@@ -278,6 +290,7 @@
   function weightControls(p, dimensions, material) {
     const {measure, ct} = dimensions;
     const custom = customOrder(p, dimensions);
+    const customDimensions = ct !== p.ct || (measure && !standardSize(p, measure));
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
     // Offers are sorted by price. Show the selected SKU or the cheapest in each band.
     const groups = new Map();
@@ -328,7 +341,7 @@
         <small>${subtitle}</small></div>
       </div>
       ${references}
-      ${custom ? `<button type="button" class="tennis-link" data-standard>${escapeHTML(base.join(' · '))} · ${priceMarkup(p)}</button>` : ''}
+      ${customDimensions ? `<button type="button" class="tennis-link" data-standard>${escapeHTML(base.join(' · '))} · ${priceMarkup(p)}</button>` : ''}
     </div>`;
   }
 
@@ -376,7 +389,7 @@
   }
 
   function stockControls(p, dimensions) {
-    const family = families.get(p.family);
+    const family = availableFinishes(p);
     const material = offersFor(p, materialKey(p));
     const materials = new Map(family.map(o => [materialKey(o), o]));
     return metalGroups(p, [...materials.values()]) + weightControls(p, dimensions, material);
@@ -394,6 +407,45 @@
     let stripObserver;
     const priceElement = container.querySelector('.piece-price');
     let visual;
+    const gallery = quick ? null : container.querySelector('.piece-gallery');
+    const stage = gallery?.querySelector('.piece-stage');
+    function mountModel(p) {
+      if (!catalogViews.finishes[p.family] && !gallery?.querySelector('[data-stock-views]') && !catalogViews.onBody[p.sku]) return;
+      const area = quick ? container.querySelector('.quick-photo') : gallery;
+      area.classList.toggle('white-pear', !!p.specialFinish);
+      if (!gallery) return;
+      const photo = dimensions.ct === p.ct && (!dimensions.measure || dimensions.measure === p.measure)
+        && catalogViews.onBody[p.sku]?.[p.metal];
+      const shown = stage.dataset.view === 'on-body';
+      gallery.querySelector('[data-stock-views]')?.remove();
+      stage.querySelector('[data-worn-photo]')?.remove();
+      stage.dataset.view = 'studio';
+      stage.querySelector('[data-stock-photo]').removeAttribute('aria-hidden');
+      if (!photo) return;
+      const worn = new Image();
+      worn.alt = productText(p).name + ' · ' + t('On body');
+      worn.src = photo;
+      worn.dataset.wornPhoto = '';
+      worn.className = 'piece-photo piece-photo-alternate';
+      stage.append(worn);
+      const block = document.createElement('div');
+      block.dataset.stockViews = '';
+      block.innerHTML = `<div class="gallery-controls" role="group" aria-label="${t('Product views')}">
+        <button type="button" data-view="studio"><span class="studio-thumb"><img src="${p.image}" alt=""></span><span>${t('Studio')}</span></button>
+        <button type="button" data-view="on-body"><img src="${photo}" alt=""><span>${t('On body')}</span></button>
+      </div><p class="gallery-scale" hidden>${local('Illustrative fit. Approximate scale.', 'Пример посадки. Масштаб ориентировочный.')}</p>`;
+      stage.after(block);
+      const setView = mode => {
+        stage.dataset.view = mode;
+        const active = mode === 'on-body';
+        worn.setAttribute('aria-hidden', String(!active));
+        stage.querySelector('[data-stock-photo]').setAttribute('aria-hidden', String(active));
+        block.querySelector('p').hidden = !active;
+        for (const b of block.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.view === mode));
+      };
+      for (const b of block.querySelectorAll('button')) b.onclick = () => setView(b.dataset.view);
+      setView(shown ? 'on-body' : 'studio');
+    }
     function drawPhoto(example) {
       const p = current;
       const display = productText(p);
@@ -445,7 +497,7 @@
       const selected = withMeasure(current, dimensions.measure);
       if (!isCustom()) return selected;
       return {...selected, ct:dimensions.ct, weight:dimensions.ct + ' ct total',
-        price:standardSize(current, dimensions.measure) ? classicTennisPrice(current, dimensions.ct) : null, gross:null, diameter:'', quote:true, image:visual.image};
+        price:standardSize(current, dimensions.measure) ? classicTennisPrice(current, dimensions.ct) : null, gross:null, diameter:current.specialFinish && dimensions.ct === current.ct ? current.diameter : '', quote:true, image:visual.image};
     }
     function show(p, requested = {}) {
       current = p;
@@ -457,6 +509,7 @@
       const selected = selectedProduct();
       const display = productText(selected);
       drawPhoto(example);
+      mountModel(p);
       container.querySelector('.piece-weight').textContent = display.metal;
       priceElement.innerHTML = selected.price ? priceMarkup(selected) : local('Price on request', 'Цена по запросу');
       if (!quick) container.querySelector('.mobile-price').innerHTML = priceElement.innerHTML;
@@ -477,6 +530,7 @@
       if (!quick) {
         container.querySelector('.piece-specs').innerHTML = stockSpec(selected);
         container.querySelector('.favourite-button').outerHTML = favouriteButton(p);
+        container.querySelector('.favourite-button').hidden = !!p.specialFinish;
         const url = selectionURL(p, dimensions);
         if (location.hash !== url) {
           try { history.replaceState(history.state, '', url); } catch { /* The selected SKU remains in the form. */ }
@@ -528,7 +582,7 @@
       else if (button.hasAttribute('data-own-weight')) {
         return askDimension('carats', dimensions.ct, input => setWeight(Number(input)));
       } else if (weightSku || tennisSku) {
-        const offer = families.get(current.family).find(o => o.sku === (weightSku || tennisSku));
+        const offer = offersFor(current, materialKey(current)).find(o => o.sku === (weightSku || tennisSku));
         show(offer, {measure:dimensions.measure});
         if (tennisSku) form.querySelector('.tennis-references').open = true;
       } else return;
@@ -553,6 +607,8 @@
     if (ringCategory(initial) && requestedSize && Number(requestedSize) < 14) {
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
+    const requestedFinish = parameters.get('metal');
+    if (requestedFinish) initial = availableFinishes(initial).find(p => p.sku === initial.sku && p.metal === requestedFinish) || initial;
     const ct = initial.fixedWeight ? initial.ct : Number(numericChoice(parameters.get('ct'))) || initial.ct;
     const offer = closestOffer(offersFor(initial, materialKey(initial)), ct, initial);
     // Old links could carry a weight left over from a different metal.
@@ -1672,7 +1728,7 @@
     const display = productText(product);
     const base = productById.get(product.id);
     const ring = ringCategory(product);
-    const target = product.family ? selectionURL(base, customSize ? {ct:product.ct} : product) : pieceURL(product);
+    const target = product.family ? selectionURL(product.specialFinish ? {...base,metal:product.metal,specialFinish:true} : base, customSize ? {ct:product.ct} : product) : pieceURL(product);
     const link = new URL(target, location.protocol === 'file:' ? 'https://ilya2772.github.io/velin-site/' : location.origin + location.pathname).href;
     const specs = [!customWeight && exactWeight(product), grade(product), display.metal, !customSize && measurement(product)].filter(Boolean);
     if (size) specs.push(sizeGrid(product) ? measurement({...product, measure:size}) : `${t(product.sizeLabel)} ${formatSize(size)}`);
@@ -1690,7 +1746,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <span class="studio-thumb"><img src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
+        <span class="studio-thumb"><img ${product.specialFinish ? 'style="filter:grayscale(1)"' : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">
