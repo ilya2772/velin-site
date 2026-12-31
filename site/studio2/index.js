@@ -40,27 +40,29 @@ function mountStudio(el,locale){
   const t=s=>s.split('|')[+ru]||s.split('|')[0]
   document.title=t('Design your ring|Создать кольцо')+' | ICE CULT'
   const $=s=>el.querySelector(s)
-  let c={...(draft?.c||defaults)},step=draft?.step||0,timer,playing=false,disposed=false,saved
+  const rings=['classic','oval','pear']
+  const model=(cut,metal=cut-1)=>({...defaults,cut,metal,mount:7,gem:0,side:0})
   const selection=new URLSearchParams(location.hash.split('?')[1])
+  const params=new URLSearchParams(location.search)
   const cut=Number(selection.get('cut')),metal=Number(selection.get('metal'))
-  if(selection.has('editor')&&[1,2,3].includes(cut)&&[0,1,2].includes(metal)){
-    c={...defaults,cut,metal,mount:7,gem:0,side:0}
-    step=5
-  }else if(!draft){
-    const params=new URLSearchParams(location.search)
+  const preset=rings.indexOf(params.get('preset'))+1
+  const entry=history.state?.jewelsEntry
+  let c={...defaults,band:codes.band.indexOf('A6')},step=0,timer,playing=false,disposed=false,saved
+  if(entry!=null&&entry===draft?.entry){
+    c={...draft.c};step=draft.step
+  }else if(selection.has('editor')&&[1,2,3].includes(cut)&&[0,1,2].includes(metal)){
+    c=model(cut,metal);step=5
+  }else if(params.has('band')){
     const band=codes.band.indexOf(params.get('band'))
-    if(!params.has('band') && (!params.has('preset')||params.get('preset')==='classic')){
-      Object.assign(c,{gem:0,cut:1,side:0})
-      step=5
-    }
-    if(params.get('preset')==='sides'){
-      Object.assign(c,{gem:0,cut:1,side:1,pave:0})
-      step=3
-    }
     if(band!==-1){
       c.band=band
       if(band>=7){c.width=[2.8,2.4,4,2.8][band-7];c.metal=[1,0,0,1][band-7]}
     }
+  }else if(preset){
+    c=model(preset);step=5
+  }else if(params.get('preset')==='sides'){
+    c={...defaults,gem:0,cut:1,side:1,pave:0}
+    step=3
   }
   saved=readSaved()
   const unit=key=>(key==='ct'||key==='paveCt'||key==='sideCt')?t(' ct| кт'):t(' mm| мм')
@@ -93,8 +95,11 @@ function mountStudio(el,locale){
     <div class="cb-group" aria-label="Classic">
     ${presets.map((p,i)=>`<button data-classic="${i}" aria-pressed="false" title="${name('metal',i)} · ${name('ct',p.ct)}"><i></i><span>${t(['Yellow|Жёлтое','White|Белое','Rose|Розовое'][i])} · </span>${name('ct',p.ct)}</button>`).join('')}
     </div>
+    <div class="cb-cuts" role="group" aria-label="Lumière">
+      ${rings.map((_,i)=>`<button data-lumiere="${i+1}" aria-pressed="false" title="Lumière · ${name('cut',i+1)} · ${name('metal',i)} · ${name('ct',2)}">${name('cut',i+1)}</button>`).join('')}
+    </div>
     <div class="cb-modes">
-      <a href="#/bespoke" style="color:inherit">← Lumière</a><span class="cb-live">3D</span>
+      <a href="#/bespoke?gallery=1">${t('Gallery|Ракурсы')}</a><span class="cb-live">3D</span>
       <button data-media="still">${t('Render|Рендер')}</button>
       <button data-media="film"> ${t('Film|Видео')}</button>
     </div>`
@@ -105,6 +110,10 @@ function mountStudio(el,locale){
   panel3d.onclick=e=>{
     const button=e.target.closest('button')
     if(!button)return
+    if(button.dataset.lumiere){
+      c=model(+button.dataset.lumiere)
+      clearTimeout(timer);playing=false;step=5;paint(true);view.focus()
+    }
     if(button.dataset.classic!==undefined){
       const {key,...values}=presets[+button.dataset.classic]
       c={...defaults,...values,gem:0,side:0,cut:1,coverage:Math.max(0,values.pave-1)}
@@ -123,6 +132,11 @@ function mountStudio(el,locale){
   compare.onclose=()=>compare.replaceChildren()
   compare.onclick=e=>{if(e.target===compare)compare.close()}
   function sync(){
+    for(const button of panel3d.querySelectorAll('[data-lumiere]')){
+      const initial=model(+button.dataset.lumiere)
+      const same=['band','cut','gem','metal','ct','pave','paveCt','width','size','mount','side','east','solo'].every(k=>c[k]===initial[k])
+      button.setAttribute('aria-pressed',String(same))
+    }
     const match=matchMesh(c)
     const exact=match&&c.metal===match.metal&&!c.gem&&step===5&&!playing
     for(const b of panel3d.querySelectorAll('[data-classic]'))b.setAttribute('aria-pressed',String(!!exact&&presets[+b.dataset.classic]===match))
@@ -306,7 +320,7 @@ function mountStudio(el,locale){
   }
   function paint(instant=false){
     sizeSides(c)
-    draft={step,c:{...c}}
+    draft={entry,step,c:{...c}}
     el.dataset.stage=step
     el.dataset.solo=String(!!c.solo)
     $('.ic-steps').innerHTML=steps.map((s,i)=>go(i,(i<step&&(!c.solo||i===0)?svg('check'):i===step?'<b>✦</b>':'')+t(s),i===step?'aria-current="step"':'')).join('<i></i>')

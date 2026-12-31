@@ -350,3 +350,18 @@ body:has(.classic-dialog[open]){overflow:hidden}
  :root:has(#ic-studio){--cb-height:47px}
 }
 @media(max-width:370px){.classic-bar{font-size:11px}.cb-group,.cb-modes{gap:6px}}
+
+.cb-cuts{display:flex;align-items:center;gap:clamp(12px,1.7vw,34px);margin-right:auto;margin-left:1.2vw;padding-left:clamp(14px,2.1vw,36px);border-left:1px solid #e8cc9c42}
+.cb-modes a{color:inherit;text-underline-offset:4px}
+.cb-modes a:hover{color:#f3cd81}
+@media(max-width:800px){.cb-live{display:none}.cb-cuts{margin-left:0}}
+@media(max-width:680px){
+ :root:has(#ic-studio){--cb-height:80px}
+ .classic-bar{display:grid;grid-template-columns:1fr auto;grid-template-rows:39px 39px;gap:0;padding:0 3%}
+ .cb-group{grid-column:1/-1;justify-content:space-between}
+ .classic-bar .cb-group span{display:inline}
+ .cb-cuts{border:0;padding:0}
+ .cb-modes a{font-size:11px}
+ .cb-modes:has([data-media=still]:not([hidden])) a{display:none}
+}
+@media(max-width:370px){.classic-bar .cb-group span{display:none}.cb-group{justify-content:space-evenly}}

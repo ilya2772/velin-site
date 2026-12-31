@@ -1809,8 +1809,7 @@
     let articleHeading = null;
     main.classList.toggle('home-page', isHome);
     if (isHome) renderHome();
-    else if (path === '/bespoke' && !parameters.has('editor') &&
-        !new URLSearchParams(location.search).has('band') && new URLSearchParams(location.search).get('preset') !== 'sides') {
+    else if (path === '/bespoke' && parameters.get('gallery') === '1') {
       activeSection = 'bespoke';
       shop.renderBespoke(main, { editor: true });
     }
@@ -1821,7 +1820,7 @@
       main.replaceChildren(mount);
       mount.textContent = 'ICE ♦ CULT';
       document.title = 'ICE CULT | Ring studio';
-      import('./studio2/index.js?v=lumiere-1').then(({ studio }) => {
+      import('./studio2/index.js?v=classic-cuts').then(({ studio }) => {
         if (mount.isConnected) releaseRingViewer = studio(mount, getLocale());
       }).catch(e => {
         console.error(e);
