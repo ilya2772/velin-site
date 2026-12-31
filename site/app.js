@@ -59,11 +59,11 @@
 
   const openingStories = [
     {
-      title: 'Bracelets', category: 'bracelets', image: 'images/hero-opening-yellow-bracelets.webp',
+      title: 'Bracelets', category: 'bracelets', image: 'images/hero-yellow-white-gold-bracelets.webp',
       cognac: 'images/hero-opening-cognac-bracelets.webp?v=2', tennis: 'images/hero-opening-blue-bracelets.webp'
     },
     {
-      title: 'Earrings', category: 'earrings', image: 'images/hero-opening-yellow-studs.webp',
+      title: 'Earrings', category: 'earrings', image: 'images/hero-yellow-white-gold-earrings.webp',
       cognac: 'images/hero-opening-cognac-studs.webp?v=2', tennis: 'images/hero-opening-blue-studs.webp'
     },
     {
@@ -917,8 +917,8 @@
           ${campaignMarkup}
           <nav class="opening-stories" aria-label="${t('Featured jewellery collections')}">
             ${openingStories.map(story => `
-              <a class="opening-story" href="${categoryURL(story.category)}">
-                <img class="opening-story-yellow" data-src="${story.image}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
+              <a class="opening-story opening-story-${story.category}" href="${categoryURL(story.category)}">
+                <img class="opening-story-yellow" data-src="${story.image}" alt="" fetchpriority="low" decoding="async">
                 <img class="opening-story-alternate opening-story-cognac" data-src="${story.cognac}" alt="" decoding="async">
                 <img class="opening-story-alternate opening-story-tennis" data-src="${story.tennis}" alt="" width="1254" height="1254" fetchpriority="low" decoding="async">
                 <span>${escapeHTML(t(story.title))}</span>
