@@ -1509,7 +1509,7 @@ input[type=search] { appearance: none; }
 .catalog-results-bar .catalog-mode a { color: inherit; font-size: inherit; min-height: 44px; }
 .catalog .results-count, .catalog .catalog-sort { color: inherit; }
 .catalog .catalog-sort { min-height: 44px; }
-.catalog-grid .card-image { content-visibility: auto; }
+.catalog-grid .card-image { content-visibility: auto; background: transparent; }
 .catalog-grid .card-image > :first-child { scale: .86; }
 .catalog-grid .card-caption { padding-top: .65rem; }
 .catalog-grid .favourite-button::before { display: none; }
