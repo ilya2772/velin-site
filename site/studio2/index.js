@@ -1,7 +1,7 @@
 import {prepare as prepareLumiere} from './lumiere.js'
 import {prepare,matchMesh,presets} from './blender.js'
 import {sizeSides,sideRadii,sideLength,sideLimit,sideCarats} from './side-size.js'
-import {viewer} from './viewer.js?v=lumiere-1'
+import {viewer} from './viewer.js?v=ground-1'
 
 import {defaults,fields,choices,codes,items,valid,readSaved,paveOptions,paveWeight} from './catalog.js'
 const steps=['Band|Основа','Setting|Оправа','Centre stone|Камень','Side stones|По бокам','Pavé|Дорожка','Review|Итог']
@@ -86,8 +86,7 @@ function mountStudio(el,locale){
         <button data-action="expand" aria-label="${t('Full view|На весь экран')}">${svg('expand')}</button>
       </div>
     </div>
-    <div class="ic-tray"></div>
-    <dialog class="ic-dialog"></dialog>`
+    <div class="ic-tray"></div>`
   const panel3d=document.createElement('div')
   panel3d.className='classic-bar'
   panel3d.innerHTML=`
@@ -153,7 +152,7 @@ function mountStudio(el,locale){
   }
   fullView(false)
   const view=viewer(el)
-  const controls=$('.ic-tray'),copy=$('.ic-copy'),dialog=$('dialog')
+  const controls=$('.ic-tray'),copy=$('.ic-copy')
   const go=(i,body,attrs='')=>`<button data-step="${i}" ${attrs}>${body}</button>`
   const action=(key,body,cls='')=>`<button data-action="${key}" class="${cls}">${body}</button>`
   function option(key,i,label,cls=''){
@@ -168,7 +167,10 @@ function mountStudio(el,locale){
   function format(key,i,showCode=false){
     return `<span class="ic-model">${thumbnail(key,i)}</span><span>${showCode&&codes[key]?codes[key][i]+' · ':''}${name(key,i)}</span>`
   }
-  const link=(key,text)=>action(key,text+svg('down'),'ic-link')
+  function sideDimensions(){
+    const axes=sideRadii(c,c.sideCt).map(r=>number(+(2*r).toFixed(2)))
+    return (c.side===1?axes[0]:axes.join(' × '))+t(' mm| мм')
+  }
   function sideSummary(){
     return '2 '+t('stones|шт.')+' · '+carats(+(2*c.sideCt).toFixed(4))
   }
@@ -178,85 +180,106 @@ function mountStudio(el,locale){
   const paveSummary=()=>countWeight(view.weights.groups[4],graduated())
   const totalWeight=()=>(view.weights.estimated||graduated()?'≈ ':'')+carats(view.weights.total)
   const totalTitle=t('Total carat weight|Общая каратность')
-  function weightBreakdown(){
-    const labels=[t('Band|Основа'),t('Setting|Оправа'),t('Centre stone|Центральный камень'),t('Side stones|Боковые камни'),t('Pavé|Дорожка')]
-    const rows=view.weights.groups.map((g,i)=>g.count?
-      `<div class="ic-total">${labels[i]}<strong>${countWeight(g,i<2||(i===4&&graduated()))}</strong></div>`:'').join('')
-    const note=(c.side&&!c.solo)||view.weights.estimated||graduated()?t('Weights calculated from stone dimensions are estimates.|Вес, рассчитанный по размерам камней, указан приблизительно.'):''
-    panel(totalTitle,rows+`<div class="ic-total ic-grand">${t('Total|Итого')}<strong>${totalWeight()}</strong></div>`+(note?`<p>${note}</p>`:''),'weights')
+  function stat(label,value,cls=''){
+    return `<div class="ic-stat ${cls}"><span>${label}</span><strong>${value}</strong></div>`
   }
-  function paveFields(){
-    const label=c.pave===8?t('Largest stone|Самый крупный камень'):t('Carats per stone|Каратность одного камня')
-    const selected=paveWeight(c)
-    const options=paveOptions(c).map(ct=>`<option value="${ct}" ${ct===selected?'selected':''}>${carats(ct)}</option>`).join('')
-    return `<section class="ic-weights"><label>${label}<select data-weight="paveCt">${options}</select></label></section>`+
-      (c.pave>4?row('coverage','Coverage|Длина дорожки'):'')+
-      `<div class="ic-total" aria-live="polite">${t('Pavé total|Всего в дорожке')}<strong>${paveSummary()}</strong></div>`
+  function scales(key,title,values=items(key)){
+    const label=t(title)
+    const value=key==='paveCt'?paveWeight(c):c[key]
+    const idx=values.indexOf(value)
+    const count=key==='sideCt'?3:5
+    const start=Math.max(0,Math.min(idx-Math.floor(count/2),values.length-count))
+    function change(delta){
+      const mark=delta<0?'minus':'plus'
+      const desc=delta<0?t('Decrease|Уменьшить'):t('Increase|Увеличить')
+      const next=values[idx+delta]
+      return `<button data-adjust="${key}" data-delta="${delta}" aria-label="${desc} · ${label}" ${next==null?'disabled':''} data-value="${next??value}">${svg(mark)}</button>`
+    }
+    const cells=values.slice(start,start+count).map(v=>
+      `<button data-key="${key}" data-value="${v}" aria-pressed="${value===v}">${number(v)}</button>`).join('')
+    return `<section data-scale="${key}" aria-label="${label}">${stat(label,name(key,value))}
+      <div class="ic-scale">${change(-1)}${cells}${change(1)}</div></section>`
   }
-  function sideDimensions(){
-    const axes=sideRadii(c,c.sideCt).map(r=>number(+(2*r).toFixed(2)))
-    return (c.side===1?axes[0]:axes.join(' × '))+t(' mm| мм')
+  function choicesRow(key,title){
+    return `<div class="ic-inline-values" role="group" aria-label="${t(title)}">${items(key).map(i=>option(key,i,name(key,i))).join('')}</div>`
   }
-  function sizeNote(){
-    return name('side')+' · '+sideDimensions()+' · '+t('Estimated weight per stone|Расчётный вес одного камня')
+  function stones(key,title){
+    const values=items(key),selected=values.indexOf(c[key])
+    const shift=dir=>values[(selected+dir+values.length)%values.length]
+    const arrowButton=dir=>`<button data-adjust="${key}" data-delta="${dir}" data-value="${shift(dir)}" aria-label="${name(key,shift(dir))}">${svg(dir<0?'back':'arrow')}</button>`
+    const controls=[-2,-1,0,1,2].map(n=>{
+      const v=shift(n)
+      return `<button data-key="${key}" data-value="${v}" title="${name(key,v)}" aria-label="${name(key,v)}" aria-pressed="${c[key]===v}">${thumbnail(key,v)}</button>`
+    })
+    return `<section>${stat(t(title),name(key))}<div class="ic-scale ic-gems">${arrowButton(-1)}${controls.join('')}${arrowButton(1)}</div></section>`
   }
-  function weightFields(){
-    const modes=items('sideMode').map(i=>option('sideMode',i,name('sideMode',i))).join('')
-    const label=c.side===1?t('Diameter|Диаметр'):t('Length|Длина')
-    const mm=+sideLength(c,c.sideCt).toFixed(2)
-    return `<h3>${t('Size per stone|Размер одного камня')}</h3>
-      <div class="ic-values ic-presets">${modes}</div>
-      <p class="ic-size-note">${sizeNote()}</p>
-      <div class="ic-pair">
-        <label for="mm-sideCt">${label}</label>
-        <div class="ic-mm"><input id="mm-sideCt" inputmode="decimal" autocomplete="off" data-mm="sideCt" value="${number(mm)}" aria-label="${label} ${t('in mm|в мм')}"><span>${t('mm|мм')}</span></div>
-        <select aria-label="${t('Weight per stone|Вес одного камня')}" data-weight="sideCt">${weightOptions()}</select>
-      </div>
-      <div class="ic-size-error" role="alert"></div>
-      <div class="ic-total" aria-live="polite">${t('Pair total|Всего в паре')} <strong>${sideSummary()}</strong></div>`
-  }
-  function weightOptions(){
-    const values=items('sideCt').filter(ct=>sideLength(c,ct)<=sideLimit(c))
+  function sideFields(){
+    const values=items('sideCt').filter(v=>sideLength(c,v)<=sideLimit(c))
     if(!values.includes(c.sideCt))values.push(c.sideCt)
-    return values.sort((a,b)=>a-b).map(v=>`<option value="${v}" ${v===c.sideCt?'selected':''}>${carats(v)}</option>`).join('')
-  }
-  function sideError(message=''){
-    dialog.querySelector('[data-mm]').setAttribute('aria-invalid',String(!!message))
-    dialog.querySelector('[data-action=done]').disabled=!!message
-    dialog.querySelector('.ic-size-error').textContent=message
-  }
-  dialog.oninput=e=>{
-    if(!e.target.dataset.mm)return
-    const raw=e.target.value.trim().replace(',','.')
-    const mm=Number(raw),limit=sideLimit(c)
-    if(!/^\d+(\.\d{0,2})?$/.test(raw)||mm<1||mm>limit)
-      return sideError(t('Enter 1–|Введите от 1 до ')+number(limit)+t(' mm, up to 2 decimals.| мм, до двух знаков после запятой.'))
-    update('sideCt',sideCarats(c,mm))
-  }
-  dialog.onchange=e=>{
-    const key=e.target.dataset.weight
-    if(key)update(key,Number(e.target.value))
+    const length=number(+sideLength(c,c.sideCt).toFixed(2))
+    const label=c.side===1?t('Diameter|Диаметр'):t('Length|Длина')
+    return stones('accent','Gemstone|Камень')+choicesRow('sideMode','Size per stone|Размер камня')+
+      scales('sideCt','Carats per stone|Вес одного камня',values.sort((a,b)=>a-b))+
+      `<label class="ic-length">${label}<input inputmode="decimal" data-mm value="${length}" aria-label="${label} (${t('mm|мм')})">${t('mm|мм')}</label>
+       <div class="ic-error" role="alert"></div>`+stat(t('Pair total|Всего в паре'),sideSummary(),'ic-pair-total')
   }
   function meta(){
     if(playing)return action('stop',svg('close')+t('Stop replay|Остановить показ'),'ic-link')
     if(step===0)return `<div class="ic-fineness">${[['18K',0,1,2],['14K',3,4,5],['Pt 950',6]].map(([label,...ids])=>`<div><small>${label}</small><div class="ic-metals">${ids.map(i=>option('metal',i,`<b title="${name('metal',i)}" aria-label="${name('metal',i)}"></b>`)).join('')}</div></div>`).join('')}</div>`+
-      link('sizing',`${t('Size|Размер')} ${name('size')} · ${t('Width|Ширина')} ${name('width')}`)
-    if(step===1)return link('cut',name('cut'))
-    if(step===2)return link('cut',name('cut')+' &nbsp;·&nbsp; '+name('ct'))
-    if(step===3)return c.side?link('accents','<span>'+t('Size|Размер')+' · '+name('sideMode')+'<span class="ic-side-info">'+name('accent')+' · '+sideSummary()+'</span></span>'):t('Choose an accent below|Выберите камни внизу')
-    if(step===4)return c.pave?link('stones',(c.pave===8?t('Up to |До '):t('Diamonds · |Бриллианты · '))+carats(paveWeight(c))):t('Polished band|Гладкая поверхность')
-    return action('weights',totalTitle+' <strong data-total-ct></strong>'+svg('down'),'ic-link ic-weight-link')+action('play',svg('replay')+t('Replay assembly|Посмотреть сборку'),'ic-link')
+      scales('size','Inner diameter|Внутренний диаметр')+scales('width','Band width|Ширина шинки')
+    if(step===1||step===2)return stones('cut','Shape|Огранка')+
+      scales('ct','Carat weight|Каратность')+choicesRow('east','Orientation|Положение')
+    if(step===3)return c.side?sideFields():t('Choose side stones below|Выберите боковые камни внизу')
+    if(step===4){
+      if(!c.pave)return t('Polished band|Гладкая поверхность')
+      const group=view.weights.groups[4]
+      return scales('paveCt',c.pave===8?'Largest stone|Самый крупный камень':'Carats per stone|Вес одного камня',paveOptions(c))+
+        (c.pave>4?choicesRow('coverage','Coverage|Длина дорожки'):'')+
+        stat(t('Diamonds|Бриллианты'),group.count+' '+t(group.count===1?'stone|шт.':'stones|шт.'),'ic-rule')+
+        stat(t('Pavé total|Всего в дорожке'),(graduated()?'≈ ':'')+carats(group.ct))
+    }
+    const rows=view.weights.groups.map((g,i)=>g.count?stat(t(steps[i]),countWeight(g,i<2||(i===4&&graduated())),'ic-summary'):'').join('')
+    return rows+stat(totalTitle,totalWeight(),'ic-rule')+action('play',svg('replay')+t('Replay assembly|Посмотреть сборку'),'ic-link')+'<div class="ic-saved" role="status"></div>'
+  }
+  copy.oninput=e=>{
+    const input=e.target
+    if(!input.matches('[data-mm]'))return
+    const raw=input.value.trim().replace(',','.')
+    const mm=Number(raw),limit=sideLimit(c)
+    const ok=/^\d+(\.\d{0,2})?$/.test(raw)&&mm>=1&&mm<=limit
+    input.setAttribute('aria-invalid',String(!ok))
+    $('.ic-error').textContent=ok?'':t('Enter 1–|Введите от 1 до ')+number(limit)+t(' mm| мм')
+    if(!ok)return
+    c.sideMode=3
+    c.sideCt=sideCarats(c,mm)
+    draft.c={...c}
+    view.set(c,step,false,true)
+    const temp=document.createElement('div')
+    temp.innerHTML=sideFields()
+    for(const selector of ['.ic-inline-values','[data-scale=sideCt]','.ic-pair-total']){
+      copy.querySelector(selector).replaceWith(temp.querySelector(selector))
+    }
+  }
+  copy.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('[data-mm]'))e.target.blur()}
+  copy.onfocusout=e=>{
+    if(e.target.matches('[data-mm]')&&c.side){
+      e.target.value=number(+sideLength(c,c.sideCt).toFixed(2))
+      e.target.removeAttribute('aria-invalid')
+      $('.ic-error').textContent=''
+    }
   }
   const arrow=(direction)=>`<button class="ic-nudge" data-nudge="${direction}" aria-label="${direction<0?t('Previous|Предыдущие'):t('Next options|Следующие')}">${svg('down')}</button>`
   function rail(body,cls=''){
     return `<div class="ic-rack ${cls}">${arrow(-1)}<div class="ic-scroll">${body}</div>${arrow(1)}</div>`
   }
+  let expandedOptions=false
   function tray(){
     const key=fields[step]
-    const intro=step===5?'':`<div class="ic-current"><small>${codes[key]?.[c[key]]??t(labels[step])}</small><em>${name(key)}</em>${action('all',t('All|Все')+' · '+items(key).length,'ic-all')}</div>`
+    const intro=step===5?'':`<div class="ic-current"><small>${codes[key]?.[c[key]]??t(labels[step])}</small><em>${name(key)}</em>${action('all',expandedOptions?t('Collapse|Свернуть'):t('All|Все')+' · '+items(key).length,'ic-all')}</div>`
     let options
     if(step<5){
-      options=rail(items(key).map(i=>option(key,i,format(key,i),'ic-option')).join(''),'ic-carousel')
+      const tiles=items(key).map(i=>option(key,i,format(key,i),'ic-option')).join('')
+      options=expandedOptions?`<div class="ic-all-options">${tiles}</div>`:rail(tiles,'ic-carousel')
     }else{
       const data=c.solo?[['band',0],['size',0]]:[['band',0],['mount',1],['gem',2],['side',3],['pave',4],['size',0]]
       options='<div class="ic-options">'+data.map(([k,j])=>{
@@ -267,13 +290,13 @@ function mountStudio(el,locale){
     const next=step===5?action('save',t('Save design|Сохранить проект')+svg('arrow'),'ic-primary'):go(step+1,t('Next|Далее')+': '+t(steps[step+1])+svg('arrow'),'class="ic-primary"')
     const bottom=step===5?action('new',t('Start again|Начать заново')):step?go(step-1,t('Back|Назад')):action('solo',t('Band only|Только основа'))+(valid(saved)?action('load',t('My design|Мой проект')):'')
     controls.innerHTML=intro+options+`<div class="ic-actions">${playing?action('stop',t('Skip to ring|К результату')+svg('arrow'),'ic-primary'):next+bottom}</div>`
-    if(step<5)wire(controls.querySelector('.ic-scroll'))
+    if(step<5&&!expandedOptions)wire(controls.querySelector('.ic-scroll'))
   }
   function center(scroller,btn,smooth=false){
     const left=btn.offsetLeft+(btn.offsetWidth-scroller.clientWidth)/2
     scroller.scrollTo({left,behavior:smooth?'smooth':'instant'})
   }
-  function wire(scroller,picker=false){
+  function wire(scroller){
     const selected=scroller.querySelector('[aria-pressed=true]')
     if(selected)center(scroller,selected)
     const [prev,next]=scroller.parentElement.querySelectorAll('.ic-nudge')
@@ -282,13 +305,7 @@ function mountStudio(el,locale){
       next.disabled=scroller.scrollLeft+scroller.clientWidth>scroller.scrollWidth-2
     }
     bounds()
-    scroller.onscroll=()=>{
-      bounds()
-      if(!picker||!dialog.open||!scroller.isConnected)return
-      const x=scroller.scrollLeft+scroller.clientWidth/2
-      const button=[...scroller.children].find(b=>Math.abs(b.offsetLeft+b.offsetWidth/2-x)<=b.offsetWidth/2+.2)
-      if(button&&button.getAttribute('aria-pressed')!=='true')update(button.dataset.key,+button.dataset.value)
-    }
+    scroller.onscroll=bounds
     scroller.onwheel=e=>{
       if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){
         e.preventDefault()
@@ -314,20 +331,20 @@ function mountStudio(el,locale){
   }
   function showTotals(){
     if(step!==5||playing)return
-    $('[data-total-ct]').textContent=totalWeight()
     const pave=$('[data-pave-total]')
     if(pave)pave.textContent=(graduated()?' · ≈ ':' · ')+carats(view.weights.groups[4].ct)
   }
   function paint(instant=false){
     sizeSides(c)
+    if(step===5||playing)expandedOptions=false
     draft={entry,step,c:{...c}}
     el.dataset.stage=step
     el.dataset.solo=String(!!c.solo)
     $('.ic-steps').innerHTML=steps.map((s,i)=>go(i,(i<step&&(!c.solo||i===0)?svg('check'):i===step?'<b>✦</b>':'')+t(s),i===step?'aria-current="step"':'')).join('<i></i>')
     const title=titles[step]
+    const duration=view.set(c,step,playing,instant)
     copy.innerHTML=`<small>0${step+1} / 06</small><h1>${t(title[0])} <em>${t(title[1])}</em></h1><div class="ic-meta">${meta()}</div>`
     tray()
-    const duration=view.set(c,step,playing,instant)
     showTotals();sync()
     if(playing)timer=setTimeout(()=>{
       if(disposed)return
@@ -337,56 +354,11 @@ function mountStudio(el,locale){
     },duration+520)
   }
   function navigate(i){
+    expandedOptions=false
     playing=false;clearTimeout(timer)
     if(i<5)c.solo=0
     step=i
     paint()
-  }
-  function panel(title,content,mode='save'){
-    dialog.dataset.mode=mode
-    dialog.innerHTML=action('close',svg('close'),'ic-close')+`<h2>${title}</h2>`+content
-    dialog.querySelector('.ic-close').ariaLabel=t('Close|Закрыть')
-    if(!dialog.open)dialog.showModal()
-    dialog.querySelectorAll('.ic-scroll').forEach(node=>wire(node,true))
-  }
-  function row(key,title){
-    const numeric=['size','width','ct'].includes(key)
-    const tiles=key==='cut'||key==='accent'
-    const body=items(key).map(i=>option(key,i,numeric?number(i):tiles?format(key,i):name(key,i),tiles?'ic-option':'')).join('')
-    return `<section><h3>${t(title)} <span data-field="${key}">${numeric?name(key):''}</span></h3>${numeric?rail(body,'ic-picker'):`<div class="${tiles?'ic-tiles':'ic-values'}">${body}</div>`}</section>`
-  }
-  function edit(type){
-    const done=action('done',t('Done|Готово')+svg('check'),'ic-primary')
-    if(type==='all'){
-      const key=fields[step]
-      panel(t(labels[step]),`<div class="ic-tiles">${items(key).map(i=>option(key,i,format(key,i,true),'ic-option')).join('')}</div>`,type)
-    }
-    if(type==='sizing')panel(t('Band dimensions|Размеры кольца'),row('size','Inner diameter|Внутренний диаметр')+row('width','Band width|Ширина шинки')+done,type)
-    if(type==='cut')panel(t('Centre stone|Центральный камень'),row('cut','Shape|Огранка')+row('east','Orientation|Положение')+row('ct','Carat weight|Вес камня')+done,type)
-    if(type==='accents')panel(t(steps[3]),row('accent','Gemstone|Камень')+`<section class="ic-side-weights">${weightFields()}</section>`+done,type)
-    if(type==='stones')panel(t(steps[4]),paveFields()+done,type)
-  }
-  function update(key,value){
-    c[key]=value
-    if(key==='sideCt'){
-      c.sideMode=3
-      sideError()
-      const field=dialog.querySelector('[data-mm]')
-      if(field!==document.activeElement)field.value=number(+sideLength(c,value).toFixed(2))
-      dialog.querySelector('[data-weight="sideCt"]').innerHTML=weightOptions()
-      dialog.querySelector('.ic-size-note').textContent=sizeNote()
-      dialog.querySelector('.ic-total strong').textContent=sideSummary()
-    }
-    sizeSides(c)
-    if(key==='sideMode'){
-      dialog.querySelector('.ic-side-weights').innerHTML=weightFields()
-      dialog.querySelector('[data-action=done]').disabled=false
-    }
-    for(const btn of dialog.querySelectorAll('[data-key]'))btn.setAttribute('aria-pressed',+btn.dataset.value===c[btn.dataset.key])
-    const label=dialog.querySelector(`[data-field="${key}"]`)
-    if(label&&['ct','size','width'].includes(key))label.textContent=name(key)
-    view.set(c,step,false,true)
-    if(key==='paveCt'||key==='coverage')dialog.querySelector('.ic-total strong').textContent=paveSummary()
   }
   function save(){
     const list=['band','metal','size','width']
@@ -404,65 +376,43 @@ function mountStudio(el,locale){
     }).join(' · ')+' · '+totalTitle+' '+totalWeight()
     let ok=false
     try{localStorage.setItem(storage,JSON.stringify(c));saved={...c};ok=true}catch{}
-    panel(t(ok?'Design saved|Проект сохранён':'Your design|Ваш проект'),`<p>${details}</p><p>${t(ok?'Saved in this browser. You can reopen it from the first step. No order has been sent.|Сохранено в этом браузере. Открыть проект можно на первом шаге. Заявка не отправлена.':'Browser storage is unavailable. Download your design below.|Хранилище недоступно. Скачайте проект.')}</p>`+
-      `<a class="ic-primary" download="ICE-CULT-ring.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent('ICE ♦ CULT\n'+details)}">${t('Download details|Скачать параметры')}${svg('down')}</a>`)
+    $('.ic-saved').innerHTML=`${t(ok?'Saved in this browser|Сохранено в браузере':'Storage unavailable|Не удалось сохранить')} · <a download="ICE-CULT-ring.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent('ICE ♦ CULT\n'+details)}">${t('Download details|Скачать параметры')}</a>`
   }
-
-  function dismiss(){
-    dialog.close()
-    if(['weights','save','all'].includes(dialog.dataset.mode))return
-    c={...draft.c}
-    view.set(c,step,false,true)
-  }
-  dialog.oncancel=e=>{e.preventDefault();dismiss()}
   el.onclick=e=>{
     const button=e.target.closest('button')
-    if(!button){
-      if(e.target===dialog){
-        const r=dialog.getBoundingClientRect()
-        if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dismiss()
-      }
-      return
-    }
+    if(!button)return
     const {action:a,step:i,key,value,nudge}=button.dataset
     if(nudge){
       const scroller=button.parentElement.querySelector('.ic-scroll')
       const width=scroller.children[0].offsetWidth
-      if(scroller.closest('.ic-picker')){
-        const current=scroller.querySelector('[aria-pressed=true]')
-        const dest=nudge==='1'?current.nextElementSibling:current.previousElementSibling
-        if(dest){update(dest.dataset.key,+dest.dataset.value);center(scroller,dest)}
-      }else scroller.scrollBy({left:+nudge*width*Math.max(1,Math.floor(scroller.clientWidth/width)-1),behavior:'smooth'})
+      scroller.scrollBy({left:+nudge*width*Math.max(1,Math.floor(scroller.clientWidth/width)-1),behavior:'smooth'})
       return
     }
     if(i!==undefined)return navigate(+i)
-    if(key){
-      if(dialog.open&&dialog.dataset.mode!=='all'){
-        update(key,+value)
-        if(button.closest('.ic-picker'))center(button.parentElement,button)
-        return
-      }
-      if(dialog.open)dialog.close()
-      c[key]=+value
-      if(key==='pave'&&c.pave>0&&c.pave<=4)c.coverage=c.pave-1
+    const field=key||button.dataset.adjust
+    if(field){
+      const delta=button.dataset.delta
+      c[field]=+value
+      if(field==='sideCt')c.sideMode=3
+      if(field==='pave'&&c.pave>0&&c.pave<=4)c.coverage=c.pave-1
       navigate(step)
-      el.querySelector(`[data-key="${key}"][data-value="${value}"]`)?.focus({preventScroll:true})
+      const selector=delta?`[data-adjust="${field}"][data-delta="${delta}"]:enabled`:null
+      const selected=`[data-key="${field}"][data-value="${value}"]`
+      const next=(selector&&$(selector))||$(selected)
+      next?.focus({preventScroll:true})
       return
     }
-    if(a==='weights')weightBreakdown()
+    if(a==='all'){expandedOptions=!expandedOptions;tray();$('[data-action=all]').focus({preventScroll:true})}
     if(a==='reset')view.focus()
     if(a==='expand')fullView(!el.classList.contains('ic-expanded'))
-    if(['sizing','cut','accents','stones','all'].includes(a))edit(a)
     if(a==='solo'){c.solo=1;navigate(5)}
     if(a==='play'){playing=true;step=0;paint()}
     if(a==='stop')navigate(5)
-    if(a==='done'){dialog.close();paint()}
-    if(a==='close')dismiss()
     if(a==='save')save()
     if(a==='new'){c={...defaults};navigate(0)}
     if(a==='load'){c={...saved};navigate(5)}
   }
-  function escape(e){if(e.key==='Escape'&&!dialog.open)fullView(false)}
+  function escape(e){if(e.key==='Escape'&&!compare.open){if(expandedOptions){expandedOptions=false;tray()}else fullView(false)}}
   document.addEventListener('keydown',escape)
   paint(true)
   return ()=>{panel3d.remove();compare.remove();disposed=true;clearTimeout(timer);document.removeEventListener('keydown',escape);view.dispose()}
