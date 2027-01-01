@@ -77,8 +77,10 @@
     if (!sizes.every(Boolean)) continue;
     const maxX = Math.max(...sizes.map(s => s.x));
     const maxY = Math.max(...sizes.map(s => s.y));
+    // Keep the 1 ct oval studs framing across all weights in this finish.
+    const reference = sizes[group.findIndex(p => p.sku === '12301381')];
     for (const [i,p] of group.entries()) {
-      const s = sizes[i];
+      const s = reference ?? sizes[i];
       const path = paths[profile(p)];
       const kind = path ? 'row' : p.family === 'round-four-prong-solitaire' ? 'ring'
         : p.family.endsWith('-studs') ? 'pair'
