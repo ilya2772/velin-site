@@ -413,7 +413,6 @@
       if (!catalogViews.finishes[p.family] && !gallery?.querySelector('[data-stock-views]') && !catalogViews.onBody[p.sku]) return;
       const area = quick ? container.querySelector('.quick-photo') : gallery;
       area.classList.toggle('white-pear', !!p.specialFinish && p.metal.includes('White'));
-      area.classList.toggle('rose-preview', !!p.specialFinish && p.metal.includes('Rose'));
       if (!gallery) return;
       const photo = dimensions.ct === p.ct && (!dimensions.measure || dimensions.measure === p.measure)
         && catalogViews.onBody[p.sku]?.[p.metal];
@@ -609,7 +608,9 @@
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
     const requestedFinish = parameters.get('metal');
-    if (requestedFinish) initial = availableFinishes(initial).find(p => p.sku === initial.sku && p.metal === requestedFinish) || initial;
+    if (requestedFinish && initial.family === 'seven-station-necklace') {
+      initial = families.get(initial.family).find(p => p.metal === requestedFinish) || initial;
+    } else if (requestedFinish) initial = availableFinishes(initial).find(p => p.sku === initial.sku && p.metal === requestedFinish) || initial;
     const ct = initial.fixedWeight ? initial.ct : Number(numericChoice(parameters.get('ct'))) || initial.ct;
     const offer = closestOffer(offersFor(initial, materialKey(initial)), ct, initial);
     // Old links could carry a weight left over from a different metal.
@@ -1773,7 +1774,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <span class="studio-thumb"><img ${product.specialFinish ? (product.metal.includes('Rose') ? 'style="filter:hue-rotate(-32deg) saturate(.8)"' : 'style="filter:grayscale(1)"') : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
+        <span class="studio-thumb"><img ${product.specialFinish ? 'style="filter:grayscale(1)"' : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">
