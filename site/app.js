@@ -965,7 +965,7 @@
           </div>
         </div>
         <figure class="brand-story-photo">
-          <img src="images/cognac-oval-wear.webp" alt="${escapeHTML(t('A cognac oval diamond and two tapered baguettes in a rose gold ring worn on the hand'))}" width="622" height="622" loading="lazy" decoding="async">
+          <img src="images/cognac-oval-story.webp" alt="${escapeHTML(t('A cognac oval diamond and two tapered baguettes in a rose gold ring worn on the hand'))}" width="1374" height="1145" loading="lazy" decoding="async">
           <figcaption><a href="#/piece/cognac-oval">${escapeHTML(t('Cognac Oval Diamond Ring'))}</a></figcaption>
         </figure>
       </section>
