@@ -2018,6 +2018,7 @@ img[src$="images/yellow-cushion.webp"] { --studio-mask: url(images/masks/yellow-
 
 .piece-stage[data-view="studio"] ~ .model-note { display: none; }
 /* The studio masks isolate the metal and the colourless stone from the page. */
+.rose-preview :is([data-stock-photo],canvas.stone-view,.studio-thumb img) { filter: hue-rotate(-32deg) saturate(.8); }
 .white-pear :is([data-stock-photo],canvas.stone-view,.studio-thumb img) { filter: grayscale(1); }
 .stock-layout .piece-stage [data-worn-photo] { z-index:1; mask-image:none; object-fit:cover; pointer-events:none; }
 .stock-layout .piece-stage[data-view="on-body"] :is([data-stock-photo],canvas.stone-view) { visibility:hidden!important }

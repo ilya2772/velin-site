@@ -315,7 +315,7 @@
       }
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" ${available.length === 1 && selectedBand === band ? 'disabled' : ''} aria-pressed="${band === selectedBand}">
-        <span class="carat-value">${escapeHTML(caratLabel(offer.ct))}</span>
+        <span class="carat-value">${escapeHTML(caratLabel(offer.displayCt ?? offer.ct))}</span>
         <span class="weight-price">${priceMarkup(offer)}</span></button>`;
     });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
@@ -326,7 +326,7 @@
     </details>` : '';
     const subtitle = custom ? local('Made to order', 'Индивидуальный заказ') : local('Ref. ', 'Арт. ') + p.sku;
     const size = measure === '?' ? '' : measurement(withMeasure(p, measure));
-    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.ct)];
+    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.displayCt ?? p.ct)];
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${p.fixedWeight ? `<div class="tennis-row"><span>${weightTitle}</span></div>` : weightHeading(weightTitle)}
@@ -337,7 +337,7 @@
         <input type="range" class="weight-scroll" min="0" value="0" aria-label="${local('Scroll weights','Прокрутить варианты веса')}">
       </div>
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
-        <div><span>${escapeHTML([size, ct === p.ct ? caratLabel(ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
+        <div><span>${escapeHTML([size, ct === p.ct ? caratLabel(p.displayCt ?? ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
         <small>${subtitle}</small></div>
       </div>
       ${references}
@@ -412,7 +412,8 @@
     function mountModel(p) {
       if (!catalogViews.finishes[p.family] && !gallery?.querySelector('[data-stock-views]') && !catalogViews.onBody[p.sku]) return;
       const area = quick ? container.querySelector('.quick-photo') : gallery;
-      area.classList.toggle('white-pear', !!p.specialFinish);
+      area.classList.toggle('white-pear', !!p.specialFinish && p.metal.includes('White'));
+      area.classList.toggle('rose-preview', !!p.specialFinish && p.metal.includes('Rose'));
       if (!gallery) return;
       const photo = dimensions.ct === p.ct && (!dimensions.measure || dimensions.measure === p.measure)
         && catalogViews.onBody[p.sku]?.[p.metal];
@@ -1454,6 +1455,7 @@
   }
 
   function renderProduct(outlet, id, parameters = new URLSearchParams()) {
+    if (id === 'jw-S064') id = 'jw-S063';
     if (id === 'jw-12300951') id = 'jw-12300952';
     const product = products.find(item => item.id === id);
     if (!product) {
@@ -1771,7 +1773,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <span class="studio-thumb"><img ${product.specialFinish ? 'style="filter:grayscale(1)"' : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
+        <span class="studio-thumb"><img ${product.specialFinish ? (product.metal.includes('Rose') ? 'style="filter:hue-rotate(-32deg) saturate(.8)"' : 'style="filter:grayscale(1)"') : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">
