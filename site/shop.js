@@ -106,14 +106,17 @@
   function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
   const numberText = n => String(n).replace('.', local('.', ','));
   const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
-  // Use the actual 14k yellow gold, 5 ct reference only when it matches the filters.
+  // Prefer the white 1 ct pear cover, then yellow when filters exclude white.
   const featuredReferences = new Map([['classic-tennis-bracelet', '12301111']]);
   const onePerModel = (items, lowestPrice = false) => {
     const models = new Map();
     for (const item of items) {
       const key = item.family || item.id;
       const current = models.get(key);
-      if (!current || (lowestPrice ? item.price < current.price : item.sku && featuredReferences.get(key) === item.sku)) {
+      const preferredCover = key === 'pear-solitaire-pendant'
+        ? item.sku === '12301295W' || (item.sku === '12301295' && current?.sku !== '12301295W')
+        : item.sku && featuredReferences.get(key) === item.sku;
+      if (!current || (lowestPrice ? item.price < current.price : preferredCover)) {
         models.set(key, item);
       }
     }
