@@ -97,6 +97,13 @@
   // Do not register request-only colours as additional stock references.
   function availableFinishes(p) {
     const base = families.get(p.family);
+    if (p.family === 'pear-studs') {
+      const white = base.find(item => item.sku === '12301389');
+      const yellow = base.find(item => item.sku === '12301395');
+      if (white && yellow && !base.some(item => item.metal === yellow.metal && item.ct === white.ct)) {
+        return base.concat({...white, metal:yellow.metal, image:yellow.image, specialFinish:true, price:null, gross:null});
+      }
+    }
     const colors = catalogViews.finishes[p.family];
     if (!colors) return base;
     return base.concat(Object.entries(colors).flatMap(([metal, source]) =>
@@ -1774,7 +1781,7 @@
     const example = ring ? local('For example, 20.5 mm', 'Например, 20,5 мм') : local('For example, 21 cm', 'Например, 21 см');
     const dialog = openDialog('advisor', 'advisor-dialog', title, `
       <div class="quick-piece">
-        <span class="studio-thumb"><img ${product.specialFinish ? 'style="filter:grayscale(1)"' : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
+        <span class="studio-thumb"><img ${product.specialFinish && product.metal.includes('White') ? 'style="filter:grayscale(1)"' : ''} src="${escapeHTML(product.image)}" alt="" width="96" height="96"></span>
         <div><p>${escapeHTML(display.name)}</p><p>${escapeHTML(specs.join(' · '))}</p></div>
       </div>
       <div class="enquiry-form">

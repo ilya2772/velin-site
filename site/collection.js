@@ -495,7 +495,7 @@
   "pear-drop-earrings-white": "images/studio-pear-drop-earrings-white.webp",
   "pear-eternity-ring-white": "images/studio-pear-eternity-ring-white.webp",
   "pear-solitaire-pendant-yellow": "images/studio-pear-solitaire-pendant-yellow.webp",
-  "pear-studs-white": "images/studio-pear-studs-white.webp",
+  "pear-studs-white": "images/studio-pear-studs-yellow.webp#White",
   "pear-studs-yellow": "images/studio-pear-studs-yellow.webp",
   "princess-studs-white": "images/studio-princess-studs-white.webp",
   "radiant-bezel-bracelet-rose": "images/studio-radiant-bezel-bracelet-rose.webp",
@@ -672,6 +672,7 @@
         const tone = offer.metal.split(' ')[1].toLowerCase();
         offer.image = studioViews[family + '-' + tone];
       }
+      if (family === 'pear-studs') offer.displayCt = Math.round(offer.ct);
       items.push({
         ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, eternityBand, tennisBracelet, earringStyle, alt: name, id: 'jw-' + offer.sku,
         ...(category === 'rings' && offer.measure !== '?'
