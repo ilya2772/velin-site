@@ -12,10 +12,10 @@
   <link rel="preload" href="images/hero-letter-candlelight-portrait.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: portrait) and (min-width: 800px)" fetchpriority="high">
   <link rel="preload" href="images/hero-letter-candlelight-landscape.webp" as="image" media="(prefers-reduced-motion: no-preference) and (orientation: landscape)" fetchpriority="high">
   <link rel="stylesheet" href="style.css?v=a70d4919d3f52035">
-  <link rel="stylesheet" href="shop.css?v=24bd93099d07f3fd">
+  <link rel="stylesheet" href="shop.css?v=c574ed735446b548">
   <link rel="stylesheet" href="ring-viewer.css?v=d00c05ae6a30f618">
   <script defer src="data.js?v=f39b3e890caca943"></script>
-  <script defer src="collection.js?v=bd01354e7a862b50"></script>
+  <script defer src="collection.js?v=acdfbd65c512d429"></script>
   <script defer src="tennis.js?v=674d29a1b751e4b7"></script>
   <script defer src="locale.js?v=bc568bb54dbbaa2d"></script>
   <script defer src="wear.js?v=033beb22dba9f24a"></script>
@@ -34,6 +34,16 @@
 <body>
   <!-- Chain, bail and four prongs in the single-bail studio frame. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <filter id="solitaireYellow" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cpath d='M0 0H500V314H270V320Q244 308 218 320V314H0Z'/%3E%3Ccircle cx='201.9' cy='329.6' r='11'/%3E%3Ccircle cx='201.9' cy='411.3' r='11'/%3E%3Ccircle cx='286.6' cy='329.6' r='11'/%3E%3Ccircle cx='286.6' cy='411.3' r='11'/%3E%3C/svg%3E" preserveAspectRatio="xMidYMid meet" result="metal"/>
+      <feComponentTransfer in="SourceGraphic">
+        <feFuncR type="table" tableValues="0.08 0.49 0.81 0.98 1"/>
+        <feFuncG type="table" tableValues="0.04 0.30 0.57 0.80 1"/>
+        <feFuncB type="table" tableValues="0.01 0.10 0.22 0.48 0.96"/>
+      </feComponentTransfer>
+      <feComposite in2="metal" operator="in"/>
+      <feComposite in2="SourceGraphic" operator="over"/>
+    </filter>
     <filter id="bailYellow" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feImage href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1254 1254'%3E%3Crect width='1254' height='670'/%3E%3Ccircle cx='532' cy='684' r='20'/%3E%3Ccircle cx='532' cy='936' r='20'/%3E%3Ccircle cx='717' cy='684' r='20'/%3E%3Ccircle cx='717' cy='936' r='20'/%3E%3C/svg%3E" preserveAspectRatio="xMidYMid meet" result="metal"/>
       <feComponentTransfer in="SourceGraphic">
