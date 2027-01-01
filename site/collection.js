@@ -695,6 +695,11 @@
   const pears = collection['pear-studs'].offers;
   pears.push({...pears.find(p => p.sku === '12301389'), sku:'PS14Y1', metal:'14k Yellow Gold',
     price:400, gross:null, position:++position});
+  const ovals = collection['oval-studs'].offers;
+  for (const [source, sku, price] of [['12301377','OS14Y05',330], ['12301381','OS14Y1',430]]) {
+    ovals.push({...ovals.find(p => p.sku === source), sku, metal:'14k Yellow Gold',
+      price, gross:null, position:++position});
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
@@ -708,6 +713,7 @@
         const tone = offer.metal.split(' ')[1].toLowerCase();
         offer.image = studioViews[family + '-' + tone];
       }
+      if (family === 'oval-studs' && offer.ct === 0.48) offer.displayCt = 0.5;
       if (family === 'pear-studs') offer.displayCt = Math.round(offer.ct);
       items.push({
         ...offer, price: classicTennisPrice({...offer, family}, Math.round(offer.ct)) ?? offer.price, family, name, ru, category, eternityBand, tennisBracelet, earringStyle, alt: name, id: 'jw-' + offer.sku,

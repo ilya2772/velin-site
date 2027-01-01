@@ -97,12 +97,6 @@
   // Do not register request-only colours as additional stock references.
   function availableFinishes(p) {
     const base = families.get(p.family);
-    if (p.family === 'oval-studs') {
-      const yellow = base.find(item => item.sku === '12301387');
-      return base.concat(base.filter(item => ['12301377','12301381'].includes(item.sku)
-        && !base.some(o => o.metal === yellow.metal && o.ct === item.ct))
-        .map(item => ({...item, metal:yellow.metal, image:yellow.image, specialFinish:true, price:null, gross:null})));
-    }
     const colors = catalogViews.finishes[p.family];
     if (!colors) return base;
     return base.concat(Object.entries(colors).flatMap(([metal, source]) =>
@@ -616,7 +610,7 @@
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
     const requestedFinish = parameters.get('metal');
-    if (requestedFinish && initial.family === 'pear-studs') {
+    if (requestedFinish && ['pear-studs','oval-studs'].includes(initial.family)) {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish && p.ct === initial.ct) || initial;
     } else if (requestedFinish && initial.family === 'seven-station-necklace') {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish) || initial;
