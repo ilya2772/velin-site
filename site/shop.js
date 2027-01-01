@@ -1476,6 +1476,7 @@
       if (Number(parameters.get('ct')) === 0.51) parameters.delete('ct');
     }
     if (id === 'jw-S064') id = 'jw-S063';
+    if (id === 'jw-12301431') id = 'jw-12301432';
     if (id === 'jw-12300951') id = 'jw-12300952';
     const product = products.find(item => item.id === id);
     if (!product) {
