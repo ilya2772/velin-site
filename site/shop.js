@@ -106,16 +106,20 @@
   function local(en, ru) { return getLocale() === 'ru' ? ru : en; }
   const numberText = n => String(n).replace('.', local('.', ','));
   const materialKey = p => p.tone ? p.metal + '-' + p.tone : p.metal;
-  // Prefer the white 1 ct pear cover, then yellow when filters exclude white.
-  const featuredReferences = new Map([['classic-tennis-bracelet', '12301111']]);
+  // Rank covers within the offers that match the active filters.
+  const featuredReferences = new Map([
+    ['classic-tennis-bracelet', ['12301111']],
+    ['pear-solitaire-pendant', ['12301295W','12301295']],
+    ['oval-solitaire-pendant', ['12301400Y','12301400']]
+  ]);
   const onePerModel = (items, lowestPrice = false) => {
     const models = new Map();
     for (const item of items) {
       const key = item.family || item.id;
       const current = models.get(key);
-      const preferredCover = key === 'pear-solitaire-pendant'
-        ? item.sku === '12301295W' || (item.sku === '12301295' && current?.sku !== '12301295W')
-        : item.sku && featuredReferences.get(key) === item.sku;
+      const covers = featuredReferences.get(key);
+      const rank = covers?.indexOf(item.sku) ?? -1;
+      const preferredCover = rank >= 0 && !covers.slice(0, rank + 1).includes(current?.sku);
       if (!current || (lowestPrice ? item.price < current.price : preferredCover)) {
         models.set(key, item);
       }
@@ -613,7 +617,7 @@
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
     const requestedFinish = parameters.get('metal');
-    if (requestedFinish && ['pear-studs','oval-studs','oval-bezel-pendant','pear-solitaire-pendant'].includes(initial.family)) {
+    if (requestedFinish && ['pear-studs','oval-studs','oval-bezel-pendant','oval-solitaire-pendant','pear-solitaire-pendant'].includes(initial.family)) {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish && p.ct === initial.ct) || initial;
     } else if (requestedFinish && initial.family === 'seven-station-necklace') {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish) || initial;
@@ -1466,6 +1470,10 @@
     if (id === 'jw-S057') id = 'jw-RSNW02';
     if (id === 'jw-S054') id = 'jw-RSNY02';
     if (id === 'jw-S056') id = 'jw-RSNW01';
+    if (id === 'jw-12301291') {
+      id = 'jw-12301290W';
+      if (Number(parameters.get('ct')) === 0.504) parameters.delete('ct');
+    }
     if (id === 'jw-12301287' || id === 'jw-12301287W') {
       id = id.endsWith('W') ? 'jw-DB14-02W' : 'jw-DB14-02';
       if ([0.518,0.52].includes(Number(parameters.get('ct')))) parameters.delete('ct');
