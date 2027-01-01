@@ -316,8 +316,8 @@
 {"sku":"12301346","metal":"14k White Gold","tone":"","price":610,"ct":1.94,"cut":"Princess","measure":null,"diameter":"5.3","gross":1.51,"position":295,"itemType":"Studs"},
 {"sku":"12301570","metal":"14k White Gold","tone":"","price":610,"ct":1.94,"cut":"Princess","measure":null,"diameter":"5.3","gross":1.5,"position":296,"itemType":"Studs"}]},"shared-prong-eternity-ring":{"name":"Shared-Prong Eternity Ring","ru":"Кольцо-дорожка с общими крапанами","category":"eternity-bands","offers":[{"sku":"S022","metal":"Silver","tone":"White","price":250,"ct":2.625,"cut":"","measure":"?","diameter":"3.1 mm · 21 pcs","gross":1.76,"image":"images/silver-2501.webp","position":458,"itemType":"Rings"}]},"round-diamond-link-bracelet":{"name":"Round Diamond Link Bracelet","ru":"Звеньевой браслет с круглыми бриллиантами","category":"bracelets","offers":[{"sku":"12301629","metal":"14k Yellow Gold","tone":"","price":2720,"ct":3.772,"cut":"Round","measure":"18","diameter":"1.2/1.5","gross":14.98,"position":72,"itemType":"Bracelets"}]},"bezel-hoop-earrings":{"name":"Bezel Hoop Earrings","ru":"Серьги-кольца в глухой закрепке","category":"hoops-drops","offers":[{"sku":"S025","metal":"Silver","tone":"Yellow","price":110,"ct":0.672,"cut":"","measure":null,"diameter":"2.1 mm · 16 pcs","gross":1.705,"image":"images/silver-1752.webp","position":508,"itemType":"Earrings"},
 {"sku":"S026","metal":"Silver","tone":"White","price":130,"ct":0.945,"cut":"","measure":null,"diameter":"2.4 mm · 16 pcs","gross":2.3,"image":"images/silver-1787.webp","position":501,"itemType":"Earrings"},
-{"sku":"S027","metal":"Silver","tone":"Rose","price":210,"ct":2.027,"cut":"","measure":null,"diameter":"3.1 mm · 16 pcs","gross":4.305,"image":"images/silver-1798.webp","position":470,"itemType":"Earrings"}]},"radiant-solitaire-pendant":{"name":"Radiant Solitaire Pendant","ru":"Подвеска с бриллиантом «радиант»","category":"necklaces-pendants","offers":[{"sku":"12301287","metal":"14k Yellow Gold","tone":"","price":280,"ct":0.518,"cut":"Radiant","measure":"40.45","diameter":"4×5.5","gross":1.4336,"position":443,"itemType":"Pendants"},
-{"sku":"12301289","metal":"14k White Gold","tone":"","price":390,"ct":1,"cut":"Radiant","measure":"40.45","diameter":"5×7","gross":1.88,"position":399,"itemType":"Pendants"},
+{"sku":"S027","metal":"Silver","tone":"Rose","price":210,"ct":2.027,"cut":"","measure":null,"diameter":"3.1 mm · 16 pcs","gross":4.305,"image":"images/silver-1798.webp","position":470,"itemType":"Earrings"}]},"radiant-double-bail-pendant":{"name":"Double-Bail Radiant Pendant","ru":"Подвеска «Радиант» с двойным ушком","category":"necklaces-pendants","offers":[{"sku":"12301287","metal":"14k Yellow Gold","tone":"","price":280,"ct":0.518,"cut":"Radiant","measure":"40.45","diameter":"4×5.5","gross":1.4336,"position":443,"itemType":"Pendants"}]},
+"radiant-solitaire-pendant":{"name":"Single-Bail Radiant Pendant","ru":"Подвеска «Радиант» с одинарным ушком","category":"necklaces-pendants","offers":[{"sku":"12301289","metal":"14k White Gold","tone":"","price":390,"ct":1,"cut":"Radiant","measure":"40.45","diameter":"5×7","gross":1.88,"position":399,"itemType":"Pendants"},
 {"sku":"12301398","metal":"14k White Gold","tone":"","price":2770,"ct":0.51,"cut":"Radiant","measure":"40.45","diameter":"4×5.5","gross":1.4,"position":64,"itemType":"Pendants"}]},"pear-studs":{"name":"Pear Studs","ru":"Пусеты «груша»","category":"diamond-studs","offers":[{"sku":"12301389","metal":"14k White Gold","tone":"","price":400,"ct":0.96,"cut":"Pear","measure":null,"diameter":"4.5×6.8","gross":1.08,"position":390,"itemType":"Studs"},
 {"sku":"12301390","metal":"14k White Gold","tone":"","price":400,"ct":0.96,"cut":"Pear","measure":null,"diameter":"4.5×6.8","gross":1.1,"position":386,"itemType":"Studs"},
 {"sku":"12301394","metal":"14k White Gold","tone":"","price":600,"ct":1.96,"cut":"Pear","measure":null,"diameter":"5.7×8.5","gross":1.46,"position":299,"itemType":"Studs"},
@@ -503,7 +503,9 @@
   "radiant-bezel-pendant-yellow": "images/studio-radiant-bezel-pendant-yellow.webp",
   "radiant-eternity-ring-white": "images/studio-radiant-eternity-ring-white.webp",
   "radiant-solitaire-pendant-white": "images/studio-radiant-solitaire-pendant-white.webp",
-  "radiant-solitaire-pendant-yellow": "images/studio-radiant-solitaire-pendant-yellow.webp",
+  "radiant-solitaire-pendant-yellow": "images/studio-radiant-solitaire-pendant-white.webp#Yellow",
+  "radiant-double-bail-pendant-yellow": "images/studio-radiant-solitaire-pendant-yellow.webp",
+  "radiant-double-bail-pendant-white": "images/studio-radiant-solitaire-pendant-yellow.webp#White",
   "radiant-solitaire-ring-white": "images/studio-radiant-solitaire-ring-white.webp",
   "radiant-studs-white": "images/studio-radiant-studs-white.webp",
   "radiant-studs-yellow": "images/studio-radiant-studs-yellow.webp",
@@ -658,6 +660,13 @@
     studioViews['seven-station-necklace-' + tone] = studioViews['seven-station-necklace-yellow'] + '?finish=' + tone;
     stations.push({...stations[0], sku:'SS14' + color[0] + '02', metal:'14k ' + color + ' Gold',
       gross:null, position:++position});
+  }
+  // The bail identifies the design. Both finishes share the same photograph and price.
+  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White']]) {
+    const {offers} = collection[family];
+    for (const base of [...offers]) {
+      offers.push({...base, sku:base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});
+    }
   }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.

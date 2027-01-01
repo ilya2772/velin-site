@@ -77,8 +77,8 @@
     if (!sizes.every(Boolean)) continue;
     const maxX = Math.max(...sizes.map(s => s.x));
     const maxY = Math.max(...sizes.map(s => s.y));
-    // Use the selected studio framing for each group of studs.
-    const reference = group[0].family === 'pear-studs' ? {x:maxX, y:maxY} : sizes[group.findIndex(p => p.sku === '12301381' || p.sku === '12301343' || p.sku === '12301373')];
+    // Use the approved frame for each fixed-photo design across weights.
+    const reference = ['pear-studs', 'radiant-solitaire-pendant'].includes(group[0].family) ? {x:maxX, y:maxY} : sizes[group.findIndex(p => p.sku === '12301381' || p.sku === '12301343' || p.sku === '12301373')];
     for (const [i,p] of group.entries()) {
       const s = reference ?? sizes[i];
       const path = paths[profile(p)];
