@@ -65,7 +65,7 @@
   const layouts = new Map();
   const groups = new Map();
   for (const p of products) {
-    if (!p.family || tennis.classic(p)) continue;
+    if (!p.family || tennis.classic(p) || p.family === 'radiant-solitaire-pendant') continue;
     // Both gold finenesses use the same studio frame for a given colour.
     const key = p.family + '/' + (p.tone ? 'silver-' + p.tone : p.metal.split(' ')[1]);
     if (!groups.has(key)) groups.set(key, []);
@@ -78,7 +78,7 @@
     const maxX = Math.max(...sizes.map(s => s.x));
     const maxY = Math.max(...sizes.map(s => s.y));
     // Use the selected studio framing for each group of studs.
-    const reference = ['pear-studs','oval-studs','radiant-solitaire-pendant'].includes(group[0].family) ? {x:maxX, y:maxY} : sizes[group.findIndex(p => p.sku === '12301343' || p.sku === '12301373')];
+    const reference = ['pear-studs','oval-studs'].includes(group[0].family) ? {x:maxX, y:maxY} : sizes[group.findIndex(p => p.sku === '12301343' || p.sku === '12301373')];
     for (const [i,p] of group.entries()) {
       const s = reference ?? sizes[i];
       const path = paths[profile(p)];

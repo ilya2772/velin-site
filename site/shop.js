@@ -1469,6 +1469,11 @@
     if (id === 'jw-S057') id = 'jw-RSNW02';
     if (id === 'jw-S054') id = 'jw-RSNY02';
     if (id === 'jw-S056') id = 'jw-RSNW01';
+    // Keep old pendant links without replacing the retired 0.51 ct SKU in saved bags.
+    if (id === 'jw-12301398' || id === 'jw-12301398Y') {
+      id = id.endsWith('Y') ? 'jw-RP14-02Y' : 'jw-RP14-02';
+      if (Number(parameters.get('ct')) === 0.51) parameters.delete('ct');
+    }
     if (id === 'jw-S064') id = 'jw-S063';
     if (id === 'jw-12300951') id = 'jw-12300952';
     const product = products.find(item => item.id === id);
