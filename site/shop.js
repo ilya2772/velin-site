@@ -297,7 +297,7 @@
     const labelFor = p.preciseWeight ? exactCaratLabel : caratLabel;
     const groups = new Map();
     for (const offer of material) {
-      const band = bandFor(offer.ct);
+      const band = bandFor(p.family === 'pear-bezel-pendant' ? offer.displayCt : offer.ct);
       if (!groups.has(band)) groups.set(band, []);
       groups.get(band).push(offer);
     }
@@ -305,7 +305,7 @@
     for (const band of window.VelinData.classicTennisBands(p)) {
       if (!groups.has(band)) groups.set(band, []);
     }
-    const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? bandFor(ct) : null;
+    const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? bandFor(p.family === 'pear-bezel-pendant' ? p.displayCt : ct) : null;
     const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
     const weights = available.map(band => {

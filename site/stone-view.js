@@ -65,7 +65,7 @@
   const layouts = new Map();
   const groups = new Map();
   for (const p of products) {
-    if (!p.family || tennis.classic(p) || ['radiant-solitaire-pendant','radiant-double-bail-pendant'].includes(p.family)) continue;
+    if (!p.family || tennis.classic(p) || ['radiant-solitaire-pendant','radiant-double-bail-pendant','pear-bezel-pendant'].includes(p.family)) continue;
     // Both gold finenesses use the same studio frame for a given colour.
     const key = p.family + '/' + (p.tone ? 'silver-' + p.tone : p.metal.split(' ')[1]);
     if (!groups.has(key)) groups.set(key, []);
