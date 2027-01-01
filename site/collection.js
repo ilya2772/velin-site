@@ -488,6 +488,7 @@
   "oval-studs-white": "images/studio-oval-studs-yellow.webp#White",
   "oval-studs-yellow": "images/studio-oval-studs-yellow.webp",
   "oval-tennis-bracelet-white": "images/studio-oval-tennis-bracelet-white.webp",
+  "pear-bezel-pendant-white": "images/studio-pear-bezel-pendant-yellow.webp#White",
   "pear-bezel-pendant-yellow": "images/studio-pear-bezel-pendant-yellow.webp",
   "pear-cluster-bracelet-yellow": "images/studio-pear-cluster-bracelet-yellow.webp",
   "pear-cluster-earrings-white": "images/studio-pear-cluster-earrings-white.webp",
@@ -666,7 +667,7 @@
       gross:null, position:++position});
   }
   // Each pendant design shares its photo and price across both finishes.
-  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White'], ['pear-solitaire-pendant','White']]) {
+  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White'], ['pear-solitaire-pendant','White'], ['pear-bezel-pendant','White']]) {
     const {offers} = collection[family];
     for (const base of [...offers]) {
       offers.push({...base, sku:base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});
