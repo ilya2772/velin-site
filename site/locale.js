@@ -659,7 +659,7 @@
   function productText(product, language = locale) {
     const exact = exactWeight(product.displayCt && !product.quote
       ? {...product, weight:product.displayCt + ' ct total'} : product, language);
-    const weight = !product.family || product.quote ? exact : roundedCarats(exact);
+    const weight = !product.family || product.quote || product.preciseWeight ? exact : roundedCarats(exact);
     if (product.family) {
       const ru = language === 'ru';
       const name = ru ? product.ru : product.name;

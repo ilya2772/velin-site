@@ -300,9 +300,11 @@
     const customDimensions = ct !== p.ct || (measure && !standardSize(p, measure));
     const weightTitle = local('Total diamond weight', 'Общий вес бриллиантов');
     // Offers are sorted by price. Show the selected SKU or the cheapest in each band.
+    const bandFor = p.preciseWeight ? String : caratBand;
+    const labelFor = p.preciseWeight ? exactCaratLabel : caratLabel;
     const groups = new Map();
     for (const offer of material) {
-      const band = caratBand(offer.ct);
+      const band = bandFor(offer.ct);
       if (!groups.has(band)) groups.set(band, []);
       groups.get(band).push(offer);
     }
@@ -310,7 +312,7 @@
     for (const band of window.VelinData.classicTennisBands(p)) {
       if (!groups.has(band)) groups.set(band, []);
     }
-    const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? caratBand(ct) : null;
+    const selectedBand = ct === p.ct || classicTennisPrice(p, ct) ? bandFor(ct) : null;
     const matches = groups.get(selectedBand) || [];
     const available = [...groups.keys()].sort((a,b) => a-b);
     const weights = available.map(band => {
@@ -322,7 +324,7 @@
       }
       const offer = items.includes(p) ? p : items[0];
       return `<button type="button" data-weight-sku="${offer.sku}" ${available.length === 1 && selectedBand === band ? 'disabled' : ''} aria-pressed="${band === selectedBand}">
-        <span class="carat-value">${escapeHTML(caratLabel(offer.displayCt ?? offer.ct))}</span>
+        <span class="carat-value">${escapeHTML(labelFor(offer.displayCt ?? offer.ct))}</span>
         <span class="weight-price">${priceMarkup(offer)}</span></button>`;
     });
     const references = matches.length > 1 ? `<details class="stock-similar tennis-references">
@@ -333,7 +335,7 @@
     </details>` : '';
     const subtitle = custom ? local('Made to order', 'Индивидуальный заказ') : local('Ref. ', 'Арт. ') + p.sku;
     const size = measure === '?' ? '' : measurement(withMeasure(p, measure));
-    const base = [local('Base piece', 'Базовый вариант'), caratLabel(p.displayCt ?? p.ct)];
+    const base = [local('Base piece', 'Базовый вариант'), labelFor(p.displayCt ?? p.ct)];
     return `<div class="tennis-picker">
       ${hasLength(p) ? sizePicker(p, measure) : ''}
       ${p.fixedWeight ? `<div class="tennis-row"><span>${weightTitle}</span></div>` : weightHeading(weightTitle)}
@@ -344,7 +346,7 @@
         <input type="range" class="weight-scroll" min="0" value="0" aria-label="${local('Scroll weights','Прокрутить варианты веса')}">
       </div>
       <div class="tennis-total" aria-live="polite" aria-atomic="true">
-        <div><span>${escapeHTML([size, ct === p.ct ? caratLabel(p.displayCt ?? ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
+        <div><span>${escapeHTML([size, ct === p.ct ? labelFor(p.displayCt ?? ct) : exactCaratLabel(ct)].filter(Boolean).join(' · '))}</span>
         <small>${subtitle}</small></div>
       </div>
       ${references}

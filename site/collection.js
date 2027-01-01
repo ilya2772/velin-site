@@ -332,7 +332,7 @@
 {"sku":"12301373","metal":"14k White Gold","tone":"","price":570,"ct":2.02,"cut":"Radiant","measure":null,"diameter":"5×7","gross":1.47,"position":315,"itemType":"Studs"},
 {"sku":"12301374","metal":"14k White Gold","tone":"","price":570,"ct":2.02,"cut":"Radiant","measure":null,"diameter":"5×7","gross":1.48,"position":314,"itemType":"Studs"},
 {"sku":"12301375","metal":"14k Yellow Gold","tone":"","price":580,"ct":2.02,"cut":"Radiant","measure":null,"diameter":"5×7","gross":1.53,"position":307,"itemType":"Studs"},
-{"sku":"12301376","metal":"14k Yellow Gold","tone":"","price":580,"ct":2.02,"cut":"Radiant","measure":null,"diameter":"5×7","gross":1.52,"position":309,"itemType":"Studs"}]},"north-south-pear-bracelet":{"name":"North-South Pear Bracelet","ru":"Браслет с продольной огранкой «груша»","category":"bracelets","offers":[{"sku":"12301443","metal":"14k White Gold","tone":"","price":2580,"ct":9.966,"cut":"Pear","measure":"18","diameter":"3×4.5","gross":11.4,"position":94,"itemType":"Bracelets"}]},"scalloped-huggies":{"name":"Scalloped Huggies","ru":"Серьги-хагги с волнистым краем","category":"hoops-drops","offers":[{"sku":"S042","metal":"Silver","tone":"Rose","price":140,"ct":1.056,"cut":"","measure":null,"diameter":"2.4 mm · 18 pcs","gross":1.972,"image":"images/silver-2177.webp","position":500,"itemType":"Earrings"},
+{"sku":"12301376","metal":"14k Yellow Gold","tone":"","price":580,"ct":2.02,"cut":"Radiant","measure":null,"diameter":"5×7","gross":1.52,"position":309,"itemType":"Studs"}]},"north-south-pear-bracelet":{"name":"North-South Pear Bracelet","ru":"Браслет с продольной огранкой «груша»","category":"bracelets","offers":[{"sku":"12301443","metal":"14k White Gold","tone":"","price":2580,"ct":9.966,"cut":"Pear","measure":"18","diameter":"3×4.5","gross":11.4,"position":94,"itemType":"Bracelets"}]},"scalloped-huggies":{"name":"Scalloped Huggies","ru":"Серьги-хагги с четырьмя камнями","category":"hoops-drops","offers":[{"sku":"S042","metal":"Silver","tone":"Rose","price":140,"ct":1.056,"cut":"","measure":null,"diameter":"2.4 mm · 18 pcs","gross":1.972,"image":"images/silver-2177.webp","position":500,"itemType":"Earrings"},
 {"sku":"S040","metal":"Silver","tone":"White","price":190,"ct":1.605,"cut":"","measure":null,"diameter":"2.8 mm · 18 pcs","gross":2.694,"image":"images/silver-2148.webp","position":475,"itemType":"Earrings"},
 {"sku":"S041","metal":"Silver","tone":"Yellow","price":420,"ct":3.731,"cut":"","measure":null,"diameter":"3.7 mm · 18 pcs","gross":5.478,"image":"images/silver-2165.webp","position":362,"itemType":"Earrings"}]},"round-solitaire-pendant":{"name":"Round Solitaire Pendant","ru":"Подвеска с круглым бриллиантом","category":"necklaces-pendants","offers":[{"sku":"12301125","metal":"14k White Gold","tone":"","price":330,"ct":0.517,"cut":"Round","measure":"40.45","diameter":"5","gross":1.45,"position":444,"itemType":"Pendants"},
 {"sku":"12301126","metal":"14k Yellow Gold","tone":"","price":290,"ct":0.508,"cut":"Round","measure":"40.45","diameter":"5","gross":1.47,"position":438,"itemType":"Pendants"},
@@ -667,6 +667,26 @@
     for (const base of [...offers]) {
       offers.push({...base, sku:base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});
     }
+  }
+  // The original huggies group mixed three different settings.
+  const huggies = collection['classic-huggies'];
+  const originals = new Map(huggies.offers.map(o => [o.sku,o]));
+  for (const [family,name,ru,frame,skus] of [
+    ['classic-huggies',huggies.name,huggies.ru,'3146',['S018']],
+    ['silver-scalloped-huggies','Four-Stone Huggies','Серьги-хагги с четырьмя камнями','3147',['S019']],
+    ['silver-channel-huggies','Channel-Set Huggies','Серьги-хагги с канальной закрепкой','2069',['S039','S037','S038']]
+  ]) {
+    const offers = [];
+    for (const sku of skus) {
+      const base = originals.get(sku);
+      for (const tone of ['White','Yellow']) {
+        const original = tone === (base.tone === 'Yellow' ? 'Yellow' : 'White');
+        offers.push({...base, tone, image:'images/silver-' + frame + (tone === 'White' ? '' : '-gold') + '.webp',
+          ...(skus.length > 1 ? {preciseWeight:true, displayCt:Number(base.ct.toFixed(2))} : {}),
+          ...(original ? {} : {sku:sku + tone[0], position:++position, gross:null})});
+      }
+    }
+    collection[family] = {name,ru,category:huggies.category,offers};
   }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
