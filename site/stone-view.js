@@ -32,8 +32,6 @@
     // Radiant bezel bracelets keep the 14 ct frame in each finish.
     'graduated-diamond-necklace-yellow': [296, 292.5, 170, 277.5, 0,
       [959, 974, 984, 984, 977, 966, 959, 961, 970, 978, 980, 973, 960, 954, 959, 966, 962, 952, 954, 960, 968, 970, 960, 953]],
-    'pear-eternity-ring-white': [295, 281, 156, 225, -0.09,
-      [706, 715, 711, 740, 781, 819, 832, 825, 788, 758, 723, 704, 693, 721, 736, 762, 794, 827, 847, 847, 831, 797, 755, 717]],
     'pear-cluster-bracelet-yellow': [299, 294.5, 255, 88.5, 0,
       [926, 921, 890, 853, 814, 787, 785, 784, 816, 855, 888, 918, 927, 902, 868, 823, 780, 751, 739, 747, 776, 815, 857, 893]],
     'east-west-emerald-bracelet-yellow': [297.5, 296.5, 257.5, 84, 0,
@@ -46,7 +44,7 @@
 
   function profile(p) {
     if (p.family === 'three-prong-graduated-necklace' && p.metal.includes('Rose')) return p.family + '-white';
-    if (['pear-eternity-ring', 'emerald-eternity-ring'].includes(p.family)) return p.family + '-white';
+    if (p.family === 'emerald-eternity-ring') return p.family + '-white';
     return p.family + '-' + (p.tone || p.metal.split(' ')[1]).toLowerCase();
   }
 
