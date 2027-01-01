@@ -613,7 +613,7 @@
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
     const requestedFinish = parameters.get('metal');
-    if (requestedFinish && ['pear-studs','oval-studs','pear-solitaire-pendant'].includes(initial.family)) {
+    if (requestedFinish && ['pear-studs','oval-studs','oval-bezel-pendant','pear-solitaire-pendant'].includes(initial.family)) {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish && p.ct === initial.ct) || initial;
     } else if (requestedFinish && initial.family === 'seven-station-necklace') {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish) || initial;

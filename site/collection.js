@@ -408,7 +408,7 @@
 {"sku":"12301438","metal":"14k White Gold","tone":"","price":530,"ct":1.1,"cut":"Round","measure":"40.45","diameter":"6.4","gross":2.8,"position":327,"itemType":"Pendants"}]},"oval-solitaire-bangle":{"name":"Oval Solitaire Bangle","ru":"Жёсткий браслет с овалом","category":"bracelets","offers":[{"sku":"S010","metal":"Silver","tone":"White","price":230,"ct":1,"cut":"Oval","measure":"?","diameter":"5.7×8","gross":8.19,"image":"images/silver-3603.webp","position":463,"itemType":"Bracelets"},
 {"sku":"S011","metal":"Silver","tone":"Yellow","price":230,"ct":1,"cut":"Oval","measure":"?","diameter":"5.7×8","gross":8.19,"image":"images/silver-3604.webp","position":464,"itemType":"Bracelets"}]},"emerald-bar-pendant":{"name":"Emerald Bar Pendant","ru":"Подвеска с дорожкой изумрудной огранки","category":"necklaces-pendants","offers":[{"sku":"12301532","metal":"14k White Gold","tone":"","price":490,"ct":1.401,"cut":"Emerald","measure":"40.45","diameter":"3×4","gross":2.32,"position":338,"itemType":"Pendants"},
 {"sku":"12301533","metal":"14k Yellow Gold","tone":"","price":490,"ct":1.339,"cut":"Emerald","measure":"40.45","diameter":"3×4","gross":2.32,"position":339,"itemType":"Pendants"}]},"emerald-solitaire-bangle":{"name":"Emerald Solitaire Bangle","ru":"Жёсткий браслет с изумрудной огранкой","category":"bracelets","offers":[{"sku":"S012","metal":"Silver","tone":"White","price":200,"ct":1.01,"cut":"Emerald","measure":"?","diameter":"4.75×6.75","gross":5,"image":"images/silver-3605.webp","position":473,"itemType":"Bracelets"},
-{"sku":"S013","metal":"Silver","tone":"Yellow","price":200,"ct":1.01,"cut":"Emerald","measure":"?","diameter":"4.75×6.75","gross":5,"image":"images/silver-3606.webp","position":474,"itemType":"Bracelets"}]},"oval-bezel-pendant":{"name":"Oval Bezel Pendant","ru":"Овальная подвеска в глухой закрепке","category":"necklaces-pendants","offers":[{"sku":"12301432","metal":"14k Yellow Gold","tone":"","price":480,"displayCt":1,"fixedWeight":true,"ct":0.95,"cut":"Oval","measure":"40.45","diameter":"5.7×8","gross":2.29,"position":345,"itemType":"Pendants"}]},"radiant-solitaire-bangle":{"name":"Radiant Solitaire Bangle","ru":"Жёсткий браслет с огранкой «радиант»","category":"bracelets","offers":[{"sku":"S014","metal":"Silver","tone":"White","price":220,"ct":1.03,"cut":"Radiant","measure":"?","diameter":"5×7","gross":8.82,"image":"images/silver-3607.webp","position":465,"itemType":"Bracelets"},
+{"sku":"S013","metal":"Silver","tone":"Yellow","price":200,"ct":1.01,"cut":"Emerald","measure":"?","diameter":"4.75×6.75","gross":5,"image":"images/silver-3606.webp","position":474,"itemType":"Bracelets"}]},"oval-bezel-pendant":{"name":"Oval Bezel Pendant","ru":"Овальная подвеска в глухой закрепке","category":"necklaces-pendants","offers":[{"sku":"12301432","metal":"14k Yellow Gold","tone":"","price":480,"displayCt":1,"ct":0.95,"cut":"Oval","measure":"40.45","diameter":"5.7×8","gross":2.29,"position":345,"itemType":"Pendants"}]},"radiant-solitaire-bangle":{"name":"Radiant Solitaire Bangle","ru":"Жёсткий браслет с огранкой «радиант»","category":"bracelets","offers":[{"sku":"S014","metal":"Silver","tone":"White","price":220,"ct":1.03,"cut":"Radiant","measure":"?","diameter":"5×7","gross":8.82,"image":"images/silver-3607.webp","position":465,"itemType":"Bracelets"},
 {"sku":"S015","metal":"Silver","tone":"Yellow","price":220,"ct":1.03,"cut":"Radiant","measure":"?","diameter":"5×7","gross":8.82,"image":"images/silver-3608.webp","position":466,"itemType":"Bracelets"}]},"pear-bezel-pendant":{"name":"Pear Bezel Pendant","ru":"Подвеска-капля в глухой закрепке","category":"necklaces-pendants","offers":[{"sku":"12301427","metal":"14k Yellow Gold","tone":"","price":420,"displayCt":0.5,"ct":0.495,"cut":"Pear","measure":"40.45","diameter":"4.5×6.8","gross":1.63,"position":424,"itemType":"Pendants"},
 {"sku":"12301429","metal":"14k Yellow Gold","tone":"","price":480,"displayCt":1,"ct":0.96,"cut":"Pear","measure":"40.45","diameter":"5.7×8.5","gross":2.22,"position":349,"itemType":"Pendants"},
 {"sku":"12301430","metal":"14k Yellow Gold","tone":"","price":480,"displayCt":1,"ct":0.99,"cut":"Pear","measure":"40.45","diameter":"5.7×8.5","gross":2.24,"position":346,"itemType":"Pendants"}]},"round-solitaire-bangle":{"name":"Round Solitaire Bangle","ru":"Жёсткий браслет с круглым камнем","category":"bracelets","offers":[{"sku":"S016","metal":"Silver","tone":"White","price":220,"ct":1.04,"cut":"Round","measure":"?","diameter":"1 ct","gross":8.269,"image":"images/silver-3946.webp","position":467,"itemType":"Bracelets"},
@@ -481,6 +481,7 @@
   "hexagon-link-bracelet-yellow": "images/studio-hexagon-link-bracelet-yellow.webp",
   "marquise-studs-white": "images/studio-marquise-studs-white.webp",
   "north-south-pear-bracelet-white": "images/studio-north-south-pear-bracelet-white.webp",
+  "oval-bezel-pendant-white": "images/studio-oval-bezel-pendant-yellow.webp#White",
   "oval-bezel-pendant-yellow": "images/studio-oval-bezel-pendant-yellow.webp",
   "oval-eternity-ring-white": "images/studio-oval-eternity-ring-white.webp",
   "oval-solitaire-pendant-white": "images/studio-oval-solitaire-pendant-white.webp",
@@ -666,11 +667,16 @@
     stations.push({...stations[0], sku:'SS14' + color[0] + '02', metal:'14k ' + color + ' Gold',
       gross:null, position:++position});
   }
+  const ovalPendants = collection['oval-bezel-pendant'].offers;
+  for (const [ct, price] of [[2,690],[3,880]]) {
+    ovalPendants.push({...ovalPendants[0], sku:'OBP14Y' + ct, ct, displayCt:ct, price,
+      diameter:null, gross:null, position:++position});
+  }
   // Each pendant design shares its photo and price across both finishes.
-  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White'], ['pear-solitaire-pendant','White'], ['pear-bezel-pendant','White']]) {
+  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White'], ['pear-solitaire-pendant','White'], ['pear-bezel-pendant','White'], ['oval-bezel-pendant','White']]) {
     const {offers} = collection[family];
     for (const base of [...offers]) {
-      offers.push({...base, sku:base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});
+      offers.push({...base, sku:base.sku.startsWith('OBP14Y') ? base.sku.replace('14Y','14W') : base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});
     }
   }
   // The original huggies group mixed three different settings.
