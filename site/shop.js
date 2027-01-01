@@ -1466,6 +1466,9 @@
   }
 
   function renderProduct(outlet, id, parameters = new URLSearchParams()) {
+    if (id === 'jw-S057') id = 'jw-RSNW02';
+    if (id === 'jw-S054') id = 'jw-RSNY02';
+    if (id === 'jw-S056') id = 'jw-RSNW01';
     if (id === 'jw-S064') id = 'jw-S063';
     if (id === 'jw-12300951') id = 'jw-12300952';
     const product = products.find(item => item.id === id);
