@@ -33,8 +33,6 @@
       [935, 905, 858, 805, 758, 727, 715, 728, 761, 807, 860, 905, 936, 918, 874, 823, 771, 742, 775, 764, 773, 822, 872, 917]],
     'radiant-bezel-bracelet-rose': [299, 301.5, 256, 89, 0,
       [929, 916, 882, 844, 805, 778, 761, 771, 800, 835, 875, 910, 932, 908, 865, 818, 773, 740, 749, 740, 764, 804, 851, 897]],
-    'emerald-tennis-bracelet-white': [299, 297, 264, 68, 0,
-      [898, 872, 831, 789, 748, 721, 712, 725, 754, 793, 834, 874, 904, 879, 839, 807, 769, 725, 703, 718, 750, 785, 821, 866]],
     'graduated-diamond-necklace-yellow': [296, 292.5, 170, 277.5, 0,
       [959, 974, 984, 984, 977, 966, 959, 961, 970, 978, 980, 973, 960, 954, 959, 966, 962, 952, 954, 960, 968, 970, 960, 953]],
     'pear-eternity-ring-white': [295, 281, 156, 225, -0.09,
@@ -51,7 +49,7 @@
 
   function profile(p) {
     if (p.family === 'three-prong-graduated-necklace' && p.metal.includes('Rose')) return p.family + '-white';
-    if (['emerald-tennis-bracelet', 'pear-eternity-ring', 'emerald-eternity-ring'].includes(p.family)) return p.family + '-white';
+    if (['pear-eternity-ring', 'emerald-eternity-ring'].includes(p.family)) return p.family + '-white';
     return p.family + '-' + (p.tone || p.metal.split(' ')[1]).toLowerCase();
   }
 
