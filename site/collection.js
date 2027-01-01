@@ -641,6 +641,17 @@
         metal:'14k ' + color + ' Gold', gross:null, position:++position});
     }
   }
+  // Use the S027 studio frame for every finish. Keep supplier weights for order details.
+  const hoops = collection['bezel-hoop-earrings'].offers;
+  const roseFrame = hoops.find(o => o.sku === 'S027').image;
+  for (const base of [...hoops]) {
+    if (base.sku === 'S026') base.displayCt = 1;
+    for (const tone of ['Rose','White','Yellow']) {
+      const image = tone === 'Rose' ? roseFrame : roseFrame + '#' + tone;
+      if (base.tone === tone) base.image = image;
+      else hoops.push({...base, sku:base.sku + tone[0], tone, image, gross:null, position:++position});
+    }
+  }
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
