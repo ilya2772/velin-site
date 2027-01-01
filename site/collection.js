@@ -422,8 +422,8 @@
 {"sku":"12301460","metal":"14k Yellow Gold","tone":"","price":430,"ct":1.019,"cut":"Heart","measure":"40.45","diameter":"6.4×6.9","gross":1.93,"position":361,"itemType":"Pendants"}]},"heart-bezel-pendant":{"name":"Heart Bezel Pendant","ru":"Подвеска «сердце» в глухой закрепке","category":"necklaces-pendants","offers":[{"sku":"12301439","metal":"14k Yellow Gold","tone":"","price":340,"ct":0.545,"cut":"Heart","measure":"40.45","diameter":"5×5.5","gross":1.7,"position":415,"itemType":"Pendants"},
 {"sku":"12301440","metal":"14k Yellow Gold","tone":"","price":340,"ct":0.525,"cut":"Heart","measure":"40.45","diameter":"5×5.5","gross":1.67,"position":414,"itemType":"Pendants"}]},"oval-solitaire-pendant":{"name":"Oval Solitaire Pendant","ru":"Подвеска с овальным бриллиантом","category":"necklaces-pendants","offers":[{"sku":"12301291","metal":"14k White Gold","tone":"","price":290,"ct":0.504,"cut":"Oval","measure":"40.45","diameter":"4.5×6.3","gross":1.4708,"position":441,"itemType":"Pendants"},
 {"sku":"12301290","metal":"14k Yellow Gold","tone":"","price":300,"ct":0.56,"cut":"Oval","measure":"40.45","diameter":"4.5×6.3","gross":1.502,"position":428,"itemType":"Pendants"},
-{"sku":"12301400","metal":"14k White Gold","tone":"","price":420,"ct":1.039,"cut":"Oval","measure":"40.45","diameter":"5.7×8","gross":1.99,"position":364,"itemType":"Pendants"}]},"pear-solitaire-pendant":{"name":"Pear Solitaire Pendant","ru":"Подвеска с бриллиантом «груша»","category":"necklaces-pendants","offers":[{"sku":"12301293","metal":"14k Yellow Gold","tone":"","price":290,"ct":0.536,"cut":"Pear","measure":"40.45","diameter":"4.5×6.8","gross":1.44,"position":442,"itemType":"Pendants"},
-{"sku":"12301295","metal":"14k Yellow Gold","tone":"","price":410,"ct":1.03,"cut":"Pear","measure":"40.45","diameter":"5.7×8.5","gross":1.9,"position":376,"itemType":"Pendants"}]},"emerald-solitaire-pendant":{"name":"Emerald Solitaire Pendant","ru":"Подвеска с изумрудной огранкой","category":"necklaces-pendants","offers":[{"sku":"12301300","metal":"14k White Gold","tone":"","price":270,"ct":0.514,"cut":"Emerald","measure":"40.45","diameter":"3.8×5.4","gross":1.4128,"position":450,"itemType":"Pendants"},
+{"sku":"12301400","metal":"14k White Gold","tone":"","price":420,"ct":1.039,"cut":"Oval","measure":"40.45","diameter":"5.7×8","gross":1.99,"position":364,"itemType":"Pendants"}]},"pear-solitaire-pendant":{"name":"Pear Solitaire Pendant","ru":"Подвеска с бриллиантом «груша»","category":"necklaces-pendants","offers":[{"sku":"12301293","metal":"14k Yellow Gold","tone":"","price":330,"ct":0.536,"cut":"Pear","measure":"40.45","diameter":"4.5×6.8","gross":1.44,"position":442,"itemType":"Pendants"},
+{"sku":"12301295","metal":"14k Yellow Gold","tone":"","price":440,"ct":1.03,"cut":"Pear","measure":"40.45","diameter":"5.7×8.5","gross":1.9,"position":376,"itemType":"Pendants"}]},"emerald-solitaire-pendant":{"name":"Emerald Solitaire Pendant","ru":"Подвеска с изумрудной огранкой","category":"necklaces-pendants","offers":[{"sku":"12301300","metal":"14k White Gold","tone":"","price":270,"ct":0.514,"cut":"Emerald","measure":"40.45","diameter":"3.8×5.4","gross":1.4128,"position":450,"itemType":"Pendants"},
 {"sku":"12301399","metal":"14k White Gold","tone":"","price":390,"ct":1.05,"cut":"Emerald","measure":"40.45","diameter":"4.75×6.75","gross":1.91,"position":400,"itemType":"Pendants"}]}};
   const studioViews = {
   "asscher-studs-white": "images/studio-asscher-studs-white.webp",
@@ -494,6 +494,7 @@
   "pear-cluster-earrings-white": "images/studio-pear-cluster-earrings-white.webp",
   "pear-drop-earrings-white": "images/studio-pear-drop-earrings-white.webp",
   "pear-eternity-ring-white": "images/studio-pear-eternity-ring-white.webp",
+  "pear-solitaire-pendant-white": "images/studio-pear-solitaire-pendant-yellow.webp#White",
   "pear-solitaire-pendant-yellow": "images/studio-pear-solitaire-pendant-yellow.webp",
   "pear-studs-white": "images/studio-pear-studs-yellow.webp#White",
   "pear-studs-yellow": "images/studio-pear-studs-yellow.webp",
@@ -665,8 +666,8 @@
     stations.push({...stations[0], sku:'SS14' + color[0] + '02', metal:'14k ' + color + ' Gold',
       gross:null, position:++position});
   }
-  // The bail identifies the design. Both finishes share the same photograph and price.
-  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White']]) {
+  // Each pendant design shares its photo and price across both finishes.
+  for (const [family, color] of [['radiant-solitaire-pendant','Yellow'], ['radiant-double-bail-pendant','White'], ['pear-solitaire-pendant','White']]) {
     const {offers} = collection[family];
     for (const base of [...offers]) {
       offers.push({...base, sku:base.sku + color[0], metal:'14k ' + color + ' Gold', gross:null, position:++position});

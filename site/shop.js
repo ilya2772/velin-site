@@ -412,9 +412,9 @@
     const gallery = quick ? null : container.querySelector('.piece-gallery');
     const stage = gallery?.querySelector('.piece-stage');
     function mountModel(p) {
-      if (!catalogViews.finishes[p.family] && !gallery?.querySelector('[data-stock-views]') && !catalogViews.onBody[p.sku]) return;
+      if (p.family !== 'pear-solitaire-pendant' && !catalogViews.finishes[p.family] && !gallery?.querySelector('[data-stock-views]') && !catalogViews.onBody[p.sku]) return;
       const area = quick ? container.querySelector('.quick-photo') : gallery;
-      area.classList.toggle('white-pear', !!p.specialFinish && p.metal.includes('White'));
+      area.classList.toggle('white-pear', p.family === 'pear-solitaire-pendant' && p.metal.includes('White'));
       if (!gallery) return;
       const photo = dimensions.ct === p.ct && (!dimensions.measure || dimensions.measure === p.measure)
         && catalogViews.onBody[p.sku]?.[p.metal];
@@ -610,7 +610,7 @@
       requestedSize = usDiameters[requestedSize] || requestedSize;
     }
     const requestedFinish = parameters.get('metal');
-    if (requestedFinish && ['pear-studs','oval-studs'].includes(initial.family)) {
+    if (requestedFinish && ['pear-studs','oval-studs','pear-solitaire-pendant'].includes(initial.family)) {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish && p.ct === initial.ct) || initial;
     } else if (requestedFinish && initial.family === 'seven-station-necklace') {
       initial = families.get(initial.family).find(p => p.metal === requestedFinish) || initial;
