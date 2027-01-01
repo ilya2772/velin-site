@@ -486,7 +486,7 @@
   "oval-eternity-ring-white": "images/studio-oval-eternity-ring-white.webp",
   "oval-solitaire-pendant-white": "images/studio-oval-solitaire-pendant-white.webp",
   "oval-solitaire-pendant-yellow": "images/studio-oval-solitaire-pendant-yellow.webp",
-  "oval-studs-white": "images/studio-oval-studs-white.webp",
+  "oval-studs-white": "images/studio-oval-studs-yellow.webp#White",
   "oval-studs-yellow": "images/studio-oval-studs-yellow.webp",
   "oval-tennis-bracelet-white": "images/studio-oval-tennis-bracelet-white.webp",
   "pear-bezel-pendant-yellow": "images/studio-pear-bezel-pendant-yellow.webp",
@@ -688,6 +688,9 @@
     }
     collection[family] = {name,ru,category:huggies.category,offers};
   }
+  const pears = collection['pear-studs'].offers;
+  pears.push({...pears.find(p => p.sku === '12301389'), sku:'PS14Y1', metal:'14k Yellow Gold',
+    price:400, gross:null, position:++position});
   const items = [];
   // Keep the supplier's US size alongside its diameter without rounding to a preset.
   const { usDiameters } = window.VelinData;
