@@ -8,12 +8,6 @@
   // Projected centre of the row of settings: x, y, radii, shear and the
   // centreline radius in thousandths at 15° intervals, clockwise from right.
   const paths = {
-    'silver-yellow': [298.5, 306, 253.5, 89.5, 0,
-      [938, 906, 857, 804, 763, 739, 737, 752, 782, 825, 872, 914, 941, 940, 937, 934, 928, 872, 851, 895, 914, 914, 921, 937]],
-    'silver-white': [298.5, 300.5, 262.5, 92.5, 0,
-      [937, 903, 854, 802, 761, 738, 737, 753, 780, 823, 871, 914, 941, 940, 936, 933, 926, 870, 852, 895, 913, 915, 922, 937]],
-    'silver-wide': [299.5, 304, 256.5, 84.5, 0,
-      [912, 891, 845, 793, 750, 721, 704, 712, 746, 794, 847, 894, 915, 880, 821, 790, 789, 795, 805, 775, 778, 788, 822, 880]],
     'four-prong-tennis-necklace-white': [297.5, 296, 184.5, 273, 0,
       [963, 963, 964, 970, 979, 980, 976, 977, 975, 967, 960, 960, 962, 966, 972, 973, 967, 956, 954, 963, 974, 979, 974, 966]],
     'four-prong-tennis-necklace-yellow': [295.5, 294, 165.5, 279, 0,
@@ -61,7 +55,6 @@
   function profile(p) {
     if (p.family === 'three-prong-graduated-necklace' && p.metal.includes('Rose')) return p.family + '-white';
     if (['emerald-tennis-bracelet', 'pear-eternity-ring', 'emerald-eternity-ring'].includes(p.family)) return p.family + '-white';
-    if (tennis.classic(p)) return p.sku === 'S009' ? 'silver-wide' : 'silver-' + p.tone.toLowerCase();
     return p.family + '-' + (p.tone || p.metal.split(' ')[1]).toLowerCase();
   }
 
@@ -69,7 +62,7 @@
   // compare dimensions of a single stone, never total ct across types of piece.
   function size(p) {
     const graduated = p.family.includes('graduated') && p.family.includes('necklace');
-    if (graduated || tennis.classic(p)) {
+    if (graduated) {
       // For a similar continuous row, mass ~ count * d^3 and count ~ length/d.
       // This dimensionless proxy is never used as a measured diameter or price.
       const relative = Math.sqrt(p.ct / (Number(p.measure) || 1));
@@ -84,7 +77,7 @@
   const layouts = new Map();
   const groups = new Map();
   for (const p of products) {
-    if (!p.family || tennis.gold(p)) continue;
+    if (!p.family || tennis.classic(p)) continue;
     // Both gold finenesses use the same studio frame for a given colour.
     const key = p.family + '/' + (p.tone ? 'silver-' + p.tone : p.metal.split(' ')[1]);
     if (!groups.has(key)) groups.set(key, []);
