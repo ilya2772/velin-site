@@ -1,7 +1,7 @@
 import {prepare as prepareLumiere} from './lumiere.js'
 import {prepare,matchMesh,presets} from './blender.js'
 import {sizeSides,sideRadii,sideLength,sideLimit,sideCarats} from './side-size.js'
-import {viewer} from './viewer.js?v=ground-1'
+import {viewer} from './viewer.js?v=orbit-1'
 
 import {defaults,fields,choices,codes,items,valid,readSaved,paveOptions,paveWeight} from './catalog.js'
 const steps=['Band|Основа','Setting|Оправа','Centre stone|Камень','Side stones|По бокам','Pavé|Дорожка','Review|Итог']

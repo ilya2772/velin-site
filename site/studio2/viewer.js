@@ -1,4 +1,4 @@
-import {framing} from './framing.js'
+import {framing} from './framing.js?v=orbit-1'
 import {lumiere} from './lumiere.js'
 import {imported} from './blender.js'
 import {bindTurn} from './controls.js'
@@ -26,23 +26,27 @@ export function viewer(box){
   // Keep the stage framing independent from touch input. Positive pitch
   // reaches a face-up stone, never the back of the ring.
   const base=target.clone(),orientation=new T.Euler(0,0,0,'ZXY')
-  let turn=0,tilt=0,wantTurn=0,wantTilt=0,lastTime=0,elevation=0
+  let turn=0,tilt=0,wantTurn=0,wantTilt=0,lastTime=0
   function resetOrbit(){
     turn=tilt=wantTurn=wantTilt=0
   }
   function orient(now){
-    const blend=1-Math.exp(-clamp(now-lastTime,0,48)/54)
+    const blend=1-Math.exp(-clamp(now-lastTime,0,64)/45)
     lastTime=now
     turn+=(wantTurn-turn)*blend
     tilt+=(wantTilt-tilt)*blend
     if(Math.abs(wantTurn-turn)<.0006)turn=wantTurn
     if(Math.abs(wantTilt-tilt)<.0006)tilt=wantTilt
+    if(!turn&&!tilt){
+      mount.quaternion.copy(base)
+      return !!(wantTurn||wantTilt)
+    }
     const {x,y,z}=orientation.setFromQuaternion(base,'ZXY')
     // In ZXY order the Y rotation is local: the centre of the shank
     // and the centre of the stone stay on the same stationary axis.
-    elevation=clamp(x+tilt,0,Math.PI/2)
+    const elevation=clamp(x+tilt,0,Math.PI/2)
     const upright=smooth(elevation/Math.max(.001,x))
-    mount.quaternion.copy(pose(elevation,y+turn,z*upright))
+    mount.rotation.set(elevation,y+turn,z*upright,'ZXY')
     return turn!==wantTurn||tilt!==wantTilt
   }
   function orbitFrame(now){
@@ -72,7 +76,11 @@ export function viewer(box){
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
   }
   function beginPinch(){
-    if(pointers.size===2)pinch={zoom,distance:distance()}
+    if(pointers.size!==2)return
+    // A second finger takes over from the drag at the visible angle.
+    wantTurn=turn
+    wantTilt=tilt
+    pinch={zoom,distance:distance()}
   }
   function measure(){
     const w=canvas.clientWidth,h=canvas.clientHeight
@@ -91,23 +99,30 @@ export function viewer(box){
     const variant=key==='gem'?c.cut:key==='side'?c.accent:key==='cut'?0:c.metal
     return 'studio2/thumbs/'+key+'-'+value+'-'+variant+'.webp'
   }
-  const homePose=new T.Quaternion(),rotation=new T.Matrix4()
-  const floor=.94
+  const homePose=new T.Quaternion()
   function draw(){
     if(!size||!height)return
-    const span=ring.frame.diameter*Math.max(1,height/size)
+    const {diameter,mid,halfHeight}=ring.frame
+    // Centre the same square viewing area in portrait and landscape.
+    // Keep the shadow under the ring, clear of the phone's bottom controls.
+    const fraction=Math.min(size,height)/height
+    const span=diameter/fraction
+    const floor=.5+.44*fraction
     const h=span/(2*zoom),w=h*size/height
     camera.left=-w;camera.right=w;camera.top=h;camera.bottom=-h
     camera.updateProjectionMatrix()
-    rotation.makeRotationFromQuaternion(mount.quaternion)
-    const low=ring.frame.bottom(rotation.elements)
-    mount.position.set(0,h*(1-2*floor)-low,0)
+    // Align the upright ring with the shadow at the default zoom. Rotate
+    // about that fixed centre, letting the band lift away as it tilts.
+    const centreY=floor-halfHeight*initialZoom/span
+    mount.position.set(0,-mid,0).applyQuaternion(mount.quaternion)
+    mount.position.y+=h*(1-2*centreY)
     const uniforms=ring.mat.uniforms
     uniforms.origin.value.copy(mount.position)
     uniforms.axis.value.set(0,0,1).applyQuaternion(mount.quaternion)
     renderer.render(scene,camera)
     shade.style.transform='translate(-50%,-50%)'
     shade.style.top=(floor*100)+'%'
+    shade.style.height=fraction<1?13*fraction+'%':''
     shade.style.width=clamp(ring.R*2.83*zoom/span*height/size*100,22,105)+'%'
   }
   function animate(now){
@@ -178,6 +193,12 @@ export function viewer(box){
       if(c.band>=8)target=c.band===10?pose(.68,-.52,-.22):pose(.81,.15,.06)
     }
     if(step===1)target=c.mount===9?pose(1.09,0,0):pose(.3,.34,.02)
+    if(step===5){
+      // Keep the stone directly above the band. Fold the presentation
+      // roll into the turn so the top view retains its original bearing.
+      const {x,y,z}=orientation.setFromQuaternion(target,'ZXY')
+      target=pose(x,y+z,0)
+    }
     homePose.copy(target)
     if(keepPose){
       // An inline parameter change must not undo the user's view.
@@ -230,10 +251,17 @@ export function viewer(box){
     if(!p)return
     const x=e.clientX-p.x,y=e.clientY-p.y
     p.x=e.clientX;p.y=e.clientY
-    if(pointers.size===2)scale(pinch.zoom*distance()/pinch.distance)
+    if(pointers.size===2){
+      // Both fingers can report separate moves in the same display frame.
+      scale(pinch.zoom*distance()/pinch.distance,false)
+      if(!raf)raf=requestAnimationFrame(orbitFrame)
+    }
     if(pointers.size===1&&(x||y)){
-      const travel=clamp(size*.9,512,840)
-      rotate(x*2*Math.PI/travel,y*Math.PI/(1.55*Math.max(260,Math.min(size,height))))
+      const travel=e.pointerType==='touch'
+        ?clamp(Math.min(size,height)*1.6,360,840)
+        :clamp(size*.9,512,840)
+      const radians=2*Math.PI/travel
+      rotate(x*radians,y*radians)
     }
   }
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId))beginPinch()}

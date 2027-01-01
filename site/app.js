@@ -1820,7 +1820,7 @@
       main.replaceChildren(mount);
       mount.textContent = 'ICE ♦ CULT';
       document.title = 'ICE CULT | Ring studio';
-      import('./studio2/index.js?v=ground-1').then(({ studio }) => {
+      import('./studio2/index.js?v=orbit-1').then(({ studio }) => {
         if (mount.isConnected) releaseRingViewer = studio(mount, getLocale());
       }).catch(e => {
         console.error(e);
